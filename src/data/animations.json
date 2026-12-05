@@ -1804,6 +1804,479 @@
      "color": "#c9b98a"
     }
    ]
+  },
+  "god_act": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#c9a4ff"
+    },
+    {
+     "p": "sparkle",
+     "at": "tile",
+     "color": "#c9a4ff",
+     "n": 18,
+     "delay": 0.2
+    },
+    {
+     "p": "glyph",
+     "glyph": "star",
+     "at": "tile",
+     "color": "#c9a4ff",
+     "delay": 0.5
+    }
+   ]
+  },
+  "god_born": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#ffe28a"
+    },
+    {
+     "p": "sparkle",
+     "at": "tile",
+     "color": "#fff4c8",
+     "n": 26,
+     "delay": 0.2
+    },
+    {
+     "p": "crowd",
+     "at": "tile",
+     "kind": "kneel",
+     "n": 8,
+     "delay": 0.5
+    },
+    {
+     "p": "glyph",
+     "glyph": "sun",
+     "at": "tile",
+     "color": "#ffe28a",
+     "delay": 0.7
+    }
+   ]
+  },
+  "god_pantheon": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#ffe28a"
+    },
+    {
+     "p": "shockwave",
+     "at": "tile",
+     "color": "#ffe28a",
+     "delay": 0.2
+    },
+    {
+     "p": "crowd",
+     "at": "tile",
+     "kind": "kneel",
+     "n": 12,
+     "delay": 0.5
+    },
+    {
+     "p": "glyph",
+     "glyph": "crown",
+     "at": "tile",
+     "color": "#ffe28a",
+     "delay": 0.8
+    }
+   ]
+  },
+  "god_rose": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#c9a4ff"
+    },
+    {
+     "p": "shockwave",
+     "at": "tile",
+     "color": "#c9a4ff",
+     "delay": 0.2
+    },
+    {
+     "p": "glyph",
+     "glyph": "crown",
+     "at": "tile",
+     "color": "#c9a4ff",
+     "delay": 0.6
+    }
+   ]
+  },
+  "god_faded": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "smoke",
+     "at": "tile",
+     "n": 8
+    },
+    {
+     "p": "glyph",
+     "glyph": "skull",
+     "at": "tile",
+     "color": "#9a9aa8",
+     "delay": 0.6
+    }
+   ]
+  },
+  "god_heaven_ruined": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "smoke",
+     "at": "tile",
+     "n": 8
+    },
+    {
+     "p": "glyph",
+     "glyph": "skull",
+     "at": "tile",
+     "color": "#9a9aa8",
+     "delay": 0.6
+    }
+   ]
+  },
+  "god_succession": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "shockwave",
+     "at": "tile",
+     "color": "#ff6a5a"
+    },
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#ff6a5a",
+     "delay": 0.3
+    },
+    {
+     "p": "glyph",
+     "glyph": "crown",
+     "at": "tile",
+     "color": "#ff6a5a",
+     "delay": 0.6
+    }
+   ]
+  },
+  "god_reform": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#fff8e0"
+    },
+    {
+     "p": "shockwave",
+     "at": "tile",
+     "color": "#fff8e0",
+     "delay": 0.2
+    },
+    {
+     "p": "crowd",
+     "at": "tile",
+     "kind": "kneel",
+     "n": 10,
+     "delay": 0.5
+    },
+    {
+     "p": "glyph",
+     "glyph": "book",
+     "at": "tile",
+     "color": "#fff8e0",
+     "delay": 0.8
+    }
+   ]
+  },
+  "god_reform_failed": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "crowd",
+     "at": "tile",
+     "kind": "riot",
+     "n": 10
+    },
+    {
+     "p": "glyph",
+     "glyph": "chain",
+     "at": "tile",
+     "color": "#c9b98a",
+     "delay": 0.5
+    }
+   ]
+  },
+  "god_war": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "shockwave",
+     "at": "tile",
+     "color": "#ffffff"
+    },
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#ff4040",
+     "delay": 0.2
+    },
+    {
+     "p": "sparkle",
+     "at": "tile",
+     "color": "#ffffff",
+     "n": 40,
+     "delay": 0.3
+    },
+    {
+     "p": "glyph",
+     "glyph": "swords",
+     "at": "tile",
+     "color": "#ff4040",
+     "delay": 0.6
+    }
+   ]
+  },
+  "god_war_won": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#ffe28a"
+    },
+    {
+     "p": "shockwave",
+     "at": "tile",
+     "color": "#ffe28a",
+     "delay": 0.2
+    },
+    {
+     "p": "glyph",
+     "glyph": "sun",
+     "at": "tile",
+     "color": "#ffe28a",
+     "delay": 0.5
+    }
+   ]
+  },
+  "god_demigod": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "sparkle",
+     "at": "tile",
+     "color": "#c9a4ff",
+     "n": 20
+    },
+    {
+     "p": "glyph",
+     "glyph": "star",
+     "at": "tile",
+     "color": "#c9a4ff",
+     "delay": 0.4
+    }
+   ]
+  },
+  "god_avatar": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#c9a4ff"
+    },
+    {
+     "p": "crowd",
+     "at": "tile",
+     "kind": "kneel",
+     "n": 10,
+     "delay": 0.3
+    },
+    {
+     "p": "glyph",
+     "glyph": "eye",
+     "at": "tile",
+     "color": "#c9a4ff",
+     "delay": 0.6
+    }
+   ]
+  },
+  "god_sacrifice": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "fire",
+     "at": "tile",
+     "n": 6
+    },
+    {
+     "p": "crowd",
+     "at": "tile",
+     "kind": "kneel",
+     "n": 12,
+     "delay": 0.2
+    },
+    {
+     "p": "glyph",
+     "glyph": "skull",
+     "at": "tile",
+     "color": "#ff7a3c",
+     "delay": 0.6
+    }
+   ]
+  },
+  "god_mandate": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "crowd",
+     "at": "tile",
+     "kind": "riot",
+     "n": 12
+    },
+    {
+     "p": "glyph",
+     "glyph": "crown",
+     "at": "tile",
+     "color": "#9a9aa8",
+     "delay": 0.4
+    }
+   ]
+  },
+  "god_claimed": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "glyph",
+     "glyph": "eye",
+     "at": "tile",
+     "color": "#c9a4ff",
+     "delay": 0
+    }
+   ]
+  },
+  "god_marriage": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "sparkle",
+     "at": "tile",
+     "color": "#ffe28a",
+     "n": 14
+    },
+    {
+     "p": "glyph",
+     "glyph": "heart",
+     "at": "tile",
+     "color": "#ffe28a",
+     "delay": 0.3
+    }
+   ]
+  },
+  "god_adopted": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#c9a4ff"
+    },
+    {
+     "p": "glyph",
+     "glyph": "flag",
+     "at": "tile",
+     "color": "#c9a4ff",
+     "delay": 0.4
+    }
+   ]
+  },
+  "god_trick": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "glyph",
+     "glyph": "coil",
+     "at": "tile",
+     "color": "#e8c46a",
+     "delay": 0
+    }
+   ]
+  },
+  "god_offering": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "smoke",
+     "at": "tile",
+     "n": 5
+    },
+    {
+     "p": "glyph",
+     "glyph": "heart",
+     "at": "tile",
+     "color": "#c9b98a",
+     "delay": 0.4
+    }
+   ]
+  },
+  "god_seeker": {
+   "cat": "knowledge",
+   "fx": [
+    {
+     "p": "sparkle",
+     "at": "tile",
+     "color": "#9fb8d8",
+     "n": 14
+    },
+    {
+     "p": "glyph",
+     "glyph": "book",
+     "at": "tile",
+     "color": "#9fb8d8",
+     "delay": 0.4
+    }
+   ]
+  },
+  "god_rival": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#ff6a5a"
+    },
+    {
+     "p": "glyph",
+     "glyph": "skull",
+     "at": "tile",
+     "color": "#ff6a5a",
+     "delay": 0.4
+    }
+   ]
+  },
+  "myth": {
+   "cat": "knowledge",
+   "fx": [
+    {
+     "p": "glyph",
+     "glyph": "scroll",
+     "at": "tile",
+     "color": "#c9b98a",
+     "delay": 0
+    }
+   ]
   }
  }
 }

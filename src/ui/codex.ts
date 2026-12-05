@@ -27,6 +27,7 @@ const SUBS: Partial<Record<Tab, [CodexTab, string][]>> = {
   dragons: [["dragons", "Dragons"], ["volcanoes", "Volcanoes"]],
   knowledge: [["knowledge", "All arts"], ["realms", "A realm's tree"]],
   magic: [["magic", "Mages"], ["schools", "Schools & Codices"]],
+  heavens: [["gods", "Gods"], ["pantheons", "Pantheons"], ["myths", "Myths"]],
 };
 const ERA_NAMES = ["", "Stone & bronze", "Iron", "Classical", "Medieval", "Gunpowder", "Industry"];
 const STATE_LABEL: Record<string, string> = { known: "practised", lost: "lost", research: "being studied", open: "within reach", locked: "out of reach" };
@@ -52,6 +53,9 @@ export class CodexPanel {
   private busy = false;
   private lastRefresh = 0;
   onPick: (kind: Ref["kind"], id: number) => void = () => {};
+  onHeavens: () => void = () => {};
+  /** set by main.ts: the world has no false gods */
+  trueGod = false;
   /** living realms, for the tree picker (set by main.ts each frame) */
   realms: { id: number; name: string; pop: number }[] = [];
 
@@ -130,12 +134,15 @@ export class CodexPanel {
       const tab = this.tab;
       let body = "";
       if (tab === "world") body = this.world(await this.host.overview());
-      else if (tab === "heavens") body = `<div class="codex-empty"><p class="lead">The Heavens are quiet.</p><p>No god has yet shown its hand in this world, and no idol has been raised in its name. When the gods stir, their pantheons, quarrels and favourites will be kept here.</p></div>`;
       else if (tab === "knowledge" && (this.sub.knowledge ?? "knowledge") === "realms") body = this.tree(await this.realmTree());
       else {
         const ct = (this.sub[tab] ?? SUBS[tab]?.[0][0] ?? tab) as CodexTab;
         const res = await this.host.codex({ tab: ct, q: this.q[tab] ?? "", show: this.show[tab] ?? (ct === "knowledge" ? "all" : "alive"), sort: this.sort[tab] ?? "size", filter: this.filter, limit: 200 });
         body = this.list(res, ct);
+        if (tab === "heavens") body = `<div class="codex-note"><button class="tree-btn" data-heavens>Open the Heavens ▸</button> ${ct === "myths"
+          ? "Over the centuries what happened becomes myth: told bigger, with the names drifting and a god behind every deed. Each god's card shows the myth beside what really happened."
+          : "In the False Idols and Mixed modes every people invents its gods from what it lives through. Belief makes them real; they act where they are believed, and each sees you in its own way."}</div>` +
+          (res.total ? body : `<div class="codex-empty"><p class="lead">The Heavens are quiet.</p><p>No idol has yet been raised in this world${this.trueGod ? ": in True God mode the peoples know only you. Choose False Idols or Mixed when you begin a world to see them invent their own gods" : ""}. When the gods stir, their pantheons, quarrels and myths will be kept here.</p></div>`);
         if (tab === "magic") body = `<div class="codex-note">${ct === "schools"
           ? "A gifted mage who studies long enough may write a Codex; with it a town can teach magic to people born without the gift. Codices are records: they are copied, burned, lost in ruins and found again."
           : "Magic is rare: about one birth in 500,000 is gifted, by luck alone, and the gift is never inherited. What becomes of a gifted child depends on what the local faith makes of magic."}</div>` + body;
@@ -170,7 +177,7 @@ export class CodexPanel {
   }
 
   private controls(tab: Tab): string {
-    if (tab === "world" || tab === "heavens") return "";
+    if (tab === "world") return "";
     const subs = SUBS[tab];
     const cur = this.sub[tab] ?? subs?.[0][0];
     const subRow = subs ? `<div class="codex-sub" role="group">${subs.map(([id, l]) => `<button data-sub="${id}" aria-pressed="${id === cur}">${l}</button>`).join("")}</div>` : "";
@@ -342,6 +349,7 @@ export class CodexPanel {
 
   private onClick(e: Event): void {
     const t = e.target as HTMLElement;
+    if (t.closest("[data-heavens]")) return this.onHeavens();
     const sub = t.closest("[data-sub]") as HTMLElement | null;
     if (sub) {
       this.sub[this.tab] = sub.dataset.sub as CodexTab;

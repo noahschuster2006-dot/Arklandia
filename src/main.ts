@@ -23,6 +23,7 @@ import { buildSettings, loadSettings, type Settings } from "./ui/settings";
 import { paletteMode, setPaletteMode } from "./render/palette";
 import { SimClient } from "./ui/simClient";
 import { PowersUI } from "./ui/powers";
+import { HeavensPanel } from "./ui/heavensPanel";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -49,6 +50,7 @@ const view = new MapView();
 const sim = new SimClient();
 let chronicle: ChroniclePanel;
 let powers: PowersUI;
+let heavens: HeavensPanel;
 /** the character the camera follows (Watch, §2.3 Sight & time) */
 let watching = -1;
 let watchTile = -1;
@@ -178,6 +180,7 @@ async function newWorld(next: Partial<SimSetup> | number) {
   factions.clear();
   chronicle.reset();
   powers.reset();
+  codex.trueGod = (setup.divinity ?? "TRUE_GOD") === "TRUE_GOD";
   watching = -1;
   closeInspector();
   renderLegend($("legend"), mode, world);
@@ -256,6 +259,7 @@ function onFrame(f: Frame, rate: number) {
   view.setRuins(seenBy ? f.ruins.filter((r) => seenBy!.known[r.tile]) : f.ruins);
   chronicle.add(f.chronicle);
   powers.update(f.god);
+  heavens.tick();
   followWatched();
   lastFaiths = f.faiths;
   feedFx(f, rate);
@@ -599,10 +603,12 @@ function buildToolbar() {
       setSpeed(speed > 0 ? 0 : lastSpeed);
     } else if (e.key === "Escape") {
       if (powers.cancelTarget()) return;
+      if (heavens.open && !open) return heavens.toggle(false);
       if (seenBy && !open && cityId < 0) unsee();
       else if (cityId >= 0 && !open) exitCity();
       else closeInspector();
     }
+    else if (e.key === "h" && !e.ctrlKey && !e.metaKey) heavens.toggle();
     else if (e.key === ".") {
       setSpeed(0);
       sim.step(1);
@@ -622,6 +628,7 @@ function applySettings(st: Settings) {
   view.fx.reduced = view.city.reduced = st.reducedMotion;
   Object.assign(view.fx.enabled, st.fx);
   view.city.dayNight = st.dayNight;
+  heavens?.setReduced(st.reducedMotion);
   if (st.palette !== paletteMode) {
     setPaletteMode(st.palette);
     if (world) {
@@ -702,6 +709,17 @@ async function main() {
   const tb = $("topbar");
   new ResizeObserver(() => document.documentElement.style.setProperty("--top", `${tb.offsetTop + tb.offsetHeight}px`)).observe(tb);
   chronicle = new ChroniclePanel($("chronicle"));
+  heavens = new HeavensPanel(() => sim.heavens());
+  heavens.onPick = (id) => void showEntity("god", id);
+  {
+    const b = document.createElement("button");
+    b.id = "heavens-btn";
+    b.className = "group";
+    b.title = "The Heavens: the gods and their realms (H)";
+    b.textContent = "☁ Heavens";
+    b.onclick = () => heavens.toggle();
+    document.getElementById("layers-menu")!.after(b);
+  }
   powers = new PowersUI(sim, {
     toast,
     refresh: () => {
@@ -722,6 +740,7 @@ async function main() {
   });
   codex = new CodexPanel($("codex"), sim);
   codex.onPick = (kind, id) => void showEntity(kind, id);
+  codex.onHeavens = () => heavens.toggle(true);
   bindGlobalSearch();
   buildSettings($("settings"), settings, applySettings);
   applySettings(settings);
@@ -762,7 +781,7 @@ async function main() {
   if (import.meta.env.DEV) {
     // Test hook for automated screenshots.
     Object.assign(window, {
-      __ark: { enterCity, exitCity, seeAs, unsee, view, getWorld: () => world, select: onSelectTile, sim, setSpeed, showEntity, year: () => year, towns: () => towns },
+      __ark: { newWorld, heavens: () => heavens, enterCity, exitCity, seeAs, unsee, view, getWorld: () => world, select: onSelectTile, sim, setSpeed, showEntity, year: () => year, towns: () => towns },
     });
   }
   const fromHash = /seed=(\d+)/.exec(location.hash);

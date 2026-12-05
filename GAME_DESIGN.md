@@ -735,6 +735,7 @@ playable in the browser.
 | M7c Magic | Gifted births, elements, mage actions, teaching and codices, faith stances on magic |
 | M8b God | God powers catalogue, Divine Favor, belief, Divine Ledger (champions, quests, editing), Prophecy scoring, history scrubber |
 | M8c Pantheons | False Idol and Mixed modes: religious evolution, pantheon styles, gods as characters, myths from history, the Heavens view |
+| M8d Sagas | Saga Mode (§34): follow chosen stories, Decisive Moments that wait for the god before they resolve, nudges and odds, the Saga panel and timeline; built on A5 story threads and played out with A2 event scenes |
 | M9 Tune | Batch runner, balance passes per mode |
 | M9b Polish | Legends page and wiki export (A6), full accessibility (A7), achievements, adaptive music, save/load/share codes, mod folder, tutorial |
 | M10 Faction Mode | Player-controlled faction on the same sim |
@@ -932,8 +933,47 @@ Liberties taken in M8 phase 1:
 - Watch follows the person's home town on the map rather than a separate camera.
 - `I` was added as a hotkey for Inspire.
 
-Next: M8 phase 2 (False Idols and the Heavens, §32), then phase 3 (A1 atlas, A2 event scenes, A4 family tree,
-A5 story threads).
+M8 phase 2, False Idols and the Heavens ✅ (`systems/pantheons.ts`, `data/pantheons.json`, `sim/heavensView.ts`,
+`ui/heavensPanel.ts`):
+- In the False Idols and Mixed modes every living culture starts with **spirits** of what matters most to it, then
+  honours its **founder** as an ancestor god (60 years), worships **nature gods** (stage 3) and forms a **pantheon** in one
+  of 14 data-driven styles chosen by people and lived experience (stage 4); after 200 years a pious ruler who can
+  write may **reform** it: monotheism (the One; other gods become saints or demons), henotheism, dualism (the Twin
+  Flames), a mystery cult or philosophy. The One is brittle: a great disaster can bring the old gods back.
+- **Domains come from history:** every chronicle event adds experience to its people's domains (fire, dragons, the
+  sea, the harvest, war, death, the forge, records, the Gift, sky and law, roads and luck, the hearth), weighted by
+  racial flavour (Dwarves' forge, Orcs' war, Goblins' luck). New gods are born when a people lives through something
+  none of its gods answers for, as children of a divine marriage in a pantheon.
+- **Belief** = worshippers (faith followers × ruler piety, less what Mixed peoples give the player) shared by domain,
+  with tiers Notion · Spirit · Minor · Major · Great · Supreme; gods forgotten for 150 years fade; empty heavens fall
+  to ruin. Daughter cultures keep their parents' gods under drifting cognate names.
+- **Gods act** in their domain where believed (data-driven acts: calming volcanoes, harvests, blessing armies,
+  plague on enemies, sparks of invention, kindled gifts…), credited by name in the Chronicle. Great gods father
+  **demigods** and walk as **avatars**; ambitious gods overthrow their rulers in **Succession Wars**; Adoptive Empires
+  take in conquered gods (syncretism) and deify rulers; the Sun's Debt pays for the flights in sacrifices; the
+  Celestial Court's Mandate of Heaven breeds unrest after disasters; legendary dragons become gods for
+  dragon-worshipping peoples; a dead champion of the player may rise as a god (**Apotheosis**).
+- **Stances toward the player:** servants share Favor, appeasers send offerings, deniers make their peoples forget
+  the player faster, seekers trade knowledge, tricksters steal Favor, rivals curse the player's champions and claim
+  miracles more often, and a Supreme usurper starts the **War in Heaven** (Favor income halved, comets and omens)
+  until it falls. **Misattribution:** a visible act may be claimed by a false god (60% in False Idols, 30% Mixed).
+- **Myths:** every decade or so a 120–1,500-year-old great event becomes a myth with an invented title, inflated
+  numbers and a god behind it; each god's card shows its myths beside what really happened.
+- **Heavens powers:** Speak, Empower (or wake a faded god), Diminish, Bind for a century, Elevate as servant, Merge,
+  Trial of Gods, Smite a god, Absorb its worshippers; they sit on every god's Divine Ledger.
+- **UI:** god cards (sigil, form, belief, stance, relations, demigods, myths, history), gods on faith cards, the Codex
+  Heavens tab (Gods · Pantheons · Myths), and **the Heavens view** (`H`): an animated sky with the Throne Beyond, one
+  floating land per pantheon drawn in its style and sized by belief, ruined heavens greyed, gods as glowing sigils
+  sized by tier with family and rivalry lines, servants drifting up and usurpers walled in, lightning in a War in
+  Heaven. Animations for every Heavens event.
+
+Liberties taken in M8 phase 2:
+- Gods' names drift only when a daughter culture splits off (cognates), not with every sound change.
+- Holy wars over how to read the player (§32.6) and songlines on the map (Dreaming) are not yet in; heroes rise to
+  godhood only through Apotheosis and deified rulers; ruined heavens are revived only by Empower.
+- Heavens power tiers were chosen here: Speak W, Empower/Diminish B, Bind/Elevate/Merge/Trial Wo, Smite/Absorb C.
+
+Next: M8 phase 3: Saga Mode (§34) with A5 story threads and A2 event scenes; then A1 atlas and A4 family tree.
 
 **Expansion backlog:** Halflings/Gnomes, Merfolk, sapient elder Sun Dragons.
 
@@ -956,6 +996,7 @@ A5 story threads).
 | Visual world (v0.7) | Not only text: every city, culture, people and character is drawn, unique and zoomable; architecture shows what a place knows; advancements are visible; everything is organised in tabs (§33). Built as M7v, right after M7. |
 | Additions A1–A8 (v0.7) | All eight approved: time-lapse atlas, event scenes, culture-view maps, family tree, story threads, Legends wiki, accessibility, early race balance (§33.6). |
 | Animation (v0.7) | **The whole world is animated, and every action and reaction has an animation** (§33.7). Data-driven recipes, cosmetic only, speed-aware. |
+| Saga Mode (v0.8) | **The god can follow chosen stories and influence even small events.** Important battles and turning points do not resolve at once: they become Decisive Moments that wait for the god, with odds that nudges can shift (§34). |
 | Divinity modes | True God (default), **False Idols**, Mixed. Peoples invent gods modelled on real-world religious development; the gods manifest in the Heavens, have powers that scale with worship, and each interprets the player differently (§32) |
 
 ---
@@ -1457,3 +1498,80 @@ just changes state on the map without being shown happening.
 the animation engine with ambient and action animations, visible advancements, the Codex tabs, A3, A7 basics →
 M8: event scenes (A2), time-lapse atlas (A1), family tree (A4), story threads (A5) → M9b: Legends wiki (A6),
 full accessibility.
+
+---
+
+## 34. Saga Mode: following stories and Decisive Moments (v0.8, user-requested)
+The user's direction: *important battles, and events that shape the world or involve important figures, are
+not decided at once. The unseen god can influence even small events, and can focus on one or more stories:
+a kingdom, a person, a series of events, a rivalry, anything worth watching.*
+
+### 34.1 Sagas (what the god follows)
+- A **saga** is a story the player pins. It can be any of: a **person** (and their life), a **House** or bloodline,
+  a **realm** (a kingdom's rise and fall), a **people or culture**, a **dragon** (its grudges and hunts), a
+  **rivalry** (two realms, Houses, persons, dragons or gods), a **war**, a **holy war or schism**, a **Great
+  Work**, a **quest**, a **god or pantheon** (§32), or a **thread of events** (A5) the game found on its own.
+- **Finding stories:** A5 story threads detect candidates as they form (a feud between two Houses, a usurper
+  gathering men, a dragon that keeps raiding one town, a gifted child in a burning faith, a champion's quest)
+  and offer them in a **"Stories worth watching"** list with a one-line hook ("Two brothers, one throne").
+  Champions are pinned automatically. Any inspector has a **Follow as saga** button; two selected entities
+  give **Follow their rivalry**.
+- Several sagas can run at once. Each has a colour, a banner on the map, a **timeline** of its events (with
+  portraits and scenes), its **stakes** ("if Gorm falls, House Ul ends"), and a short running summary in plain
+  words. A saga ends when its story ends (a death, an extinction, a peace, a conquest) and is kept in the
+  Legends page (§30) as a finished tale.
+
+### 34.2 Focus (how it is watched)
+- **Focus view:** pick a saga to put it in front: the camera follows it (this replaces the simple Watch), time
+  slows to 1 year/s when its next event is near, its events play their full animation and scene (A2) even at
+  high speed, and the Chronicle can be filtered to it. Other sagas keep running and flash when something
+  happens to them.
+- Unfocused sagas still raise their Decisive Moments (§34.3) if the player asks for it.
+
+### 34.3 Decisive Moments (events wait for the god)
+- **What becomes a Moment:** any event that would decide a saga, or any event of importance 4–5 that involves a
+  notable figure, a capital, a legendary dragon or a god: battles and sieges, duels and assassinations,
+  succession crises and coronations, an egg theft or forge-hatching attempt, a dragon raid on a followed town, a
+  plague reaching a followed city, a witch trial, a quest's turning point, a Trial of Gods, a War in Heaven
+  battle. Small events can be Moments too: the player sets, per saga, how fine-grained the stops are
+  (**Decisive only** · **Every turning point** · **Everything that touches it**).
+- **What happens:** instead of resolving at once, the sim **holds the event** and time pauses (or slows, by
+  setting). A Moment card shows the scene being set: the sides, the people involved with portraits, what is at
+  stake, and the **odds** of each outcome (e.g. *defenders hold 38% · city falls 52% · both armies break 10%*).
+- **Nudges:** the god can tip the odds with cheap, contextual acts drawn from the power catalogue (§2.3), mostly
+  Whispers and Blessings, each showing how it moves the odds before it is cast: a gust of wind, a sudden
+  fog, a stumbling horse, a moment of courage or doubt, a misfired cannon, a dragon distracted by a herd, a
+  sign in the sky, a fever breaking in the night. Bigger powers (smite, bless an army, earthquake) are offered
+  too, at their normal cost. Nudges are acts like any other: seen ones build or cost belief, and false gods may
+  claim them (§32.6).
+- **Resolution:** **Let it unfold** resolves the Moment with the (nudged) odds and plays it out as an animated
+  scene (A2), short or long by importance. Outcomes stay uncertain: a nudge shifts odds, it never scripts the
+  result. The Oracle's Glimpse (§2.3) can preview a Moment's likely outcomes, at its usual cost.
+- **Others' hands:** in False Idols and Mixed modes the gods of each side may nudge too. Their acts appear on the
+  card ("Kraal, the Spear-Father, sends his crows"), and the god can answer them.
+- **Pacing:** Moments never pile up: if several are pending, they queue by importance; at Max speed only sagas
+  set to stop do so; an **auto-resolve** timer and **Resolve all** are in the settings. With Saga Mode off, the
+  world runs as before.
+
+### 34.4 Determinism and saves
+- A held Moment's outcome is rolled from its own seeded stream (seed + Moment key), and each nudge is recorded in
+  the intervention log with the year and Moment key, so the same seed + the same acts still replay the same
+  history (§2.1, §30). Holding a Moment without nudging gives exactly the history the world would have had.
+
+### 34.5 How it fits with everything else
+- **Divine Ledger (§2.5):** champions and their quests are sagas from the start; quest turning points are Moments.
+- **A2 event scenes** play every resolved Moment; **A5 story threads** are how sagas are found; **A1 atlas** can be
+  filtered to one saga; **A4 family tree** opens from a House or bloodline saga; **A6 wiki** exports each saga
+  as a chapter.
+- **Wager (§2.2):** nudges count as acts for a Divine Hand wager (Whispers score as subtle); a Pure Watch wager
+  can still follow sagas but not nudge.
+- **Faction Mode (M10)** uses the same Moment cards for the player faction's own battles and crises.
+- **Achievements:** *Kingmaker* (decide a succession with one Whisper), *Against All Odds* (a 10% Moment won),
+  *The Long Watch* (follow one House for 1,000 years), *Hands Off* (a saga followed to its end without a nudge).
+
+### 34.6 Build order
+M8 phase 3 (with A2 and A5): the Moment system in the sim (held events for battles, sieges, successions, raids,
+egg thefts, duels, plague arrival, quest turns), odds and nudges, the Saga list, Follow buttons, focus camera,
+Moment cards and the saga timeline. M9: tuning of odds and the auto-detection of stories; M10 reuses the Moment
+UI for Faction Mode.
+

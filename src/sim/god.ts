@@ -23,9 +23,10 @@ import { excavateNearest } from "./systems/ruins";
 import { findColonySite, newSettlement, recomputeCatchments } from "./systems/settlements";
 import { climateOf } from "./systems/climate";
 import { projectsOf, startWork } from "./systems/works";
+import { HEAVEN_EFFECTS, claimAct, denied, heavenIncome, warInHeaven } from "./systems/pantheons";
 
 export type Tier = "W" | "B" | "Wo" | "C" | "Cr";
-export type TargetKind = "character" | "house" | "settlement" | "faction" | "dragon" | "volcano" | "faith" | "culture" | "tile" | "world";
+export type TargetKind = "character" | "house" | "settlement" | "faction" | "dragon" | "volcano" | "faith" | "culture" | "tile" | "world" | "god";
 export interface PowerDef {
   id: string;
   name: string;
@@ -100,7 +101,7 @@ export function castPower(state: SimState, rng: Rng, act: Act, record = true): {
   const g = godOf(state);
   const why = canCast(state, p);
   if (why) return { ok: false, msg: why };
-  const fx = EFFECTS[p.id];
+  const fx = EFFECTS[p.id] ?? HEAVEN_EFFECTS[p.id];
   if (!fx) return { ok: false, msg: "That power is not yet in the world." };
   // each act draws from its own stream, so a refused act leaves no trace and a replay matches exactly
   void rng;
@@ -116,11 +117,11 @@ export function castPower(state: SimState, rng: Rng, act: Act, record = true): {
   return { ok: true, msg: e.text };
 }
 
-interface FxResult {
+export interface FxResult {
   text: string;
   where: { tile: number; chars?: number[]; settlements?: number[]; factions?: number[]; dragons?: number[]; volcanoes?: number[]; houses?: number[] };
 }
-type Fx = (state: SimState, rng: Rng, act: Act, p: PowerDef) => FxResult | null;
+export type Fx = (state: SimState, rng: Rng, act: Act, p: PowerDef) => FxResult | null;
 
 /** Peoples who saw a miracle come to believe in (or fear) the god that did it (§2.4). */
 function witness(state: SimState, rng: Rng, p: PowerDef, factions: number[], at?: number): void {
@@ -140,6 +141,11 @@ function witness(state: SimState, rng: Rng, p: PowerDef, factions: number[], at?
     if (f.faith >= 0) seenBy.add(f.faith);
   }
   for (const fa of seenBy) {
+    // a false god's priests may claim the act for their own god (§32.6)
+    if (p.domain !== "The Heavens" && claimAct(state, rng, fa, p)) {
+      g.belief[fa] = Math.min(1, (g.belief[fa] ?? 0) + 0.02);
+      continue;
+    }
     g.belief[fa] = Math.min(1, (g.belief[fa] ?? 0) + (fa === g.cult ? 0.3 : 0.12));
     const s = (g.seen[fa] ??= { good: 0, ill: 0 });
     if (p.kind === "good") s.good++;
@@ -172,9 +178,9 @@ export function godStep(state: SimState, rng: Rng): void {
     // the god's own cult keeps faith longer; a wrathful god is worshipped from fear (fewer offerings)
     const rep = godReputation(state, fa.id);
     worship += fa.followers * b * (rep === "false" ? 0.2 : rep === "wrathful" ? 0.7 : 1);
-    g.belief[fa.id] = b * (fa.id === g.cult ? 0.998 : 0.993);
+    g.belief[fa.id] = b * (fa.id === g.cult ? 0.998 : 0.993) * (denied(state, fa.id) ? 0.985 : 1);
   }
-  g.income = 1 + worship / 5000;
+  g.income = Math.max(0.2, (1 + worship / 5000 + heavenIncome(state)) * (warInHeaven(state) ? 0.5 : 1));
   if (!state.setup.sandbox) g.favor = Math.min(3000, g.favor + g.income);
   champions(state, rng, g);
 }
@@ -851,6 +857,16 @@ export function replayActs(state: SimState, rng: Rng): void {
   const acts = state.setup.acts;
   if (!acts?.length) return;
   for (const a of acts) if (a.year === state.year) castPower(state, rng, a);
+}
+
+/** A power's effect without Favor, record or witnesses: how the false gods act in the world (§32.4). */
+export function applyPower(state: SimState, rng: Rng, power: string, target: number, param?: string): FxResult | null {
+  const p = POWER_BY_ID[power];
+  const fx = EFFECTS[power];
+  if (!p || !fx) return null;
+  const res = fx(state, rng, { year: state.year, power, target, param }, p);
+  if (res) res.text = res.text.charAt(0).toUpperCase() + res.text.slice(1);
+  return res;
 }
 
 // ---- hooks the systems read -----------------------------------------------------------------------------

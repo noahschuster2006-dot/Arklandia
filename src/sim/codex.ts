@@ -1,5 +1,6 @@
 // The Codex (§33.5): sortable, searchable lists of everything in the world, and a realm's tech tree.
 // Pure views of the sim state, built in the worker on request. No DOM.
+import { DOMAIN_BY_ID, STAGE_NAMES, STYLE_BY_ID, TIER_NAMES, heavensOf } from "./systems/pantheons";
 import { ELEMENT_BY_ID, learnedOf } from "./systems/magic";
 import { climateOf } from "./systems/climate";
 import { SPECIES, TECHS, VARIANTS } from "./content";
@@ -10,7 +11,7 @@ import { charRow, type PortraitSeed, type Ref } from "./view";
 import { ruinsOf } from "./systems/ruins";
 import { projectsOf, WORK_BY_ID } from "./systems/works";
 
-export type CodexTab = "works" | "ruins" | "realms" | "settlements" | "peoples" | "cultures" | "faiths" | "houses" | "characters" | "dragons" | "volcanoes" | "knowledge" | "magic" | "schools";
+export type CodexTab = "works" | "ruins" | "realms" | "settlements" | "peoples" | "cultures" | "faiths" | "houses" | "characters" | "dragons" | "volcanoes" | "knowledge" | "magic" | "schools" | "gods" | "pantheons" | "myths";
 export type CodexSort = "size" | "year" | "name";
 
 export interface CodexQuery {
@@ -197,6 +198,31 @@ function buildRows(state: SimState, query: CodexQuery): CodexRow[] {
         kind: "volcano", id: v.id, name: v.name, alive: v.state !== "EXTINCT", n: v.residents.length, nLabel: "dragons",
         sub: `${v.state.toLowerCase()} · ${v.climate.toLowerCase()}${v.isIsland ? " · island" : ""} · size ${v.sizeTier}`, year: 0,
       }));
+    case "gods": {
+      const H = heavensOf(state);
+      return H.gods.map((g) => {
+        const p = H.pantheons[g.pantheon];
+        return {
+          kind: "god", id: g.id, name: `${g.name}, ${g.epithet}`, alive: g.faded < 0, n: g.belief, nLabel: "belief", year: g.born,
+          sub: `${TIER_NAMES[g.tier]} of ${g.domains.map((d) => DOMAIN_BY_ID[d]?.name.toLowerCase()).join(", ")} · ${p?.name ?? ""}${g.demoted ? ` · ${g.demoted}` : ""} · ${g.stance.toLowerCase()}`,
+          color: hexOf(DOMAIN_BY_ID[g.domains[0]]?.color ?? "#cccccc"),
+        };
+      });
+    }
+    case "pantheons": {
+      const H = heavensOf(state);
+      return H.pantheons.map((p) => ({
+        kind: "god", id: p.head >= 0 ? p.head : H.gods.findIndex((g) => g.pantheon === p.id), name: p.name, alive: p.faded < 0, n: p.worshippers, nLabel: "worshippers", year: p.born,
+        sub: `${STYLE_BY_ID[p.style]?.name ?? STAGE_NAMES[p.stage]}${p.reform ? ` · ${p.reform.toLowerCase()}` : ""} · ${H.gods.filter((g) => g.pantheon === p.id && g.faded < 0).length} gods${p.head >= 0 ? ` · ruled by ${H.gods[p.head].name}` : ""}`,
+      }));
+    }
+    case "myths": {
+      const H = heavensOf(state);
+      return H.myths.map((m) => ({
+        kind: "god", id: m.god, name: m.title, alive: true, n: m.year - m.sourceYear, nLabel: "years after", year: m.year,
+        sub: `of ${H.gods[m.god]?.name ?? "?"} · from what happened in Y${m.sourceYear} · told by ${H.pantheons[m.pantheon]?.name ?? ""}`,
+      }));
+    }
     case "knowledge": {
       // every art: how many living realms practise it, how many lost it, and when it was first known
       const fy = (state.ext.techFirst ?? {}) as Record<string, number>;

@@ -15,7 +15,8 @@ export type ToWorker =
   | { type: "cultureMap"; reqId: number; id: number }
   | { type: "cast"; reqId: number; power: string; target: number; param?: string }
   | { type: "undo"; reqId: number }
-  | { type: "glimpse"; reqId: number };
+  | { type: "glimpse"; reqId: number }
+  | { type: "heavens"; reqId: number };
 
 export type FromWorker =
   | { type: "ready"; year: number }

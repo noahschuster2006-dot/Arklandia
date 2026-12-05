@@ -1,4 +1,5 @@
 // The simulation: owns state and RNG streams and runs the systems in the tick order of §13.
+import { pantheonStep } from "./systems/pantheons";
 import { godStep, replayActs } from "./god";
 import { magicStep } from "./systems/magic";
 import { eldersStep } from "./systems/elders";
@@ -232,6 +233,7 @@ registerSystem({ id: "works", order: 115, run: (sim) => {
   worksStep(sim.state, sim.rng("works"));
   worksUpkeep(sim.state);
 } });
+registerSystem({ id: "pantheons", order: 118, run: (sim) => pantheonStep(sim.state, sim.rng("pantheons")) });
 registerSystem({ id: "god", order: 1, run: (sim) => godStep(sim.state, sim.rng("god-year")) });
 registerSystem({ id: "magic", order: 112, run: (sim) => magicStep(sim.state, sim.rng("magic")) });
 registerSystem({ id: "elders", order: 32, every: 5, run: (sim) => eldersStep(sim.state, sim.rng("elders")) });

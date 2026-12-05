@@ -1,6 +1,7 @@
 import type { ChronicleEntry } from "../sim/state";
 // The simulation runs here, off the UI thread (§18). It streams compact frames to the UI.
 /// <reference lib="webworker" />
+import { heavensSummary } from "../sim/heavensView";
 import { castPower } from "../sim/god";
 import { Simulation } from "../sim/sim";
 import { cultureMap } from "../sim/knownWorld";
@@ -134,6 +135,10 @@ self.onmessage = (ev: MessageEvent<ToWorker>) => {
       case "cultureMap":
         if (!sim) return;
         post({ type: "reply", reqId: m.reqId, data: cultureMap(sim.state, m.id) });
+        break;
+      case "heavens":
+        if (!sim) return;
+        post({ type: "reply", reqId: m.reqId, data: heavensSummary(sim.state) });
         break;
       case "overview":
         if (!sim) return;

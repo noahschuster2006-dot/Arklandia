@@ -437,3 +437,25 @@ body.targeting #map::after { content: "✦ Choose a place"; position: fixed; lef
 body.reduced-motion .pw.cast, body.reduced-motion #glimpse, body.reduced-motion #powers .favor.pulse { animation: none; }
 .pw.watch { color: #9fd0ff; }
 .pw.watch.on { background: rgba(159, 208, 255, 0.18); border-color: rgba(159, 208, 255, 0.5); }
+
+/* ---- the gods (§32) ----------------------------------------------------------------------- */
+.god-head { display: flex; gap: 12px; align-items: center; margin: 8px 0 10px; }
+.god-sigil { position: relative; flex: none; display: inline-grid; place-items: center; border-radius: 50%; color: #fff8e6;
+  background: radial-gradient(circle, color-mix(in srgb, var(--gc) 70%, #000) 0%, #15110c 70%); border: 2px solid var(--gc);
+  text-shadow: 0 0 8px var(--gc); box-shadow: 0 0 14px color-mix(in srgb, var(--gc) 60%, transparent); animation: sigilGlow 3s ease-in-out infinite alternate; }
+.god-sigil.t4, .god-sigil.t5 { box-shadow: 0 0 26px var(--gc), inset 0 0 10px var(--gc); }
+.god-sigil.t0 { opacity: 0.55; animation: none; }
+@keyframes sigilGlow { from { filter: brightness(0.9); } to { filter: brightness(1.25); } }
+.myths { list-style: none; padding: 0; margin: 0; }
+.myths li { padding: 6px 0; border-top: 1px solid var(--line); font-family: var(--serif); }
+.myths li > div { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.myths details { font-size: 12px; color: var(--muted); margin-top: 3px; }
+body.reduced-motion .god-sigil { animation: none; }
+#heavens { position: fixed; left: 0; right: 0; bottom: 0; top: var(--top, 60px); z-index: 3; animation: heavensIn 0.6s ease-out; }
+#heavens canvas { width: 100%; height: 100%; display: block; }
+#heavens .hv-head { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); display: flex; gap: 12px; align-items: baseline; padding: 6px 14px; border-radius: 999px; background: rgba(10, 12, 24, 0.75); border: 1px solid rgba(255, 226, 138, 0.3); color: #ffe28a; font-family: var(--serif); }
+#heavens .hv-tip { position: absolute; pointer-events: none; padding: 6px 10px; background: var(--panel-solid); border: 1px solid var(--line); border-radius: 8px; max-width: 280px; }
+@keyframes heavensIn { from { opacity: 0; filter: blur(8px); } }
+body.reduced-motion #heavens { animation: none; }
+#heavens-btn { color: #c9d4ff; }
+#heavens .hv-head .close { position: static; }

@@ -1,4 +1,5 @@
 // UI-side handle on the simulation worker.
+import type { HeavensSummary } from "../sim/heavensView";
 import type { ChronicleEntry } from "../sim/state";
 import type { CodexQuery, CodexResult, TechTree, WorldOverview } from "../sim/codex";
 import type { CultureMap } from "../sim/knownWorld";
@@ -70,6 +71,9 @@ export class SimClient {
   }
   cultureMap(id: number): Promise<CultureMap | null> {
     return this.ask({ type: "cultureMap", id });
+  }
+  heavens(): Promise<HeavensSummary> {
+    return this.ask({ type: "heavens" });
   }
   overview(): Promise<WorldOverview> {
     return this.ask({ type: "overview" });

@@ -1,4 +1,6 @@
 // Plain-data views of the sim state for the UI (sent from the worker). Pure; no DOM.
+import { deityInfo, faithGods, type DeityInfo } from "./heavensView";
+export type { DeityInfo } from "./heavensView";
 import { godOf, godReputation, forgotten, maxChampions, QUESTS } from "./god";
 import { ELEMENT_BY_ID, learnedOf, magesOf } from "./systems/magic";
 import { MOUNT_BY_ID, mountsOf } from "./systems/mounts";
@@ -207,7 +209,7 @@ function factionView(state: SimState, f: Faction, towns: TownView[]): FactionVie
 // ---- inspector payloads -------------------------------------------------------------
 
 export interface Ref {
-  kind: "character" | "house" | "settlement" | "faction" | "volcano" | "dragon" | "faith" | "culture";
+  kind: "character" | "house" | "settlement" | "faction" | "volcano" | "dragon" | "faith" | "culture" | "god";
   id: number;
   label: string;
 }
@@ -398,6 +400,8 @@ export interface FaithInfo {
   peakFollowers: number;
   color: number;
   realms: Ref[];
+  /** its gods, in the False Idols and Mixed modes (§32) */
+  gods: { pantheon: string; style: string; gods: Ref[] } | null;
   daughters: Ref[];
   events: ChronicleEntry[];
 }
@@ -472,7 +476,7 @@ export interface DragonInfo {
   events: ChronicleEntry[];
 }
 
-export type InspectInfo = SettlementInfo | CharacterInfo | HouseInfo | FactionInfo | VolcanoInfo | DragonInfo | FaithInfo | CultureInfo;
+export type InspectInfo = SettlementInfo | CharacterInfo | HouseInfo | FactionInfo | VolcanoInfo | DragonInfo | FaithInfo | CultureInfo | DeityInfo;
 
 const faithRef = (state: SimState, id: number): Ref | null => {
   const f = state.faiths[id];
@@ -738,6 +742,8 @@ export function inspect(state: SimState, kind: Ref["kind"], id: number): Inspect
       return faithInfo(state, id);
     case "culture":
       return cultureInfo(state, id);
+    case "god":
+      return deityInfo(state, id);
   }
   return null;
 }
@@ -781,7 +787,7 @@ function faithInfo(state: SimState, id: number): FaithInfo | null {
         : st === "BURN" ? "the gift is a curse: gifted children are drowned and witches burned" : "";
     })(),
     holySite: townRef(state, fa.holySite), founder: charRef(state, fa.founder),
-    followers: fa.followers, peakFollowers: fa.peakFollowers, color: fa.color, realms, daughters, events,
+    followers: fa.followers, peakFollowers: fa.peakFollowers, color: fa.color, realms, daughters, events, gods: faithGods(state, fa.id),
   };
 }
 

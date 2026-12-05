@@ -75,7 +75,16 @@
     { "id": "glimpse", "name": "Oracle's Glimpse", "domain": "Sight & time", "tier": "Wo", "target": "world", "kind": "neutral", "visible": false, "desc": "See the next fifty years, as they would be if you did nothing." },
 
     { "id": "place_people", "name": "Place a people", "domain": "Creation", "tier": "Cr", "target": "tile", "param": "species", "kind": "good", "visible": true, "desc": "A band of the people you choose, and a new town." },
-    { "id": "create_character", "name": "Raise from the crowd", "domain": "Creation", "tier": "W", "target": "settlement", "param": "role", "kind": "neutral", "visible": false, "desc": "A commoner becomes a notable you can shape." }
+    { "id": "create_character", "name": "Raise from the crowd", "domain": "Creation", "tier": "W", "target": "settlement", "param": "role", "kind": "neutral", "visible": false, "desc": "A commoner becomes a notable you can shape." },
+    { "id": "speak", "name": "Speak to a god", "domain": "The Heavens", "tier": "W", "target": "god", "kind": "neutral", "visible": false, "desc": "Reveal yourself to a false god; it answers in awe, fear or defiance, and its stance toward you changes." },
+    { "id": "empower", "name": "Empower a god", "domain": "The Heavens", "tier": "B", "target": "god", "kind": "good", "visible": false, "desc": "A god grows stronger, or a forgotten one wakes." },
+    { "id": "diminish", "name": "Diminish a god", "domain": "The Heavens", "tier": "B", "target": "god", "kind": "ill", "visible": false, "desc": "Half its faithful drift away." },
+    { "id": "bind", "name": "Bind a god", "domain": "The Heavens", "tier": "Wo", "target": "god", "kind": "ill", "visible": true, "desc": "Chain a god for a century: no acts, little worship." },
+    { "id": "elevate", "name": "Elevate as servant", "domain": "The Heavens", "tier": "Wo", "target": "god", "kind": "good", "visible": true, "desc": "Raise a god as your servant; it shares its Favor with you." },
+    { "id": "merge", "name": "Merge two gods", "domain": "The Heavens", "tier": "Wo", "target": "god", "kind": "neutral", "visible": true, "desc": "A god and another of its domain are found to be one; their worship joins." },
+    { "id": "trial", "name": "Trial of Gods", "domain": "The Heavens", "tier": "Wo", "target": "god", "kind": "neutral", "visible": true, "desc": "A public miracle contest before its faithful. You usually win." },
+    { "id": "smite_god", "name": "Smite a god", "domain": "The Heavens", "tier": "C", "target": "god", "kind": "ill", "visible": true, "desc": "Destroy a false god outright." },
+    { "id": "absorb", "name": "Absorb a god", "domain": "The Heavens", "tier": "C", "target": "god", "kind": "good", "visible": true, "desc": "Its worshippers turn to you; the god becomes one of your faces." }
   ],
   "quests": [
     { "id": "slay", "name": "Slay a dragon", "trait": "COURAGE" },

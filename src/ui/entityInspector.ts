@@ -1,7 +1,7 @@
 // Inspectors for settlements, characters, Houses and factions (§14.2, §2.5 Divine Ledger cards).
 import type { ChronicleEntry } from "../sim/state";
 import { drawArmsThumb, drawPortrait } from "../render/portrait";
-import type { PortraitSeed, CharRow, CharacterInfo, CultureInfo, DragonInfo, DragonRow, FactionInfo, FaithInfo, HouseInfo, InspectInfo, Ref, SettlementInfo, VolcanoInfo } from "../sim/view";
+import type { PortraitSeed, CharRow, CharacterInfo, CultureInfo, DeityInfo, DragonInfo, DragonRow, FactionInfo, FaithInfo, HouseInfo, InspectInfo, Ref, SettlementInfo, VolcanoInfo } from "../sim/view";
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const row = (k: string, v: string) => `<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`;
@@ -176,8 +176,43 @@ function faith(i: FaithInfo) {
     `<h3>Teaching</h3><ul class="tenets"><li>${esc(i.dragonStance.charAt(0).toUpperCase() + i.dragonStance.slice(1))}.</li>` +
     (i.flightStance ? `<li>${esc(i.flightStance.charAt(0).toUpperCase() + i.flightStance.slice(1))}.</li>` : `<li class="note">It has not yet said whether the Burning Flights may be steered.</li>`) +
     (i.magicStance ? `<li>${esc(i.magicStance.charAt(0).toUpperCase() + i.magicStance.slice(1))}.</li>` : `<li class="note">It has not yet had to judge a gift of magic.</li>`) + `</ul>` +
+    (i.gods ? `<h3>Gods</h3><div class="sub">${esc(i.gods.pantheon)} · ${esc(i.gods.style)}</div><div class="chips">${i.gods.gods.map((r) => `<span class="chip">${link(r)}</span>`).join("") || `<span class="note">No god yet; only spirits.</span>`}</div>` : "") +
     (i.realms.length ? `<h3>Realms of the faith</h3><div class="chips">${i.realms.map((r) => `<span class="chip">${link(r)}</span>`).join("")}</div>` : "") +
     (i.daughters.length ? `<h3>Churches born of it</h3><div class="chips">${i.daughters.map((r) => `<span class="chip">${link(r)}</span>`).join("")}</div>` : "") +
+    `<h3>History</h3>${eventList(i.events)}`
+  );
+}
+
+/** A symbol for each domain glyph (the map's animation glyphs have the same names). */
+export const GLYPH_CHAR: Record<string, string> = { sun: "☀", egg: "⬮", coil: "∿", leaf: "❦", swords: "⚔", skull: "☠", anvil: "⚒", scroll: "✎", star: "✦", crown: "♛", flag: "⚑", heart: "♥", tower: "♜" };
+const FORM_WORD: Record<string, string> = { human: "in human shape", "animal-headed": "with the head of a beast", beast: "as a great beast", dragon: "as a dragon", elemental: "as living element", abstract: "without any shape" };
+export function godSigil(color: string, glyph: string, tier: number, size = 64): string {
+  return `<span class="god-sigil t${tier}" style="--gc:${color};width:${size}px;height:${size}px;font-size:${Math.round(size * 0.45)}px">${GLYPH_CHAR[glyph] ?? "✦"}</span>`;
+}
+
+function deity(i: DeityInfo) {
+  const status = i.alive ? `${esc(i.tier)} of ${i.domains.map((d) => esc(d.name.toLowerCase())).join(" and ")}` : `Faded in Y${i.faded}`;
+  return (
+    `<div class="faction-band" style="background:${i.color}"></div>` +
+    header("God", `${i.name}, ${i.epithet}`, status) +
+    `<div class="god-head">${godSigil(i.color, i.glyph, i.tierN, 72)}<div><div>${i.sex ? "He" : "She"} is shown ${FORM_WORD[i.form] ?? i.form}; sacred animal: the ${esc(i.animal)}.</div>` +
+    (i.pantheon.name ? `<div class="sub">${i.pantheon.head ? "Rules " : "One of "}${esc(i.pantheon.name)} · ${esc(i.pantheon.style || i.pantheon.stage)}${i.pantheon.reform ? ` (${esc(i.pantheon.reform)})` : ""}</div>` : "") +
+    `</div></div>` +
+    row("Belief", `${num(i.belief)} <span class="sub">peak ${num(i.peak)}</span>`) +
+    row("Of you", `<span title="${esc(i.stanceText)}">${esc(i.stanceText.split(":")[0])}</span>`) +
+    (i.demoted ? row("Fate", esc(i.demoted === "deposed" ? "thrown down by a younger god" : `made a ${i.demoted} by reform`)) : "") +
+    (i.bound > 0 ? row("Bound", `until Year ${i.bound}`) : "") +
+    row("Worshipped since", `Year ${i.born}`) +
+    (i.source ? row("Was once", `${link(i.source)} <span class="sub">${esc(i.sourceText)}</span>`) : "") +
+    (i.otherNames.length ? row("Also called", esc(i.otherNames.slice(0, 5).join(", "))) : "") +
+    row("Holy site", link(i.holySite)) +
+    row("Deeds", `${i.acts} acts${i.claimed ? `, ${i.claimed} of yours claimed` : ""}`) +
+    (i.pantheon.styleDesc ? `<div class="note">${esc(i.pantheon.styleDesc)} <span class="sub">Inspired by ${esc(i.pantheon.inspired)} tradition.</span></div>` : "") +
+    `<h3>Traits</h3><div class="traits">${i.traits.map((t) => `<div class="trait"><span>${t.name}</span><div class="bar"><span style="width:${Math.round(t.value * 100)}%"></span></div></div>`).join("")}</div>` +
+    (i.peoples.length ? `<h3>Peoples</h3><div class="chips">${i.peoples.map((r) => `<span class="chip">${link(r)}</span>`).join("")}</div>` : "") +
+    (i.relations.length ? `<h3>Relations</h3><ul class="people">${i.relations.map((r) => `<li><span>${link(r.ref)}</span><span class="sub">${esc(r.kind)}</span></li>`).join("")}</ul>` : "") +
+    (i.demigods.length ? `<h3>Demigods & avatars</h3><div class="chips">${i.demigods.map((r) => `<span class="chip">${link(r)}</span>`).join("")}</div>` : "") +
+    (i.myths.length ? `<h3>Myths</h3><ul class="myths">${i.myths.map((m) => `<li><b>${esc(m.title)}</b> <span class="sub">told by Y${m.year}</span><div>${esc(m.text)}</div>${m.truth ? `<details><summary>What really happened (Y${m.sourceYear})</summary>${esc(m.truth)}</details>` : ""}</li>`).join("")}</ul>` : "") +
     `<h3>History</h3>${eventList(i.events)}`
   );
 }
@@ -273,7 +308,8 @@ export function renderEntity(el: HTMLElement, info: InspectInfo, nav: InspectorN
     info.kind === "volcano" ? volcano(info, year) :
     info.kind === "dragon" ? dragon(info) :
     info.kind === "faith" ? faith(info) :
-    info.kind === "culture" ? culture(info) : faction(info);
+    info.kind === "culture" ? culture(info) :
+    info.kind === "god" ? deity(info) : faction(info);
   const n: InspectorNav = typeof nav === "boolean" ? { back: nav, forward: false, crumbs: [] } : nav;
   const scroll = el.scrollTop;
   const navHtml = n.back || n.forward
