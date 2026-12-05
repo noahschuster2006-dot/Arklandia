@@ -6,6 +6,8 @@ import type { Rng } from "../rng";
 import type { Culture, PopGroup, SimState, SpeciesId } from "../state";
 import { T } from "../state";
 import { addRecord } from "../systems/knowledge";
+import { newFaith } from "../systems/faith";
+import { placeNatives } from "./natives";
 import { newCharacter, newHouse } from "../systems/characters";
 import { newFaction } from "../systems/factions";
 import { baseCapacity, newSettlement, recomputeCatchments } from "../systems/settlements";
@@ -22,42 +24,44 @@ interface WreckSpec {
   books: string[];
   medium: "SCROLL" | "RUNE" | "ELVEN" | "ORAL" | "TALLY";
   scripture: string;
-  mix?: Record<SpeciesId, number>;
+  faith: string;
+  dragonStance: "WORSHIP" | "SLAY" | "INDIFFERENT";
+  mix?: Partial<Record<SpeciesId, number>>;
 }
 
 const BASE_KNOWN = ["AGRICULTURE", "HUSBANDRY", "FISHING", "COPPER", "MASONRY", "ORAL_LORE"];
 const EMPIRE_BOOKS = ["IRON_WORKING", "BRONZE", "WRITING", "SAILING", "MASTER_SMITHING", "LIBRARIES", "COINAGE", "OCEAN_HULLS", "RIDING", "BALLISTA", "CLAY_TABLETS"];
 
-export const WRECK_SPECS: Record<SpeciesId | "MIXED", WreckSpec> = {
+export const WRECK_SPECS: Partial<Record<SpeciesId | "MIXED", WreckSpec>> = {
   HUMAN: {
     count: 100, houses: 15, homelandKind: "Empire", why: "a collapsing empire",
     known: [...BASE_KNOWN, "CLAY_TABLETS", "WRITING", "BRONZE", "IRON_WORKING"],
-    stock: { IRON_WORKING: 34, BRONZE: 34 }, books: EMPIRE_BOOKS, medium: "SCROLL", scripture: "Hearth Book",
+    stock: { IRON_WORKING: 34, BRONZE: 34 }, books: EMPIRE_BOOKS, medium: "SCROLL", scripture: "Hearth Book", faith: "the Hearthfaith", dragonStance: "INDIFFERENT",
   },
   DWARF: {
     count: 60, houses: 8, homelandKind: "Hold", why: "a hold that dug too deep and woke a volcano",
     known: [...BASE_KNOWN, "CLAY_TABLETS", "WRITING", "BRONZE", "IRON_WORKING", "MASTER_SMITHING", "DEEP_MINING"],
-    stock: { IRON_WORKING: 90, BRONZE: 90, MASTER_SMITHING: 60 }, books: [...EMPIRE_BOOKS, "DEEP_MINING", "FUNGUS_FARMING", "DRAGONBANE"], medium: "RUNE", scripture: "Anvil Oaths",
+    stock: { IRON_WORKING: 90, BRONZE: 90, MASTER_SMITHING: 60 }, books: [...EMPIRE_BOOKS, "DEEP_MINING", "FUNGUS_FARMING", "DRAGONBANE"], medium: "RUNE", scripture: "Anvil Oaths", faith: "the Anvil Creed", dragonStance: "SLAY",
   },
   ELF: {
     count: 40, houses: 5, homelandKind: "Realm", why: "a sundered realm, after a civil war",
     known: [...BASE_KNOWN, "CLAY_TABLETS", "WRITING", "LIBRARIES", "SAILING"],
-    stock: { LIBRARIES: 400, SAILING: 10 }, books: [...EMPIRE_BOOKS, "NAVIGATION", "PRINTING"], medium: "ELVEN", scripture: "Song of the First Stars",
+    stock: { LIBRARIES: 400, SAILING: 10 }, books: [...EMPIRE_BOOKS, "NAVIGATION", "PRINTING"], medium: "ELVEN", scripture: "Song of the First Stars", faith: "the Starsong", dragonStance: "INDIFFERENT",
   },
   ORC: {
     count: 150, houses: 6, homelandKind: "Horde", why: "a horde broken by dragons",
     known: [...BASE_KNOWN, "BRONZE", "IRON_WORKING", "RIDING"],
-    stock: { IRON_WORKING: 25, BRONZE: 25 }, books: ["IRON_WORKING", "RIDING"], medium: "TALLY", scripture: "Blood Tallies",
+    stock: { IRON_WORKING: 25, BRONZE: 25 }, books: ["IRON_WORKING", "RIDING"], medium: "TALLY", scripture: "Blood Tallies", faith: "the Blood Path", dragonStance: "SLAY",
   },
   GOBLIN: {
     count: 200, houses: 10, homelandKind: "Warrens", why: "a collapse underground",
     known: [...BASE_KNOWN, "BRONZE", "DEEP_MINING"],
-    stock: { BRONZE: 20 }, books: ["GUNPOWDER", "DEEP_MINING", "SIEGE_ENGINES"], medium: "ORAL", scripture: "Sayings of the Big Boom",
+    stock: { BRONZE: 20 }, books: ["GUNPOWDER", "DEEP_MINING", "SIEGE_ENGINES"], medium: "ORAL", scripture: "Sayings of the Big Boom", faith: "the Big Boom", dragonStance: "WORSHIP",
   },
   MIXED: {
     count: 100, houses: 15, homelandKind: "Free Port", why: "a many-peopled port city falling to war",
     known: [...BASE_KNOWN, "CLAY_TABLETS", "WRITING", "BRONZE", "IRON_WORKING"],
-    stock: { IRON_WORKING: 34, BRONZE: 34 }, books: EMPIRE_BOOKS, medium: "SCROLL", scripture: "Charter of the Many",
+    stock: { IRON_WORKING: 34, BRONZE: 34 }, books: EMPIRE_BOOKS, medium: "SCROLL", scripture: "Charter of the Many", faith: "the Many Ways", dragonStance: "INDIFFERENT",
     mix: { HUMAN: 60, DWARF: 20, ELF: 15, ORC: 5, GOBLIN: 0 },
   },
 };
@@ -130,8 +134,8 @@ function homelandSite(state: SimState, rng: Rng, exclude: number): { tile: numbe
 
 export function startWreck(state: SimState, rng: Rng): void {
   const founders = state.setup.founders;
-  const spec = WRECK_SPECS[founders];
-  const mainSpecies: SpeciesId = founders === "MIXED" ? "HUMAN" : founders;
+  const spec = WRECK_SPECS[founders] ?? WRECK_SPECS.HUMAN!;
+  const mainSpecies: SpeciesId = founders === "MIXED" || !WRECK_SPECS[founders] ? "HUMAN" : founders;
   const site = chooseLandingSite(state, rng, mainSpecies);
   const culture = createCulture(state, rng, mainSpecies, mainSpecies === "HUMAN" ? "Maritime Archipelagans" : undefined);
 
@@ -208,6 +212,11 @@ export function startWreck(state: SimState, rng: Rng): void {
   addRecord(state, town, { kind: "SCRIPTURE", subject: scriptureId, medium: spec.medium, integrity: 1 });
   addRecord(state, town, { kind: "HISTORY", subject: "homeland", medium: spec.medium, integrity: 1 });
   state.ext.scriptureNames = { ...(state.ext.scriptureNames as object), [scriptureId]: `the ${spec.scripture}` };
+  // The founders' faith, written in their scripture (§12.1). Every people of the crew shares it at first.
+  const faith = newFaith(state, { name: spec.faith, culture: culture.id, scripture: scriptureId, dragonStance: spec.dragonStance, holySite: town.id, founder: leader.id });
+  for (const c of Object.values(cultureBySpecies)) if (c) c.faith = faith.id;
+  state.ext.founderCultures = Object.values(cultureBySpecies).filter((c) => c).map((c) => c!.id);
+  faction.faith = faith.id;
 
   // The Lost Homeland across the sea.
   const home = homelandSite(state, rng, state.world.tiles.continent[site]);
@@ -242,6 +251,7 @@ export function startWreck(state: SimState, rng: Rng): void {
     thread: "wreck",
   });
   void made;
+  placeNatives(state, rng, Object.keys(mix).filter((k) => mix[k as SpeciesId]) as SpeciesId[], site);
 }
 
 /** Cheap background sim of the homeland (§3.3). */

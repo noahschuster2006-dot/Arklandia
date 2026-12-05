@@ -10,6 +10,8 @@ import { settlementPop, techSum } from "../util";
 import { TECH_INDEX } from "../content";
 import { addRecord, READABLE } from "./knowledge";
 import { abandonSettlement } from "./settlements";
+import { dragonStanceOf } from "./faith";
+import { peopleMods } from "./peoples";
 
 export interface DragonSpecies {
   id: DragonSpeciesId;
@@ -162,7 +164,10 @@ function pressureMap(state: SimState): Record<number, number> {
 function defenseOf(state: SimState, s: Settlement): number {
   const f = state.factions[s.faction];
   const riders = ((state.ext.riderCount as Record<number, number>) ?? {})[s.faction] ?? 0;
-  return (f ? techSum(f, "dragonDefense") : 0) + s.walls * 0.15 + Math.min(1, riders * 0.25);
+  // zealots who hold that dragons must die fight harder; worshippers will not raise a hand (§12.1)
+  const stance = dragonStanceOf(state, f);
+  const faith = stance === "SLAY" ? 0.15 : stance === "WORSHIP" ? -0.1 : 0;
+  return Math.max(0, (f ? techSum(f, "dragonDefense") : 0) + s.walls * 0.15 + Math.min(1, riders * 0.25) + peopleMods(state, f).dragonDefense + faith);
 }
 
 function burnRecords(rng: Rng, s: Settlement, chance: number) {
@@ -818,14 +823,15 @@ export function burningFlights(state: SimState, rng: Rng): void {
     const leaderF = plan ? state.factions[plan.leader] : undefined;
     if (plan?.weaponized && hit.length) {
       const ruler = state.characters[plan.ruler];
-      const names = hit.map((h) => h.s.name).join(", ");
+      const nm = hit.map((h) => h.s.name);
+      const names = nm.length > 4 ? `${nm.slice(0, 4).join(", ")} and ${nm.length - 4} more` : nm.length > 1 ? `${nm.slice(0, -1).join(", ")} and ${nm[nm.length - 1]}` : nm[0];
       const base = {
-        type: "weaponized_flight", imp: 5, tile: hit[0].s.tile, deaths: total, volcanoes: chain.volcanoes,
+        type: "weaponized_flight", imp: total > 3000 ? 5 : total > 800 ? 4 : 3, tile: hit[0].s.tile, deaths: total, volcanoes: chain.volcanoes,
         settlements: hit.map((h) => h.s.id), factions: [plan.leader, ...new Set(hit.map((h) => h.s.faction))],
         chars: [plan.rider, plan.ruler].filter((x) => x >= 0), dragons: flyers.slice(0, 20).map((d) => d.id),
-        text: `${ruler ? `${ruler.name} of ${leaderF?.name}` : leaderF?.name} turned the Burning Flight of ${ridge} on the enemy. ${riderC ? `${riderC.name} flew at its head and led` : "Riders led"} ${flyers.length} dragons over ${names}. ${grim(state, `${total.toLocaleString()} burned to death; the survivors would hate the name of ${leaderF?.name} for centuries.`, `${total.toLocaleString()} died.`)}`,
+        text: `${ruler ? `${ruler.name} of ${leaderF?.name}` : leaderF?.name} turned the Burning Flight of ${ridge} on the enemy. ${riderC ? `${riderC.name} flew at its head and led` : "Riders led"} ${flyers.length} dragon${flyers.length === 1 ? "" : "s"} over ${names}. ${grim(state, `${total.toLocaleString()} burned to death; the survivors would hate the name of ${leaderF?.name} for centuries.`, `${total.toLocaleString()} died.`)}`,
       };
-      if (!first(state, "first_weaponized_flight", { ...base, text: base.text + " It was the first time anyone had made a weapon of the dragons." })) emit(state, base);
+      if (!first(state, "first_weaponized_flight", { ...base, imp: 5, text: base.text + " It was the first time anyone had made a weapon of the dragons." })) emit(state, base);
       continue;
     }
     if (plan && leaderF) {
@@ -866,13 +872,16 @@ export function burningFlights(state: SimState, rng: Rng): void {
 /** A scribe with enough recorded Burning Years may find the cycle (§6.5). */
 export function calendarStep(state: SimState, rng: Rng): void {
   // calendars travel between towns of a realm
+  const byFaction = new Map<number, Settlement[]>();
+  for (const s of state.settlements) if (s.alive) (byFaction.get(s.faction) ?? byFaction.set(s.faction, []).get(s.faction)!).push(s);
   for (const s of state.settlements) {
     if (!s.alive) continue;
     for (const r of s.records) {
       if (r.kind !== "CALENDAR" || r.integrity < READABLE || !rng.chance(0.04)) continue;
-      const peers = state.settlements.filter((o) => o.alive && o.faction === s.faction && o !== s);
-      if (!peers.length) continue;
+      const peers = byFaction.get(s.faction)!;
+      if (peers.length < 2) continue;
       const o = rng.pick(peers);
+      if (o === s) continue;
       if (!o.records.some((x) => x.kind === "CALENDAR" && x.subject === r.subject && x.integrity >= READABLE && x.period === r.period)) {
         addRecord(state, o, { kind: "CALENDAR", subject: r.subject, period: r.period, phase: r.phase, integrity: r.integrity * 0.97 });
         if (!o.calendars.includes(Number(r.subject))) o.calendars.push(Number(r.subject));

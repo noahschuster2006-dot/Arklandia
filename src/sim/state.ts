@@ -2,7 +2,7 @@
 // snapshots/rewind and posted between the worker and the UI.
 import type { World } from "./types";
 
-export type SpeciesId = "HUMAN" | "ELF" | "DWARF" | "ORC" | "GOBLIN";
+export type SpeciesId = "HUMAN" | "ELF" | "DWARF" | "ORC" | "GOBLIN" | "HALF_ELF" | "ORC_MAN";
 
 /** Trait indices (§8.2). */
 export const T = {
@@ -139,6 +139,40 @@ export interface Culture {
   /** years without contact with the parent culture network */
   isolation: number;
   pantheon: number;
+  /** the faith this culture carries by default (-1 none yet) */
+  faith: number;
+}
+
+// ---- Faith (§12.1) --------------------------------------------------------------------------
+export type DragonStance = "WORSHIP" | "SLAY" | "INDIFFERENT";
+/** "" = the question has not yet arisen */
+export type FlightStance = "" | "SACRILEGE" | "DUTY" | "DIVINE_RIGHT";
+
+export interface Faith {
+  id: number;
+  name: string;
+  founded: number;
+  /** culture it was born in */
+  culture: number;
+  /** faith it split from (-1 none) */
+  parent: number;
+  /** what split it ("" for a founding faith) */
+  cause: string;
+  /** record subject of its scripture ("" for unwritten faiths) */
+  scripture: string;
+  dragonStance: DragonStance;
+  flightStance: FlightStance;
+  /** settlement id of its holy city */
+  holySite: number;
+  founder: number;
+  alive: boolean;
+  died: number;
+  /** number of realms following it (refreshed by the faith system) */
+  realms: number;
+  /** people following it (refreshed) */
+  followers: number;
+  peakFollowers: number;
+  color: number;
 }
 
 export interface Character {
@@ -247,6 +281,8 @@ export interface SimSetup {
   startMode: string;
   founders: SpeciesId | "MIXED";
   natives: boolean;
+  /** which peoples appear as natives (default: every non-founding race) */
+  nativeRaces?: SpeciesId[];
   divinity: "TRUE_GOD" | "FALSE_IDOLS" | "MIXED";
   sandbox: boolean;
   runLength: number;
@@ -301,6 +337,7 @@ export interface SimState {
   livingDragons: number[];
   eggs: Egg[];
   dragonStats: DragonStats;
+  faiths: Faith[];
   /** generic per-system extension slots, filled by later milestones */
   ext: Record<string, unknown>;
 }

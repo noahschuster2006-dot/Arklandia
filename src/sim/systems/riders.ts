@@ -12,6 +12,8 @@ import { killCharacter } from "./characters";
 import { AGE, DRAGON_SPECIES, dragonLabel, killDragon, newDragon, raid, setFlightLeader, type FlightPlan } from "./dragons";
 import { addRecord, READABLE } from "./knowledge";
 import { atWar, transferSettlement } from "./politics";
+import { flightStanceOf } from "./faith";
+import { peopleMods } from "./peoples";
 
 const RIDEABLE = 15;
 
@@ -25,7 +27,8 @@ export function knowsForge(state: SimState, f: Faction | undefined): boolean {
 
 function hasForge(state: SimState, c: Character): boolean {
   const f = state.factions[c.faction];
-  return !!f?.tech.known[TECH_INDEX.IRON_WORKING] || !!f?.tech.known[TECH_INDEX.COPPER] && c.role === "smith";
+  // Dark Elves tame beasts without a forge (§9.6)
+  return !!f?.tech.known[TECH_INDEX.IRON_WORKING] || !!f?.tech.known[TECH_INDEX.COPPER] && c.role === "smith" || peopleMods(state, f).beastTamer;
 }
 
 function failures(state: SimState, culture: number): number {
@@ -118,7 +121,7 @@ function stolenEggs(state: SimState, rng: Rng) {
     const forge = hasForge(state, holder);
     if (forge) {
       const p = knows ? 0.5 + holder.traits[T.ANIMAL] * 0.4
-        : 0.03 * (0.4 + holder.traits[T.CURIOSITY]) * (0.4 + holder.traits[T.ANIMAL]) * (failures(state, s.culture) / (failures(state, s.culture) + 10)) * (holder.role === "smith" ? 2 : 1);
+        : 0.03 * (0.4 + holder.traits[T.CURIOSITY]) * (0.4 + holder.traits[T.ANIMAL]) * (failures(state, s.culture) / (failures(state, s.culture) + 10)) * (holder.role === "smith" ? 2 : 1) * peopleMods(state, state.factions[holder.faction]).forge;
       if (rng.chance(p)) {
         forgeHatch(state, rng, e.species, e.mother, holder, s, !knows);
         continue;
@@ -368,7 +371,7 @@ setFlightLeader((state, rng, chainId, flyers): FlightPlan | null => {
   const species = new Set(flyers.map((d) => d.species));
   const claimants: { f: Faction; power: number; riders: Dragon[] }[] = [];
   for (const f of state.factions) {
-    if (!f.alive || !knowsCalendar(state, f, chainId)) continue;
+    if (!f.alive || flightStanceOf(state, f) === "SACRILEGE" || !knowsCalendar(state, f, chainId)) continue;
     const rp = riderPower(state, f);
     // a rider of the same kind, or a bold enough rider of any kind
     const able = rp.dragons.filter((d) => {
@@ -392,7 +395,12 @@ setFlightLeader((state, rng, chainId, flyers): FlightPlan | null => {
   const rider = state.characters[lead.riders.find((d) => d.died < 0)!.rider];
   const ruler = state.characters[f.ruler];
   // the Tilda Vain move: aim the flight at an enemy (§6.6)
-  if (ruler && ruler.traits[T.AMBITION] > 0.55 && ruler.traits[T.EMPATHY] < 0.45) {
+  const divine = flightStanceOf(state, f) === "DIVINE_RIGHT";
+  // a monstrous choice, not a routine one: each ruler decides, and a realm that has done it waits a generation
+  const cool = (state.ext.weaponCooldown as Record<number, number>) ?? (state.ext.weaponCooldown = {});
+  const willing = ruler && ruler.traits[T.AMBITION] > (divine ? 0.45 : 0.55) && ruler.traits[T.EMPATHY] < (divine ? 0.55 : 0.45) &&
+    (cool[f.id] ?? -1) <= state.year && rng.chance(divine ? 0.3 : 0.15);
+  if (ruler && willing) {
     const enemies = state.factions.filter((g) => g.alive && atWar(state, f.id, g.id));
     const { grid } = state.world;
     const chain = state.world.chains[chainId];
@@ -407,6 +415,7 @@ setFlightLeader((state, rng, chainId, flyers): FlightPlan | null => {
     }
     targets = targets.sort((a, b) => settlementPop(b) - settlementPop(a)).slice(0, 4);
     if (targets.length) {
+      cool[f.id] = state.year + rng.int(40, 120);
       return { leader: f.id, rider: rider?.id ?? -1, spare: new Set(factionSettlements(state, f).map((s) => s.id)), targets: targets.map((s) => s.id), weaponized: true, ruler: ruler.id };
     }
   }

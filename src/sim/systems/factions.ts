@@ -1,5 +1,6 @@
 // Factions: creation, capitals, basic upkeep (§11.1). War and diplomacy arrive in M4.
 import { CATEGORICAL } from "../palette-shared";
+import { SPECIES } from "../content";
 import { factionName } from "../culture";
 import type { Rng } from "../rng";
 import type { Faction, Settlement, SimState } from "../state";
@@ -31,7 +32,7 @@ export function newFaction(state: SimState, rng: Rng, capital: Settlement, opts:
     militaryStrength: 0,
     dynasties: [],
     isHomeland: false,
-    faith: -1,
+    faith: culture.faith,
     dragonScale: 0,
     dragonBone: 0,
   };
@@ -76,8 +77,7 @@ export function factionUpkeep(state: SimState): void {
     }
     let gov = f.government;
     for (const [n, g] of GOV_STEPS) if (f.pop >= n) gov = g;
-    if (f.species === "ORC" && gov === "Kingdom") gov = "Horde";
-    if (f.species === "DWARF" && gov === "Kingdom") gov = "Hold-Council";
+    gov = SPECIES[f.species].govNames[gov] ?? gov;
     f.government = gov;
   }
 }

@@ -1,5 +1,6 @@
 // Plain-data views of the sim state for the UI (sent from the worker). Pure; no DOM.
-import { SPECIES, TECHS } from "./content";
+import { SPECIES, TECHS, VARIANTS } from "./content";
+import { STANCE_WORDS } from "./systems/faith";
 import type { Character, ChronicleEntry, Faction, House, Settlement, SimState, StatsSample } from "./state";
 import { CF, TRAIT_NAMES } from "./state";
 import { MEDIUM_NAMES, READABLE, recordTitle } from "./systems/knowledge";
@@ -29,6 +30,9 @@ export interface FactionView {
   ruler: string;
   towns: number;
   era: number;
+  faith: number;
+  faithColor: number;
+  speciesColor: number;
 }
 
 export interface Frame {
@@ -45,6 +49,7 @@ export interface Frame {
   flights: { chain: number; year: number; n: number }[];
   dragons: { alive: number; hatched: number; killed: number; eggs: number; riders: number };
   darkYears: number;
+  faiths: { id: number; name: string; color: number; realms: number; followers: number }[];
 }
 
 export function buildFrame(state: SimState, sinceChronicleId: number, sinceYear = -1): Frame {
@@ -87,6 +92,7 @@ export function buildFrame(state: SimState, sinceChronicleId: number, sinceYear 
     flights: ((state.ext.recentFlights as Frame["flights"]) ?? []).filter((f) => f.year > sinceYear),
     dragons: { alive: state.livingDragons.length, hatched: state.dragonStats.hatched, killed: state.dragonStats.killed, eggs: state.eggs.length, riders: (state.ext.ridersAlive as number) ?? 0 },
     darkYears: (state.ext.darkYears as number) ?? 0,
+    faiths: state.faiths.filter((x) => x.alive && x.realms > 0).map((x) => ({ id: x.id, name: x.name, color: x.color, realms: x.realms, followers: x.followers })),
   };
 }
 
@@ -102,13 +108,16 @@ function factionView(state: SimState, f: Faction, towns: TownView[]): FactionVie
     id: f.id, name: f.name, color: f.color, capital: f.capital, pop: Math.round(f.pop), government: f.government,
     species: f.species, ruler: ruler ? ruler.name : "—", towns: towns.filter((t) => t.faction === f.id).length,
     era: maxEra(f),
+    faith: f.faith,
+    faithColor: state.faiths[f.faith]?.color ?? 0x777777,
+    speciesColor: parseInt((SPECIES[f.species].color ?? "#888888").slice(1), 16),
   };
 }
 
 // ---- inspector payloads -------------------------------------------------------------
 
 export interface Ref {
-  kind: "character" | "house" | "settlement" | "faction" | "volcano" | "dragon";
+  kind: "character" | "house" | "settlement" | "faction" | "volcano" | "dragon" | "faith" | "culture";
   id: number;
   label: string;
 }
@@ -136,7 +145,9 @@ export interface SettlementInfo {
   food: number;
   walls: number;
   burned: number;
-  groups: { species: string; variant: string; count: number }[];
+  groups: { species: string; variant: string; count: number; culture: Ref | null; color: string }[];
+  tension: number;
+  culture: Ref | null;
   founder: Ref | null;
   notables: CharRow[];
   records: { title: string; medium: string; integrity: number; readable: boolean; age: number }[];
@@ -151,6 +162,7 @@ export interface CharacterInfo {
   name: string;
   house: Ref | null;
   species: string;
+  culture: Ref | null;
   sex: string;
   born: number;
   died: number;
@@ -215,6 +227,49 @@ export interface FactionInfo {
   parent: Ref | null;
   scale: number;
   bone: number;
+  faith: Ref | null;
+  culture: Ref | null;
+  peoples: { species: string; count: number; color: string }[];
+}
+
+export interface FaithInfo {
+  kind: "faith";
+  id: number;
+  name: string;
+  alive: boolean;
+  founded: number;
+  died: number;
+  culture: Ref | null;
+  parent: Ref | null;
+  cause: string;
+  scripture: string;
+  dragonStance: string;
+  flightStance: string;
+  holySite: Ref | null;
+  founder: Ref | null;
+  followers: number;
+  peakFollowers: number;
+  color: number;
+  realms: Ref[];
+  daughters: Ref[];
+  events: ChronicleEntry[];
+}
+
+export interface CultureInfo {
+  kind: "culture";
+  id: number;
+  name: string;
+  species: string;
+  founded: number;
+  parent: Ref | null;
+  archetype: string;
+  doctrine: string;
+  faith: Ref | null;
+  pop: number;
+  towns: number;
+  realms: Ref[];
+  daughters: Ref[];
+  placeEndings: string[];
 }
 
 export interface DragonRow extends Ref {
@@ -270,7 +325,17 @@ export interface DragonInfo {
   events: ChronicleEntry[];
 }
 
-export type InspectInfo = SettlementInfo | CharacterInfo | HouseInfo | FactionInfo | VolcanoInfo | DragonInfo;
+export type InspectInfo = SettlementInfo | CharacterInfo | HouseInfo | FactionInfo | VolcanoInfo | DragonInfo | FaithInfo | CultureInfo;
+
+const faithRef = (state: SimState, id: number): Ref | null => {
+  const f = state.faiths[id];
+  return f ? { kind: "faith", id, label: f.name.replace(/^the /, "").replace(/^./, (c) => c.toUpperCase()) } : null;
+};
+const cultureRef = (state: SimState, id: number): Ref | null => {
+  const c = state.cultures[id];
+  return c ? { kind: "culture", id, label: c.name } : null;
+};
+const speciesLabel = (sp: string, variant: string) => (variant && VARIANTS[variant] ? VARIANTS[variant].one : SPECIES[sp as keyof typeof SPECIES]?.name ?? sp);
 
 const charRef = (state: SimState, id: number): Ref | null => {
   const c = state.characters[id];
@@ -335,7 +400,12 @@ export function inspect(state: SimState, kind: Ref["kind"], id: number): Inspect
         faction: factionRef(state, s.faction), capital: !!f && f.capital === s.id,
         pop: Math.round(settlementPop(s)), peakPop: Math.round(s.peakPop), K: Math.round(s.K), food: s.food,
         walls: s.walls, burned: s.burned,
-        groups: s.pops.map((g) => ({ species: g.species, variant: g.variant, count: Math.round(g.count) })),
+        groups: [...s.pops].sort((a, b) => b.count - a.count).map((g) => ({
+          species: SPECIES[g.species].plural, variant: g.variant ? VARIANTS[g.variant]?.name ?? g.variant : "", count: Math.round(g.count),
+          culture: cultureRef(state, g.culture), color: SPECIES[g.species].color,
+        })),
+        tension: s.tension,
+        culture: cultureRef(state, s.culture),
         founder: charRef(state, s.founderChar),
         notables,
         records: s.records.map((r) => ({
@@ -351,7 +421,8 @@ export function inspect(state: SimState, kind: Ref["kind"], id: number): Inspect
       const c = state.characters[id];
       if (!c) return null;
       return {
-        kind: "character", id, name: c.name, house: houseRef(state, c.house), species: SPECIES[c.species].name,
+        kind: "character", id, name: c.name, house: houseRef(state, c.house), species: speciesLabel(c.species, c.variant),
+        culture: cultureRef(state, c.culture),
         sex: c.sex === 0 ? "Female" : "Male", born: c.born, died: c.died,
         age: (c.died >= 0 ? c.died : state.year) - c.born, deathCause: c.deathCause, role: c.role,
         titles: c.titles, flags: c.flags, flagNames: FLAG_NAMES.filter(([v]) => c.flags & v).map(([, n]) => n),
@@ -405,10 +476,73 @@ export function inspect(state: SimState, kind: Ref["kind"], id: number): Inspect
         parent: f.parent >= 0 ? factionRef(state, f.parent) : null,
         scale: f.dragonScale,
         bone: f.dragonBone,
+        faith: faithRef(state, f.faith),
+        culture: cultureRef(state, f.culture),
+        peoples: peoplesOf(state, id),
       };
     }
+    case "faith":
+      return faithInfo(state, id);
+    case "culture":
+      return cultureInfo(state, id);
   }
   return null;
+}
+
+function peoplesOf(state: SimState, faction: number): { species: string; count: number; color: string }[] {
+  const m = new Map<string, number>();
+  for (const s of state.settlements) {
+    if (!s.alive || s.faction !== faction) continue;
+    for (const g of s.pops) {
+      const k = g.variant ? `${g.species}|${g.variant}` : g.species;
+      m.set(k, (m.get(k) ?? 0) + g.count);
+    }
+  }
+  return [...m.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => {
+    const [sp, v] = k.split("|") as [keyof typeof SPECIES, string | undefined];
+    return { species: v ? VARIANTS[v]?.name ?? v : SPECIES[sp].plural, count: Math.round(n), color: SPECIES[sp].color };
+  });
+}
+
+function faithInfo(state: SimState, id: number): FaithInfo | null {
+  const fa = state.faiths[id];
+  if (!fa) return null;
+  const realms = state.factions.filter((f) => f.alive && f.faith === id).sort((a, b) => b.pop - a.pop).slice(0, 30).map((f) => factionRef(state, f.id)!);
+  const daughters = state.faiths.filter((x) => x.parent === id).map((x) => faithRef(state, x.id)!);
+  const events: ChronicleEntry[] = [];
+  const types = new Set(["schism", "doctrine", "conversion", "holy_war", "holy_city", "faith_died", "divergence"]);
+  for (let i = state.chronicle.length - 1; i >= 0 && events.length < 14; i--) {
+    const e = state.chronicle[i];
+    if (types.has(e.type) && e.text.includes(fa.name)) events.push(e);
+  }
+  const scriptures = (state.ext.scriptureNames as Record<string, string>) ?? {};
+  return {
+    kind: "faith", id, name: fa.name, alive: fa.alive, founded: fa.founded, died: fa.died,
+    culture: cultureRef(state, fa.culture), parent: fa.parent >= 0 ? faithRef(state, fa.parent) : null, cause: fa.cause,
+    scripture: fa.scripture ? scriptures[fa.scripture] ?? "" : "",
+    dragonStance: STANCE_WORDS[fa.dragonStance], flightStance: fa.flightStance ? STANCE_WORDS[fa.flightStance] : "",
+    holySite: townRef(state, fa.holySite), founder: charRef(state, fa.founder),
+    followers: fa.followers, peakFollowers: fa.peakFollowers, color: fa.color, realms, daughters, events,
+  };
+}
+
+function cultureInfo(state: SimState, id: number): CultureInfo | null {
+  const c = state.cultures[id];
+  if (!c) return null;
+  let pop = 0, towns = 0;
+  for (const s of state.settlements) {
+    if (!s.alive) continue;
+    if (s.culture === id) towns++;
+    for (const g of s.pops) if (g.culture === id) pop += g.count;
+  }
+  return {
+    kind: "culture", id, name: c.name, species: SPECIES[c.species].plural, founded: c.founded,
+    parent: c.parent >= 0 ? cultureRef(state, c.parent) : null, archetype: c.archetype, doctrine: c.doctrine,
+    faith: faithRef(state, c.faith), pop: Math.round(pop), towns,
+    realms: state.factions.filter((f) => f.alive && f.culture === id).slice(0, 30).map((f) => factionRef(state, f.id)!),
+    daughters: state.cultures.filter((x) => x.parent === id).map((x) => cultureRef(state, x.id)!),
+    placeEndings: c.voice.placeSuffixes.slice(0, 6),
+  };
 }
 
 function dragonRow(state: SimState, d: Dragon): DragonRow {

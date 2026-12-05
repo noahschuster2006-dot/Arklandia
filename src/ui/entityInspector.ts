@@ -1,6 +1,6 @@
 // Inspectors for settlements, characters, Houses and factions (§14.2, §2.5 Divine Ledger cards).
 import type { ChronicleEntry } from "../sim/state";
-import type { CharRow, CharacterInfo, DragonInfo, DragonRow, FactionInfo, HouseInfo, InspectInfo, Ref, SettlementInfo, VolcanoInfo } from "../sim/view";
+import type { CharRow, CharacterInfo, CultureInfo, DragonInfo, DragonRow, FactionInfo, FaithInfo, HouseInfo, InspectInfo, Ref, SettlementInfo, VolcanoInfo } from "../sim/view";
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const row = (k: string, v: string) => `<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`;
@@ -9,7 +9,8 @@ export const link = (r: Ref | null, text?: string) =>
   r ? `<a class="ref" data-ref="${r.kind}:${r.id}">${esc(text ?? r.label)}</a>` : "—";
 const hex = (c: number) => "#" + c.toString(16).padStart(6, "0");
 
-const SPECIES_NAMES: Record<string, string> = { HUMAN: "Humans", ELF: "Elves", DWARF: "Dwarves", ORC: "Orcs", GOBLIN: "Goblins" };
+const SPECIES_NAMES: Record<string, string> = { HUMAN: "Humans", ELF: "Elves", DWARF: "Dwarves", ORC: "Orcs", GOBLIN: "Goblins", "HALF-ELF": "Half-Elves", "ORC-MAN": "Orc-Men" };
+const TENSION = (t: number) => (t > 0.5 ? `<span class="bad">Seething</span>` : t > 0.35 ? `<span class="warn">Bitter</span>` : t > 0.15 ? "Uneasy" : "Calm");
 
 function charList(rows: CharRow[], empty = "None.") {
   if (!rows.length) return `<div class="note">${empty}</div>`;
@@ -29,7 +30,9 @@ function settlement(i: SettlementInfo) {
   const status = i.alive
     ? `${i.capital ? "Capital of " : "A town of "}${link(i.faction)}`
     : `Fell in Y${i.fell}${i.fellCause ? ` (${esc(i.fellCause)})` : ""}`;
-  const groups = i.groups.map((g) => `<span class="chip">${SPECIES_NAMES[g.species] ?? g.species}${g.variant ? ` · ${esc(g.variant)}` : ""} ${num(g.count)}</span>`).join("");
+  const total = i.groups.reduce((a, g) => a + g.count, 0) || 1;
+  const groups = `<ul class="people">${i.groups.map((g) =>
+    `<li><span><span class="swatch" style="background:${g.color}"></span>${esc(g.variant || g.species)}${g.culture ? ` <span class="sub">· ${link(g.culture)}</span>` : ""}</span><span class="sub">${num(g.count)} (${Math.round((g.count / total) * 100)}%)</span></li>`).join("")}</ul>`;
   const recs = i.records.length
     ? `<ul class="records">${i.records.map((r) => `<li class="${r.readable ? "" : "faded"}"><span>${esc(r.title)}</span><span class="medium">${esc(r.medium)} · ${Math.round(r.integrity * 100)}%</span></li>`).join("")}</ul>`
     : `<div class="note">No records are kept here.</div>`;
@@ -44,7 +47,9 @@ function settlement(i: SettlementInfo) {
     (i.walls ? row("Walls", "▮".repeat(i.walls)) : "") +
     (i.burned ? row("Burned by dragons", `${i.burned}×`) : "") +
     (i.founder ? row("Founder", link(i.founder)) : "") +
-    `<div class="chips" style="margin-top:6px">${groups}</div>` +
+    (i.culture ? row("Culture", link(i.culture)) : "") +
+    (i.groups.length > 1 ? row("Mood between peoples", TENSION(i.tension)) : "") +
+    `<h3>Peoples</h3>${groups}` +
     (i.dragons.length ? `<h3>Ridden dragons</h3>${dragonList(i.dragons, "")}` : "") +
     (i.eggs ? row("Stolen eggs", String(i.eggs)) : "") +
     `<h3>Notable people</h3>${charList(i.notables, "No notable families live here.")}` +
@@ -66,6 +71,7 @@ function character(i: CharacterInfo) {
     row("Role", esc(i.role || "—")) +
     (i.titles.length ? row("Titles", esc(i.titles.join(", "))) : "") +
     row("Home", link(i.settlement)) +
+    (i.culture ? row("Culture", link(i.culture)) : "") +
     row("Realm", link(i.faction)) +
     row("Born", `Year ${i.born}`) +
     row("Father", link(i.father)) +
@@ -110,16 +116,52 @@ function faction(i: FactionInfo) {
     row("Ruler", link(i.ruler)) +
     row("Ruling house", link(i.rulingHouse)) +
     row("Capital", link(i.capital)) +
+    row("Faith", link(i.faith)) +
+    row("Culture", link(i.culture)) +
     (i.parent ? row("Broke from", link(i.parent)) : "") +
     (i.pastWars ? row("Wars fought", String(i.pastWars)) : "") +
     (i.scale || i.bone ? row("Dragon scale / bone", `${i.scale} / ${i.bone}`) : "") +
     (i.researching ? row("Studying", `${esc(i.researching.name)} (${Math.round(i.researching.progress * 100)}%)`) : "") +
+    (i.peoples.length > 1 ? `<h3>Peoples</h3><ul class="people">${i.peoples.slice(0, 8).map((p) => `<li><span><span class="swatch" style="background:${p.color}"></span>${esc(p.species)}</span><span class="sub">${num(p.count)}</span></li>`).join("")}</ul>` : "") +
     `<h3>Known arts</h3><div class="chips">${known || '<span class="note">None.</span>'}</div>` +
     (lost ? `<h3>Lost arts</h3><div class="chips">${lost}</div>` : "") +
     `<h3>Settlements (${i.towns.length})</h3><ul class="people">${i.towns.map((t) => `<li>${link(t)}<span class="sub">${num(t.pop)}</span></li>`).join("")}</ul>` +
     (i.wars.length ? `<h3>At war</h3><ul class="people">${i.wars.map((w) => `<li><span>${esc(w.name)} — vs ${link(w.enemy)}</span><span class="sub">since Y${w.since}</span></li>`).join("")}</ul>` : "") +
     (i.neighbours.length ? `<h3>Neighbours</h3><ul class="people">${i.neighbours.map((n) => `<li>${link(n)}<span class="sub ${n.rel < -0.3 ? "bad" : ""}">${relWord(n.rel)}</span></li>`).join("")}</ul>` : "") +
     (i.dynasties.length ? `<h3>Dynasties</h3><ul class="people">${i.dynasties.map((d) => `<li>${link(d.house)}<span class="sub">from Y${d.from}</span></li>`).join("")}</ul>` : "")
+  );
+}
+
+function faith(i: FaithInfo) {
+  const status = i.alive ? `${num(i.followers)} faithful in ${i.realms.length} realm${i.realms.length === 1 ? "" : "s"}` : `Forgotten since Y${i.died}`;
+  return (
+    `<div class="faction-band" style="background:${hex(i.color)}"></div>` +
+    header("Faith", i.name.replace(/^the /, "").replace(/^./, (c) => c.toUpperCase()), status) +
+    row("Founded", `Year ${i.founded}`) +
+    (i.parent ? row("Split from", `${link(i.parent)}${i.cause ? ` <span class="sub">over ${esc(i.cause)}</span>` : ""}`) : "") +
+    (i.founder ? row("Founder", link(i.founder)) : "") +
+    (i.scripture ? row("Scripture", esc(i.scripture)) : row("Scripture", `<span class="note">Unwritten</span>`)) +
+    row("Born among", link(i.culture)) +
+    row("Holy city", link(i.holySite)) +
+    row("Peak following", num(i.peakFollowers)) +
+    `<h3>Teaching</h3><ul class="tenets"><li>${esc(i.dragonStance.charAt(0).toUpperCase() + i.dragonStance.slice(1))}.</li>` +
+    (i.flightStance ? `<li>${esc(i.flightStance.charAt(0).toUpperCase() + i.flightStance.slice(1))}.</li>` : `<li class="note">It has not yet said whether the Burning Flights may be steered.</li>`) + `</ul>` +
+    (i.realms.length ? `<h3>Realms of the faith</h3><div class="chips">${i.realms.map((r) => `<span class="chip">${link(r)}</span>`).join("")}</div>` : "") +
+    (i.daughters.length ? `<h3>Churches born of it</h3><div class="chips">${i.daughters.map((r) => `<span class="chip">${link(r)}</span>`).join("")}</div>` : "") +
+    `<h3>History</h3>${eventList(i.events)}`
+  );
+}
+
+function culture(i: CultureInfo) {
+  return (
+    header("Culture", i.name, `${esc(i.species)} · ${num(i.pop)} people in ${i.towns} town${i.towns === 1 ? "" : "s"}`) +
+    row("Arose", i.parent ? `Year ${i.founded}, from ${link(i.parent)}` : `Year ${i.founded}`) +
+    row("Way of life", esc(i.archetype)) +
+    row("Way of war", esc(i.doctrine)) +
+    row("Faith", link(i.faith)) +
+    row("Place names end in", esc(i.placeEndings.map((x) => x.replace(/^-/, "")).join(", "))) +
+    (i.realms.length ? `<h3>Realms</h3><div class="chips">${i.realms.map((r) => `<span class="chip">${link(r)}</span>`).join("")}</div>` : "") +
+    (i.daughters.length ? `<h3>Daughter cultures</h3><div class="chips">${i.daughters.map((r) => `<span class="chip">${link(r)}</span>`).join("")}</div>` : "")
   );
 }
 
@@ -184,7 +226,9 @@ export function renderEntity(el: HTMLElement, info: InspectInfo, back: boolean, 
     info.kind === "character" ? character(info) :
     info.kind === "house" ? house(info) :
     info.kind === "volcano" ? volcano(info, year) :
-    info.kind === "dragon" ? dragon(info) : faction(info);
+    info.kind === "dragon" ? dragon(info) :
+    info.kind === "faith" ? faith(info) :
+    info.kind === "culture" ? culture(info) : faction(info);
   const scroll = el.scrollTop;
   el.innerHTML = (back ? `<button class="back" title="Back">‹ Back</button>` : "") + body;
   el.scrollTop = scroll;

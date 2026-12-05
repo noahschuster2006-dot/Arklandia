@@ -2,22 +2,15 @@
 import { SPECIES } from "./content";
 import type { Rng } from "./rng";
 import type { Culture, SimState, SpeciesId } from "./state";
+import { Biome } from "./types";
 
-const ARCHETYPES: Record<SpeciesId, string[]> = {
-  HUMAN: ["Maritime Archipelagans", "River-Valley Agrarians", "Steppe Nomads", "Desert Caravaners", "Boreal Clans", "Highland Clans"],
-  ELF: ["Sylvan Court", "Wild Kindred", "Ashen Kin", "Tide Kindred"],
-  DWARF: ["Clan-Hold", "Hill Folk", "Forge Kin"],
-  ORC: ["Steppe Horde", "Bog Clans", "Mountain Tribes"],
-  GOBLIN: ["Warren Swarm", "Bog Swarm"],
-};
-const DOCTRINES: Record<string, string> = {
-  "Maritime Archipelagans": "navy",
-  "River-Valley Agrarians": "shield-wall",
-  "Steppe Nomads": "horse archers",
-  "Desert Caravaners": "camel raiders",
-  "Boreal Clans": "skirmishers",
-  "Highland Clans": "pike columns",
-};
+/** Pick a cultural archetype suited to the land a people lives on (species.json `archetypes`). */
+export function archetypeFor(species: SpeciesId, biome: number | undefined, rng: Rng): { name: string; doctrine: string } {
+  const list = SPECIES[species].archetypes;
+  const bname = biome === undefined ? "" : Biome[biome];
+  const fit = list.filter((a) => a.biomes.includes(bname));
+  return rng.pick(fit.length ? fit : list);
+}
 
 function cap(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
@@ -34,7 +27,7 @@ function syllables(rng: Rng, v: Culture["voice"], min: number, max: number): str
   return out.replace(/(.)\1\1+/g, "$1$1");
 }
 
-export function createCulture(state: SimState, rng: Rng, species: SpeciesId, archetype?: string, parent = -1): Culture {
+export function createCulture(state: SimState, rng: Rng, species: SpeciesId, archetype?: string, parent = -1, biome?: number): Culture {
   const base = parent >= 0 ? state.cultures[parent].voice : SPECIES[species].voice;
   const voice = {
     onsets: [...base.onsets],
@@ -43,7 +36,9 @@ export function createCulture(state: SimState, rng: Rng, species: SpeciesId, arc
     placeSuffixes: [...base.placeSuffixes],
     houseStyle: base.houseStyle,
   };
-  const arch = archetype ?? rng.pick(ARCHETYPES[species]);
+  const picked = archetypeFor(species, biome, rng);
+  const known = SPECIES[species].archetypes.find((a) => a.name === archetype);
+  const arch = archetype ?? picked.name;
   const c: Culture = {
     id: state.nextId.culture++,
     name: "",
@@ -53,9 +48,10 @@ export function createCulture(state: SimState, rng: Rng, species: SpeciesId, arc
     voice,
     soundChanges: 0,
     archetype: arch,
-    doctrine: DOCTRINES[arch] ?? rng.pick(["shield-wall", "skirmishers", "raiders", "spear levy"]),
+    doctrine: known?.doctrine ?? (archetype ? rng.pick(["shield-wall", "skirmishers", "raiders", "spear levy"]) : picked.doctrine),
     isolation: 0,
     pantheon: -1,
+    faith: parent >= 0 ? state.cultures[parent].faith : -1,
   };
   c.name = cap(syllables(rng, voice, 1, 2)).replace(/[aeiouy]+$/, "") + rng.pick(["ish", "ic", "ar", "ene", "i", "an", "ese"]);
   state.cultures.push(c);
@@ -64,7 +60,7 @@ export function createCulture(state: SimState, rng: Rng, species: SpeciesId, arc
 
 export function personName(rng: Rng, c: Culture, sex: 0 | 1): string {
   let n = cap(syllables(rng, c.voice, 1, 3));
-  if (c.species === "HUMAN" || c.species === "ELF") {
+  if (c.species === "HUMAN" || c.species === "ELF" || c.species === "HALF_ELF") {
     if (sex === 0 && rng.chance(0.6)) n = n.replace(/[^aeiouy]$/, "") + rng.pick(["a", "a", "e", "y", "ia", "wen", "elle"]);
   }
   return n.length < 2 ? n + "a" : n;
@@ -97,13 +93,7 @@ export function placeName(rng: Rng, c: Culture): string {
   return root;
 }
 
-export function factionName(rng: Rng, c: Culture, capitalName: string): string {
-  const forms: Record<string, string[]> = {
-    HUMAN: ["Kingdom of {c}", "Realm of {c}", "{c} League", "Free Towns of {c}"],
-    ELF: ["Court of {c}", "{c} Kindred", "Realm of {c}"],
-    DWARF: ["Hold of {c}", "{c} Clans", "Throne of {c}"],
-    ORC: ["{c} Horde", "Clans of {c}", "{c} Warband"],
-    GOBLIN: ["{c} Warrens", "Swarm of {c}"],
-  };
-  return rng.pick(forms[c.species]).replace("{c}", capitalName);
+export function factionName(rng: Rng, c: Culture, capitalName: string, tribe = false): string {
+  const sp = SPECIES[c.species];
+  return rng.pick(tribe ? sp.tribeForms : sp.factionForms).replace("{c}", capitalName);
 }

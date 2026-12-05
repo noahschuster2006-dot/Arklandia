@@ -45,6 +45,35 @@ let towns: TownView[] = [];
 let townByTile = new Map<number, TownView>();
 let factions = new Map<number, FactionView>();
 let lastOwner: Int32Array | null = null;
+type Tint = "realm" | "faith" | "people";
+let tint: Tint = "realm";
+let tintKey = "";
+const tintOf = (f: FactionView | undefined) => (!f ? 0x888888 : tint === "faith" ? f.faithColor : tint === "people" ? f.speciesColor : f.color);
+let lastFaiths: Frame["faiths"] = [];
+const SPECIES_KEY: [string, string, string][] = [
+  ["Humans", "#d9a441", "HUMAN"], ["Elves", "#4fb36b", "ELF"], ["Dwarves", "#b5713a", "DWARF"], ["Orcs", "#c2453a", "ORC"],
+  ["Goblins", "#9aa63a", "GOBLIN"], ["Half-Elves", "#5fc2c0", "HALF_ELF"], ["Orc-Men", "#c77d4a", "ORC_MAN"],
+];
+function renderTintKey() {
+  const el = $("tintkey");
+  if (tint === "realm") {
+    el.classList.add("hidden");
+    return;
+  }
+  el.classList.remove("hidden");
+  const hex = (c: number) => "#" + c.toString(16).padStart(6, "0");
+  if (tint === "faith") {
+    const top = [...lastFaiths].sort((a, b) => b.followers - a.followers).slice(0, 10);
+    el.innerHTML = `<h3>Faiths</h3><ul class="key">${top.map((f) => `<li><span class="swatch" style="background:${hex(f.color)}"></span><a class="ref" data-ref="faith:${f.id}">${f.name.replace(/^the /, "")}</a><span class="sub">${f.followers.toLocaleString()}</span></li>`).join("")}</ul>`;
+  } else {
+    const present = new Set([...factions.values()].map((f) => f.species));
+    el.innerHTML = `<h3>Ruling peoples</h3><ul class="key">${SPECIES_KEY.filter(([, , id]) => present.has(id)).map(([n, c]) => `<li><span class="swatch" style="background:${c}"></span>${n}</li>`).join("")}</ul>`;
+  }
+}
+function redrawRealms() {
+  if (!lastOwner) return;
+  view.setRealms(lastOwner, (id) => tintOf(factions.get(id)));
+}
 
 // inspector state: what is open, and the way back
 type Open = { kind: "tile" | Ref["kind"]; id: number };
@@ -86,15 +115,20 @@ function onFrame(f: Frame, rate: number) {
   towns = f.towns;
   townByTile = new Map(towns.map((t) => [t.tile, t]));
   factions = new Map(f.factions.map((x) => [x.id, x]));
-  const colorOf = (id: number) => factions.get(id)?.color ?? 0x888888;
-  if (f.owner) {
-    lastOwner = f.owner;
-    view.setRealms(f.owner, colorOf);
+  const colorOf = (id: number) => tintOf(factions.get(id));
+  // faiths and peoples change without borders moving: redraw when the tint of any realm changes
+  const key = tint === "realm" ? "" : f.factions.map((x) => `${x.id}:${tintOf(x)}`).join(",");
+  if (f.owner || key !== tintKey) {
+    if (f.owner) lastOwner = f.owner;
+    tintKey = key;
+    redrawRealms();
   }
   const marks: TownMark[] = towns.map((t) => ({ tile: t.tile, pop: t.pop, capital: t.capital, color: colorOf(t.faction), walls: t.walls }));
   const labels: TownLabel[] = towns.map((t) => ({ id: t.id, tile: t.tile, name: t.name, pop: t.pop, capital: t.capital }));
   view.setTowns(marks, labels);
   chronicle.add(f.chronicle);
+  lastFaiths = f.faiths;
+  if (tint !== "realm" && (f.year % 10 === 0 || f.owner)) renderTintKey();
   f.volcanoes.forEach((v, i) => {
     const wv = world.volcanoes[i];
     wv.state = v.state as typeof wv.state;
@@ -182,6 +216,12 @@ function onSelectTile(tile: number) {
 }
 
 function bindInspector() {
+  $("tintkey").addEventListener("click", (ev) => {
+    const a = (ev.target as HTMLElement).closest("a.ref") as HTMLElement | null;
+    if (!a?.dataset.ref) return;
+    const [kind, id] = a.dataset.ref.split(":");
+    void showEntity(kind as Ref["kind"], Number(id));
+  });
   const el = $("inspector");
   el.addEventListener("click", (ev) => {
     const target = ev.target as HTMLElement;
@@ -264,6 +304,23 @@ function buildToolbar() {
     };
     layers.appendChild(b);
   }
+  const tintRow = document.createElement("div");
+  tintRow.className = "tint";
+  tintRow.innerHTML = `<span class="k">Colour realms by</span>`;
+  for (const [id, label] of [["realm", "Realm"], ["faith", "Faith"], ["people", "People"]] as [Tint, string][]) {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.setAttribute("aria-pressed", String(id === tint));
+    b.onclick = () => {
+      tint = id;
+      for (const el of tintRow.querySelectorAll("button")) el.setAttribute("aria-pressed", String(el === b));
+      tintKey = "";
+      redrawRealms();
+      renderTintKey();
+    };
+    tintRow.appendChild(b);
+  }
+  layers.appendChild(tintRow);
   const seedInput = $("seed") as HTMLInputElement;
   $("regen").onclick = () => newWorld(parseSeed(seedInput.value));
   seedInput.onkeydown = (e) => {

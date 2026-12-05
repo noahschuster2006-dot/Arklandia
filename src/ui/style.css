@@ -187,3 +187,14 @@ ul.records li.faded { opacity: 0.45; text-decoration: line-through; }
 }
 .dropdown .menu button { text-align: left; }
 b.bad, .warn { color: #ff9a85; }
+
+/* realm tint switch inside the layers menu */
+.menu .tint { display: flex; align-items: center; gap: 4px; padding: 6px 4px 2px; border-top: 1px solid var(--line, rgba(255,255,255,.08)); margin-top: 4px; flex-wrap: wrap; }
+.menu .tint .k { font-size: 11px; opacity: .7; width: 100%; }
+.menu .tint button { flex: 1; }
+ul.tenets { margin: 4px 0 8px 16px; padding: 0; }
+ul.tenets li { margin: 2px 0; }
+ul.key { list-style: none; margin: 4px 0 0; padding: 0; font-size: 12px; }
+ul.key li { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+ul.key li .sub { margin-left: auto; opacity: .6; }
+#tintkey h3 { margin: 0 0 4px; font-size: 12px; }

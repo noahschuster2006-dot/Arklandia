@@ -7,6 +7,7 @@ import type { Rng } from "../rng";
 import type { PopGroup, Settlement, SimState } from "../state";
 import { Biome } from "../types";
 import { clamp, foodMultiplier, settlementPop } from "../util";
+import { groupPlagueResist, groupR } from "./peoples";
 
 const BIOME_BASE: number[] = biomeData.biomes.map((b) => b.baseCapacity);
 
@@ -143,8 +144,9 @@ export function rollHarvests(state: SimState, rng: Rng): void {
 
 export function growSettlements(state: SimState, rng: Rng): void {
   if (state.ext.catchmentDirty) recomputeCatchments(state);
-  const factionPop: number[] = [];
-  for (const f of state.factions) factionPop[f.id] = f.pop;
+  // F1 founder vigor applies to each people (culture) while it is small
+  const culturePop: number[] = [];
+  for (const s of state.settlements) if (s.alive) for (const g of s.pops) culturePop[g.culture] = (culturePop[g.culture] ?? 0) + g.count;
   for (const s of state.settlements) {
     if (!s.alive) continue;
     const total = settlementPop(s);
@@ -155,11 +157,14 @@ export function growSettlements(state: SimState, rng: Rng): void {
       const K = capacityFor(state, s, g.species) * harvest;
       if (K < worstK) worstK = K;
       // Founder vigor (F1): small peoples grow up to 3x faster, tapering by 2,000.
-      const fp = factionPop[s.faction] ?? total;
-      const vigor = fp < 500 ? 3 : fp < 2000 ? 3 - (2 * (fp - 500)) / 1500 : 1;
+      // F1 founder vigor: a small people grows up to 3x faster (capped near 6.6%/yr, so it evens out small
+      // groups rather than turbo-charging the fast breeders), tapering by 2,000.
+      const fp = culturePop[g.culture] ?? total;
+      const top = Math.max(1, Math.min(3, 0.066 / sp.r));
+      const vigor = fp < 500 ? top : fp < 2000 ? top - ((top - 1) * (fp - 500)) / 1500 : 1;
       const pressure = (state.ext.dragonPressure as Record<number, number>)?.[s.id] ?? 0;
-      const plagueDeaths = s.plague > 0 ? g.count * s.plague * (1 - sp.plagueResist) : 0;
-      const r = sp.r * vigor * (1 - Math.min(0.9, pressure * 0.5));
+      const plagueDeaths = s.plague > 0 ? Math.min(g.count * 0.6, g.count * s.plague * (1 - groupPlagueResist(g)) * sp.plagueMul) : 0;
+      const r = groupR(g) * vigor * (1 - Math.min(0.9, pressure * 0.5));
       let delta = r * g.count * (1 - total / K) - plagueDeaths;
       // Famine: above capacity, the stores run down first, then people die.
       if (total > K) {
@@ -256,11 +261,17 @@ export function colonise(state: SimState, rng: Rng, onFound: (s: Settlement, fro
     const total = settlementPop(s);
     if (total < 40 || total < s.K * TUNING.COLONY_PRESSURE) continue;
     if (!rng.chance(0.22)) continue;
+    // a town that found no free land recently does not search again for a while
+    const noSite = (state.ext.noSite as Record<number, number>) ?? (state.ext.noSite = {});
+    if ((noSite[s.id] ?? -1) > state.year) continue;
     const g = s.pops.reduce((a, b) => (b.count > a.count ? b : a));
     const f = state.factions[s.faction];
     const sailing = !!f?.tech.known[TECH_INDEX.SAILING];
     const site = findColonySite(state, rng, s, g.species, sailing ? 8 : 6, sailing);
-    if (site < 0) continue;
+    if (site < 0) {
+      noSite[s.id] = state.year + 10 + rng.int(0, 10);
+      continue;
+    }
     const share = 0.1 + rng.next() * 0.06;
     const moved: PopGroup[] = s.pops.map((p) => {
       const n = p.count * share;

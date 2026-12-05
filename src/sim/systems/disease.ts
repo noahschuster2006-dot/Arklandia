@@ -5,6 +5,7 @@ import { SPECIES } from "../content";
 import type { Rng } from "../rng";
 import type { Settlement, SimState } from "../state";
 import { settlementPop } from "../util";
+import { groupPlagueResist } from "./peoples";
 
 interface Outbreak {
   name: string;
@@ -64,8 +65,7 @@ function report(state: SimState, ob: Outbreak) {
   let dead = 0;
   for (const id of ob.towns) {
     const s = state.settlements[id];
-    const res = s.pops.length ? SPECIES[s.pops[0].species].plagueResist : 0;
-    dead += Math.round(settlementPop(s) * 0.25 * (1 - res));
+    for (const g of s.pops) dead += Math.round(g.count * 0.25 * (1 - groupPlagueResist(g)) * SPECIES[g.species].plagueMul);
   }
   const origin: Settlement = state.settlements[ob.origin];
   if (dead < 300) return;

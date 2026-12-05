@@ -10,6 +10,8 @@ import { burningFlights, calendarStep, dragonLife, dragonRaids, initDragons, vol
 import { politicsStep } from "./systems/politics";
 import { ridersStep } from "./systems/riders";
 import { diseaseStep } from "./systems/disease";
+import { peoplesStep } from "./systems/peoples";
+import { faithStep } from "./systems/faith";
 import { colonise, growSettlements, recomputeCatchments, rollHarvests } from "./systems/settlements";
 import { startWreck, homelandStep } from "./start/wreck";
 import { generateWorld } from "./worldgen";
@@ -72,6 +74,7 @@ export class Simulation {
       livingDragons: [],
       eggs: [],
       dragonStats: { hatched: 0, killed: 0, killedBySpecies: {}, hatchedBySpecies: {}, flights: 0, flightDeaths: 0, raidDeaths: 0, eruptions: 0, supervolcanoes: 0 },
+      faiths: [],
       ext: {},
     };
     this.state.year = 1;
@@ -163,6 +166,8 @@ registerSystem({
 });
 registerSystem({ id: "riders", order: 55, run: (sim) => ridersStep(sim.state, sim.rng("riders")) });
 registerSystem({ id: "politics", order: 100, run: (sim) => politicsStep(sim.state, sim.rng("politics")) });
+registerSystem({ id: "peoples", order: 85, run: (sim) => peoplesStep(sim.state, sim.rng("peoples")) });
+registerSystem({ id: "faith", order: 105, run: (sim) => faithStep(sim.state, sim.rng("faith")) });
 registerSystem({ id: "disease", order: 120, run: (sim) => diseaseStep(sim.state, sim.rng("disease")) });
 registerSystem({ id: "factions", order: 110, run: (sim) => factionUpkeep(sim.state) });
 registerSystem({ id: "succession", order: 111, run: (sim) => successions(sim.state, sim.rng("succession")) });

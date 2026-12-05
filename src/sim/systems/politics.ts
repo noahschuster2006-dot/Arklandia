@@ -2,7 +2,7 @@
 // fracture (the Ashgrove pattern), ocean voyages, and the rediscovery of the Lost Homeland.
 import { emit, first, grim } from "../chronicle";
 import { SPECIES, TECHS, TECH_INDEX } from "../content";
-import { factionName, placeName } from "../culture";
+import { createCulture, factionName, placeName } from "../culture";
 import type { Rng } from "../rng";
 import type { Character, Faction, Settlement, SimState } from "../state";
 import { T } from "../state";
@@ -12,6 +12,7 @@ import { killPeople } from "./dragons";
 import { newFaction } from "./factions";
 import { addRecord, updateFactionPop } from "./knowledge";
 import { findColonySite, newSettlement } from "./settlements";
+import { peopleMods, seawormLoss } from "./peoples";
 
 export interface War {
   id: number;
@@ -84,14 +85,14 @@ export function diffusionBonus(state: SimState, f: Faction, techIndex: number): 
   let n = 0;
   for (const o of cs) if (state.factions[o]?.alive && state.factions[o].tech.known[techIndex]) n++;
   if (!n) return 1;
-  return (1 + Math.min(3, n) * 1.2) * (f.species === "HUMAN" ? 1.5 : 1);
+  return (1 + Math.min(3, n) * 1.2) * SPECIES[f.species].diffusion;
 }
 
 // ---- relations ------------------------------------------------------------------------------
-function rel(f: Faction, o: number): number {
+export function rel(f: Faction, o: number): number {
   return f.relations[o] ?? 0;
 }
-function shiftRel(state: SimState, a: number, b: number, d: number) {
+export function shiftRel(state: SimState, a: number, b: number, d: number) {
   const fa = state.factions[a], fb = state.factions[b];
   if (!fa || !fb) return;
   fa.relations[b] = Math.max(-1, Math.min(1, rel(fa, b) + d));
@@ -101,6 +102,8 @@ function shiftRel(state: SimState, a: number, b: number, d: number) {
 function updateRelations(state: SimState, rng: Rng) {
   const cs = contacts(state);
   const pressure = (state.ext.dragonPressure as Record<number, number>) ?? {};
+  const threatOf: number[] = [];
+  for (const s of state.settlements) if (s.alive) threatOf[s.faction] = (threatOf[s.faction] ?? 0) + (pressure[s.id] ?? 0);
   for (const f of state.factions) {
     if (!f.alive) continue;
     for (const o of cs[f.id] ?? []) {
@@ -111,7 +114,7 @@ function updateRelations(state: SimState, rng: Rng) {
       if (f.culture === g.culture || state.cultures[f.culture].parent === g.culture || state.cultures[g.culture].parent === f.culture) d += 0.008;
       if (f.species !== g.species) d -= 0.01;
       // a shared dragon threat unites neighbours (§11.2)
-      const threat = factionSettlements(state, f).concat(factionSettlements(state, g)).reduce((a, s) => a + (pressure[s.id] ?? 0), 0);
+      const threat = (threatOf[f.id] ?? 0) + (threatOf[g.id] ?? 0);
       if (threat > 2) d += 0.01;
       if (atWar(state, f.id, o)) d -= 0.02;
       d += (rng.next() - 0.5) * 0.02;
@@ -123,29 +126,45 @@ function updateRelations(state: SimState, rng: Rng) {
 }
 
 // ---- strength & battles (§11.3) -----------------------------------------------------------------
+/** The best commander of each realm, found in one pass over the living per year. */
 function general(state: SimState, f: Faction): Character | null {
-  let best: Character | null = null;
-  let score = -1;
-  for (const id of state.living) {
-    const c = state.characters[id];
-    if (c.faction !== f.id || state.year - c.born < SPECIES[c.species].maturity) continue;
-    const s = (c.role === "general" ? 1 : 0.3) * (c.traits[T.COURAGE] + c.traits[T.LEADERSHIP] + c.traits[T.CUNNING] * 0.5);
-    if (s > score) {
-      score = s;
-      best = c;
+  let cache = state.ext.generals as { year: number; n: number; best: Record<number, number> } | undefined;
+  if (!cache || cache.year !== state.year || cache.n !== state.living.length) {
+    const best: Record<number, number> = {};
+    const score: Record<number, number> = {};
+    for (const id of state.living) {
+      const c = state.characters[id];
+      if (c.died >= 0 || state.year - c.born < SPECIES[c.species].maturity) continue;
+      const s = (c.role === "general" ? 1 : 0.3) * (c.traits[T.COURAGE] + c.traits[T.LEADERSHIP] + c.traits[T.CUNNING] * 0.5);
+      if (s > (score[c.faction] ?? -1)) {
+        score[c.faction] = s;
+        best[c.faction] = id;
+      }
     }
+    cache = state.ext.generals = { year: state.year, n: state.living.length, best };
   }
-  return best;
+  const id = cache.best[f.id];
+  const c = id === undefined ? null : state.characters[id];
+  return c && c.died < 0 && c.faction === f.id ? c : null;
 }
 
 export function militaryStrength(state: SimState, f: Faction): number {
+  const cache = (state.ext.milCache as { year: number; v: Record<number, number> } | undefined);
+  if (cache && cache.year === state.year && cache.v[f.id] !== undefined) return cache.v[f.id];
+  const v = computeStrength(state, f);
+  if (!cache || cache.year !== state.year) state.ext.milCache = { year: state.year, v: { [f.id]: v } };
+  else cache.v[f.id] = v;
+  return v;
+}
+
+function computeStrength(state: SimState, f: Faction): number {
   const soldiers = f.pop * 0.04;
   const tech = 1 + techSum(f, "military");
   const armour = 1 + Math.min(0.5, f.dragonScale * 0.004);
   const g = general(state, f);
   const morale = 0.7 + (g ? g.traits[T.COURAGE] * 0.3 + g.traits[T.LEADERSHIP] * 0.3 : 0.2);
   const riders = ((state.ext.riderPower as Record<number, number>) ?? {})[f.id] ?? 0;
-  return soldiers * tech * armour * morale + riders * 350;
+  return soldiers * tech * armour * morale * peopleMods(state, f).military + riders * 350;
 }
 
 function frontTown(state: SimState, attacker: Faction, defender: Faction): Settlement | null {
@@ -227,7 +246,7 @@ function warStep(state: SimState, rng: Rng, w: War) {
       if (!factionSettlements(state, defender).length) {
         defender.alive = false;
         defender.fell = state.year;
-        emit(state, { type: "faction_fell", imp: 4, tile: target.tile, factions: [defender.id, attacker.id],
+        emit(state, { type: "faction_fell", imp: state.year - defender.founded > 300 || defender.isHomeland ? 4 : 3, tile: target.tile, factions: [defender.id, attacker.id],
           text: `${defender.name} was no more: its last town fell to ${attacker.name}.` });
         return endWar(state, w, attacker, "conquest");
       }
@@ -261,7 +280,7 @@ function endWar(state: SimState, w: War, winner: Faction | null, how: string) {
   emit(state, { type: "peace", imp: w.deaths > 20000 ? 4 : 3, tile: state.settlements[A.capital]?.tile ?? -1, factions: [w.a, w.b], deaths: w.deaths, text });
 }
 
-function declareWar(state: SimState, a: Faction, b: Faction, kind: War["kind"], cause: string, rng: Rng): War {
+export function declareWar(state: SimState, a: Faction, b: Faction, kind: War["kind"], cause: string, rng: Rng): War {
   const all = wars(state);
   const name = kind === "civil war"
     ? `${rng.pick(["War of the", "Rising of the", "Breaking of the"])} ${state.settlements[b.capital]?.name ?? b.name} ${rng.pick(["Banners", "Houses", "Oath", "Crown"])}`
@@ -317,13 +336,16 @@ function fracture(state: SimState, rng: Rng) {
     // a single great city can split too (the video's civil war at 15k)
     if (towns.length <= 3 && f.pop > 12000) p += 0.003 * (1.4 - lead) * crisis;
     if (f.wars.length) p *= 1.5;
+    p *= SPECIES[f.species].fractureMul * peopleMods(state, f).fracture;
+    // F5: warren realms stay small; past a few towns their chiefs cannot hold them
+    if (f.species === "GOBLIN" && towns.length > 3 + Math.round(lead * 4)) p += 0.002;
     if (!rng.chance(p)) continue;
     if (towns.length >= 4) secede(state, rng, f, towns, cap);
     else exodus(state, rng, f, cap);
   }
 }
 
-function rebelLeader(state: SimState, rng: Rng, s: Settlement, _f: Faction): Character {
+export function rebelLeader(state: SimState, rng: Rng, s: Settlement, _f: Faction): Character {
   let best: Character | null = null;
   let score = -1;
   for (const id of state.living) {
@@ -338,7 +360,7 @@ function rebelLeader(state: SimState, rng: Rng, s: Settlement, _f: Faction): Cha
   return best ?? raiseCommoner(state, rng, s, "ruler", 25);
 }
 
-function setupBreakaway(state: SimState, rng: Rng, parent: Faction, capital: Settlement, leader: Character, towns: Settlement[]): Faction {
+export function setupBreakaway(state: SimState, rng: Rng, parent: Faction, capital: Settlement, leader: Character, towns: Settlement[]): Faction {
   const culture = state.cultures[capital.culture];
   const nf = newFaction(state, rng, capital, { parent: parent.id, name: factionName(rng, culture, capital.name), government: "Chiefdom" });
   for (const t of towns) transferSettlement(state, t, nf.id);
@@ -349,9 +371,12 @@ function setupBreakaway(state: SimState, rng: Rng, parent: Faction, capital: Set
   nf.rulingHouse = leader.house;
   nf.dynasties.push({ house: leader.house, from: state.year });
   // the new realm keeps what it knows
-  nf.tech.known = [...parent.tech.known];
+  // a breakaway keeps only the arts its people can practise; the rest live on in its books
+  const newPop = towns.reduce((a, s) => a + settlementPop(s), 0);
+  nf.tech.known = parent.tech.known.map((k, i) => (k && TECHS[i].maint <= newPop * 1.2 ? 1 : 0));
   nf.tech.everKnown = [...parent.tech.everKnown];
   nf.tech.toolStock = parent.tech.toolStock.map((x) => Math.floor(x / 2));
+  nf.faith = parent.faith;
   nf.relations[parent.id] = -0.6;
   parent.relations[nf.id] = -0.6;
   return nf;
@@ -374,10 +399,10 @@ function secede(state: SimState, rng: Rng, f: Faction, towns: Settlement[], cap:
   const base = { tile: far.tile, factions: [f.id, nf.id], chars: [leader.id], settlements: group.map((s) => s.id), houses: [leader.house] };
   if (war) {
     const w = declareWar(state, f, nf, "civil war", "secession", rng);
-    emit(state, { ...base, type: "civil_war", imp: 4,
+    emit(state, { ...base, type: "civil_war", imp: f.pop > 40000 ? 4 : 3,
       text: `${leader.name}${house ? ` of House ${house}` : ""} raised ${far.name}${group.length > 1 ? ` and ${group.length - 1} other town${group.length > 2 ? "s" : ""}` : ""} against ${f.name}, proclaiming the ${nf.name}. ${ruler!.name} would not let them go: the ${w.name} began.` });
   } else {
-    emit(state, { ...base, type: "secession", imp: 4,
+    emit(state, { ...base, type: "secession", imp: f.pop > 40000 ? 4 : 3,
       text: `${far.name}${group.length > 1 ? ` and ${group.length - 1} other town${group.length > 2 ? "s" : ""}` : ""} broke away from ${f.name} under ${leader.name}${house ? ` of House ${house}` : ""}, and became the ${nf.name}.` });
   }
   first(state, "first_fracture", { ...base, type: "fracture", imp: 4, text: `It was the first time the people of the new land split into rival realms.` });
@@ -423,7 +448,8 @@ function voyages(state: SimState, rng: Rng) {
     const sailing = !!f.tech.known[TECH_INDEX.SAILING];
     if (!sailing) continue;
     if (!rng.chance(hulls ? 0.03 : 0.002)) continue;
-    const ports = factionSettlements(state, f).filter((s) => s.catchment.some((t) => !world.tiles.land[t]));
+    // ports: towns on the shore (catchments hold only land, so look at the town's own neighbours)
+    const ports = factionSettlements(state, f).filter((s) => world.grid.within(s.tile, 1).some((t) => !world.tiles.land[t]));
     if (!ports.length) continue;
     const port = rng.pick(ports);
     const explorers = state.living.map((id) => state.characters[id]).filter((c) => c.faction === f.id && state.year - c.born >= 18 && c.role !== "ruler");
@@ -431,13 +457,14 @@ function voyages(state: SimState, rng: Rng) {
     // a deliberate search for the old land, once ships can survive the deep
     const h0 = state.homeland;
     const hasRiders = (((state.ext.riderCount as Record<number, number>) ?? {})[f.id] ?? 0) > 0;
-    if (h0 && h0.discovered < 0 && hasRiders && rng.chance(0.02)) {
+    if (h0 && h0.discovered < 0 && hasRiders && rng.chance(0.005)) {
       // dragons ignore the Seaworms: riders are often first back to the old land (§7.2)
       rediscoverHomeland(state, rng, f, port, lead);
       continue;
     }
-    if (h0 && h0.discovered < 0 && hulls && rng.chance(0.25)) {
-      if (rng.chance(Math.max(0.08, 0.55 - techSum(f, "seaworm")))) {
+    const nav = !!f.tech.known[TECH_INDEX.NAVIGATION];
+    if (h0 && h0.discovered < 0 && nav && rng.chance(0.25)) {
+      if (rng.chance(seawormLoss(state, f, port))) {
         if (lead) killCharacter(state, lead, "lost at sea");
         continue;
       }
@@ -450,7 +477,7 @@ function voyages(state: SimState, rng: Rng) {
     if (!targets.length) continue;
     const dest = rng.pick(targets);
     // Seaworms (§10): the deep sea eats ships
-    const loss = Math.max(0.08, 0.55 - techSum(f, "seaworm"));
+    const loss = seawormLoss(state, f, port);
     const who = lead ? `${lead.name}${state.houses[lead.house] ? ` of House ${state.houses[lead.house].name}` : ""}` : "A fleet";
     if (rng.chance(loss)) {
       if (lead) killCharacter(state, lead, "lost at sea");
@@ -460,7 +487,7 @@ function voyages(state: SimState, rng: Rng) {
     }
     // land somewhere on the far continent
     const h = state.homeland;
-    if (h && h.discovered < 0 && dest.id === h.continent) {
+    if (h && h.discovered < 0 && dest.id === h.continent && nav) {
       rediscoverHomeland(state, rng, f, port, lead);
       continue;
     }
@@ -499,6 +526,7 @@ function voyages(state: SimState, rng: Rng) {
 
 function rediscoverHomeland(state: SimState, rng: Rng, f: Faction, port: Settlement, lead: Character | null) {
   const h = state.homeland!;
+  if (!isFounderLineage(state, f.culture)) return;
   h.discovered = state.year;
   const who = lead ? lead.name : "Sailors";
   // book caches in the ruins (§3.3): lost techs come home as records
@@ -513,7 +541,9 @@ function rediscoverHomeland(state: SimState, rng: Rng, f: Faction, port: Settlem
   // relic survivors, now a people of their own
   let relicText = "";
   if (h.collapsed >= 0 && h.survivors > 0 && state.tileSettlement[h.tile] < 0 && state.tileOwner[h.tile] < 0) {
-    const culture = state.cultures[cap.culture];
+    // the survivors keep the old culture, drifted by their lost centuries
+    const root = ((state.ext.founderCultures as number[]) ?? [cap.culture])[0];
+    const culture = createCulture(state, rng, h.species, undefined, root, state.world.tiles.biome[h.tile]);
     const sp = SPECIES[h.species];
     const ns = newSettlement(state, h.tile, -1, culture.id, `${placeName(rng, culture)}`, [{
       species: h.species, variant: "", culture: culture.id, count: h.survivors * rng.range(1, 3),
@@ -531,6 +561,13 @@ function rediscoverHomeland(state: SimState, rng: Rng, f: Faction, port: Settlem
     type: "homeland", imp: 5, tile: h.tile, factions: [f.id], chars: lead ? [lead.id] : [], thread: "homeland",
     text: `${who} of ${f.name} reached the ruins of the old homeland.${cause}${relicText} ${recovered ? `Book caches in the ruins held the lore of ${recovered} lost arts, carried home to ${cap.name}.` : ""}`,
   });
+}
+
+/** Is this culture descended from the founders' (the only people who remember the Homeland)? */
+export function isFounderLineage(state: SimState, culture: number): boolean {
+  const roots = (state.ext.founderCultures as number[]) ?? [];
+  for (let c = culture, n = 0; c >= 0 && n < 50; c = state.cultures[c]?.parent ?? -1, n++) if (roots.includes(c)) return true;
+  return false;
 }
 
 // ---- the system ----------------------------------------------------------------------------------

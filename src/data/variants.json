@@ -1,0 +1,27 @@
+{
+  "_comment": "Sub-variants (GAME_DESIGN.md §9.6). A population group drifts into a variant after `generations` generations (species generation length) in the qualifying `condition` (coded in src/sim/systems/peoples.ts). Effects: r (growth ×), military (×), plagueResist (+), research (by tech line ×), seawormImmune, forge (forge-hatch discovery ×), beastTamer (hatch without a forge), fracture (×), dragonDefense (+), noIndustry, traits (shift).",
+  "variants": [
+    { "id": "HIGH_ELF", "species": "ELF", "name": "High Elves", "one": "High Elf", "condition": "library_forest", "generations": 2,
+      "effects": { "research": { "lore": 1.4, "trade": 1.2 }, "fracture": 0.7, "traits": { "empathy": 0.04, "curiosity": 0.05 } } },
+    { "id": "WOOD_ELF", "species": "ELF", "name": "Wood Elves", "one": "Wood Elf", "condition": "deep_forest", "generations": 2,
+      "effects": { "military": 1.25, "noIndustry": true, "r": 1.1, "traits": { "animal": 0.06, "courage": 0.04 } } },
+    { "id": "DARK_ELF", "species": "ELF", "name": "Dark Elves", "one": "Dark Elf", "condition": "fire_or_deep", "generations": 2,
+      "effects": { "beastTamer": true, "forge": 2.0, "military": 1.15, "traits": { "cunning": 0.08, "animal": 0.08, "empathy": -0.08 } } },
+    { "id": "SEA_ELF", "species": "ELF", "name": "Sea Elves", "one": "Sea Elf", "condition": "coast_sailing", "generations": 2,
+      "effects": { "seawormImmune": true, "research": { "sea": 1.6, "trade": 1.3 }, "traits": { "curiosity": 0.05 } } },
+    { "id": "MOUNTAIN_DWARF", "species": "DWARF", "name": "Mountain Dwarves", "one": "Mountain Dwarf", "condition": "mountain", "generations": 2,
+      "effects": { "research": { "metal": 1.3, "powder": 1.3, "steam": 1.3 }, "military": 1.1 } },
+    { "id": "HILL_DWARF", "species": "DWARF", "name": "Hill Dwarves", "one": "Hill Dwarf", "condition": "hills", "generations": 2,
+      "effects": { "r": 1.2, "research": { "trade": 1.4, "farm": 1.3 }, "traits": { "empathy": 0.05 } } },
+    { "id": "DEEP_DWARF", "species": "DWARF", "name": "Deep Dwarves", "one": "Deep Dwarf", "condition": "under_volcano", "generations": 3,
+      "effects": { "forge": 3.0, "dragonDefense": 0.4, "military": 1.15, "traits": { "courage": 0.08 } } },
+    { "id": "IRON_SLAYER", "species": "DWARF", "name": "Iron-Slayers", "one": "Iron-Slayer", "condition": "event", "generations": 0,
+      "effects": { "military": 1.4, "r": 0.8, "traits": { "courage": 0.12, "empathy": -0.06 } } },
+    { "id": "WAR_ORC", "species": "ORC", "name": "War-Orcs", "one": "War-Orc", "condition": "iron_discipline", "generations": 4,
+      "effects": { "military": 1.3, "fracture": 0.5, "traits": { "leadership": 0.1 } } },
+    { "id": "OGRE_KIN", "species": "ORC", "name": "Ogre-Kin", "one": "Ogre-Kin", "condition": "mountain_rare", "generations": 4,
+      "effects": { "military": 1.5, "r": 0.6, "dragonDefense": 0.3, "traits": { "courage": 0.1, "curiosity": -0.08 } } },
+    { "id": "HOBGOBLIN", "species": "GOBLIN", "name": "Hobgoblins", "one": "Hobgoblin", "condition": "iron_discipline", "generations": 4,
+      "effects": { "military": 1.3, "fracture": 0.35, "traits": { "leadership": 0.15 } } }
+  ]
+}

@@ -6,6 +6,7 @@ import type { Rng } from "../rng";
 import type { Character, House, Settlement, SimState, SpeciesId, Traits } from "../state";
 import { CF, T } from "../state";
 import { clamp01, meanTraits } from "../util";
+import { hybridOf } from "./peoples";
 
 export function lifespanMean(sp: SpeciesId): number {
   const l = SPECIES[sp].lifespan;
@@ -115,6 +116,17 @@ export function raiseCommoner(state: SimState, rng: Rng, s: Settlement, role = "
   });
   h.founder = c.id;
   return c;
+}
+
+/** Notables marry their own kind, or across the hybrid peoples once those exist (§9.6). */
+function canWed(state: SimState, a: Character, b: Character): boolean {
+  if (a.species === b.species) return true;
+  const h = hybridOf(a.species, b.species);
+  return !!h && (`hybrid_${h}` in state.firsts);
+}
+function childSpecies(c: Character, partner: Character | null): SpeciesId {
+  if (!partner || partner.species === c.species) return c.species;
+  return hybridOf(c.species, partner.species) ?? c.species;
 }
 
 function sharesRecentAncestor(state: SimState, a: Character, b: Character): boolean {
@@ -243,7 +255,7 @@ export function lifeCycle(state: SimState, rng: Rng): void {
       let partner: Character | null = null;
       for (let tries = 0; tries < 6; tries++) {
         const o = state.characters[state.living[rng.int(0, state.living.length - 1)]];
-        if (o.died < 0 && o.id !== c.id && o.sex !== c.sex && o.spouse === -1 && o.house !== c.house && o.species === c.species &&
+        if (o.died < 0 && o.id !== c.id && o.sex !== c.sex && o.spouse === -1 && o.house !== c.house && canWed(state, c, o) &&
           age(state, o) >= SPECIES[o.species].maturity && age(state, o) < SPECIES[o.species].fertileUntil &&
           state.settlements[o.settlement]?.faction === s.faction) {
           partner = o;
@@ -284,7 +296,7 @@ export function lifeCycle(state: SimState, rng: Rng): void {
         const notable = h.living < 3 || rng.chance(notableShare);
         if (notable && capRoom > 0) {
           const child = newCharacter(state, rng, {
-            house, species: c.species, variant: c.variant, culture: s.culture, born: state.year, settlement: s.id,
+            house, species: childSpecies(c, partner), variant: partner && partner.species !== c.species ? "" : c.variant, culture: s.culture, born: state.year, settlement: s.id,
             faction: s.faction, traits, father: father ? father.id : -1, mother: mother ? mother.id : -1,
           });
           c.children.push(child.id);
