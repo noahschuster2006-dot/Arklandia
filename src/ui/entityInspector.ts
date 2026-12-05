@@ -91,6 +91,10 @@ function house(i: HouseInfo) {
   );
 }
 
+function relWord(r: number) {
+  return r < -0.6 ? "hatred" : r < -0.3 ? "hostile" : r < -0.1 ? "wary" : r < 0.15 ? "neutral" : r < 0.4 ? "friendly" : "allied in spirit";
+}
+
 function faction(i: FactionInfo) {
   const status = i.alive ? `${esc(i.government)} of ${SPECIES_NAMES[esc(i.species).toUpperCase()] ?? esc(i.species)}` : `Fell in Y${i.fell}`;
   const known = i.known.map((t) => `<span class="chip era${t.era}${t.failing ? " failing" : ""}" title="${t.failing ? "Failing: not enough hands or materials" : ""}">${esc(t.name)}</span>`).join("");
@@ -103,10 +107,15 @@ function faction(i: FactionInfo) {
     row("Ruler", link(i.ruler)) +
     row("Ruling house", link(i.rulingHouse)) +
     row("Capital", link(i.capital)) +
+    (i.parent ? row("Broke from", link(i.parent)) : "") +
+    (i.pastWars ? row("Wars fought", String(i.pastWars)) : "") +
+    (i.scale || i.bone ? row("Dragon scale / bone", `${i.scale} / ${i.bone}`) : "") +
     (i.researching ? row("Studying", `${esc(i.researching.name)} (${Math.round(i.researching.progress * 100)}%)`) : "") +
     `<h3>Known arts</h3><div class="chips">${known || '<span class="note">None.</span>'}</div>` +
     (lost ? `<h3>Lost arts</h3><div class="chips">${lost}</div>` : "") +
     `<h3>Settlements (${i.towns.length})</h3><ul class="people">${i.towns.map((t) => `<li>${link(t)}<span class="sub">${num(t.pop)}</span></li>`).join("")}</ul>` +
+    (i.wars.length ? `<h3>At war</h3><ul class="people">${i.wars.map((w) => `<li><span>${esc(w.name)} — vs ${link(w.enemy)}</span><span class="sub">since Y${w.since}</span></li>`).join("")}</ul>` : "") +
+    (i.neighbours.length ? `<h3>Neighbours</h3><ul class="people">${i.neighbours.map((n) => `<li>${link(n)}<span class="sub ${n.rel < -0.3 ? "bad" : ""}">${relWord(n.rel)}</span></li>`).join("")}</ul>` : "") +
     (i.dynasties.length ? `<h3>Dynasties</h3><ul class="people">${i.dynasties.map((d) => `<li>${link(d.house)}<span class="sub">from Y${d.from}</span></li>`).join("")}</ul>` : "")
   );
 }

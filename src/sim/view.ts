@@ -206,6 +206,12 @@ export interface FactionInfo {
   lost: { id: string; name: string; era: number }[];
   researching: { name: string; progress: number } | null;
   dynasties: { house: Ref; from: number }[];
+  wars: { name: string; enemy: Ref; since: number; kind: string; deaths: number }[];
+  pastWars: number;
+  neighbours: (Ref & { rel: number })[];
+  parent: Ref | null;
+  scale: number;
+  bone: number;
 }
 
 export interface DragonRow extends Ref {
@@ -380,6 +386,17 @@ export function inspect(state: SimState, kind: Ref["kind"], id: number): Inspect
         lost: TECHS.filter((t) => !ts.known[t.index] && ts.everKnown[t.index]).map((t) => ({ id: t.id, name: t.name, era: t.era })),
         researching: ts.target >= 0 ? { name: TECHS[ts.target].name, progress: Math.min(1, ts.progress[ts.target] / TECHS[ts.target].cost) } : null,
         dynasties: f.dynasties.map((d) => ({ house: houseRef(state, d.house)!, from: d.from })).filter((d) => d.house),
+        wars: ((state.ext.wars as { a: number; b: number; end: number; start: number; name: string; kind: string; deaths: number }[]) ?? [])
+          .filter((w) => w.end < 0 && (w.a === id || w.b === id))
+          .map((w) => ({ name: w.name, enemy: factionRef(state, w.a === id ? w.b : w.a)!, since: w.start, kind: w.kind, deaths: w.deaths })),
+        pastWars: ((state.ext.wars as { a: number; b: number; end: number }[]) ?? []).filter((w) => w.end >= 0 && (w.a === id || w.b === id)).length,
+        neighbours: ((state.ext.contacts as Record<number, number[]>)?.[id] ?? [])
+          .filter((o) => state.factions[o]?.alive)
+          .map((o) => ({ ...factionRef(state, o)!, rel: f.relations[o] ?? 0 }))
+          .sort((a, b) => a.rel - b.rel),
+        parent: f.parent >= 0 ? factionRef(state, f.parent) : null,
+        scale: f.dragonScale,
+        bone: f.dragonBone,
       };
     }
   }

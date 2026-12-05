@@ -781,7 +781,7 @@ export function burningFlights(state: SimState, rng: Rng): void {
         (saved.length ? ` ${saved.map((h) => h.s.name).join(", ")} had been warned by ${saved.length > 1 ? "their calendars" : `a calendar ${saved[0].calAge} years old`} and hid underground.` : "") +
         (caught.length ? ` ${caught.map((h) => h.s.name).join(", ")} trusted a calendar the mountain had made wrong, and were caught.` : "");
     }
-    const firstFlight = first(state, "first_flight_seen", {
+    const firstFlight = hit.length > 0 && first(state, "first_flight_seen", {
       type: "burning_flight", imp: 5, tile: world.volcanoes[chain.volcanoes[0]].tile, deaths: total,
       volcanoes: chain.volcanoes, settlements: hit.map((h) => h.s.id), dragons: flyers.slice(0, 20).map((d) => d.id),
       text: hit.length ? `${text} The burning years of the old songs were real.` : text,

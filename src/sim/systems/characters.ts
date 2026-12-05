@@ -340,6 +340,8 @@ export function successions(state: SimState, rng: Rng): void {
       const old = state.houses[f.rulingHouse];
       f.rulingHouse = heir.house;
       f.dynasties.push({ house: heir.house, from: state.year });
+      const crisis = (state.ext.crisis as Record<number, number>) ?? (state.ext.crisis = {});
+      if (old) crisis[f.id] = state.year; // a new dynasty: a time of doubtful loyalty (§11.1)
       emit(state, {
         type: "new_dynasty",
         imp: 3,

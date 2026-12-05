@@ -7,6 +7,8 @@ import { lifeCycle, successions } from "./systems/characters";
 import { factionUpkeep } from "./systems/factions";
 import { decayRecords, spreadRecords, techStep, updateFactionPop } from "./systems/knowledge";
 import { burningFlights, calendarStep, dragonLife, dragonRaids, initDragons, volcanoStep } from "./systems/dragons";
+import { politicsStep } from "./systems/politics";
+import { diseaseStep } from "./systems/disease";
 import { colonise, growSettlements, recomputeCatchments, rollHarvests } from "./systems/settlements";
 import { startWreck, homelandStep } from "./start/wreck";
 import { generateWorld } from "./worldgen";
@@ -158,6 +160,8 @@ registerSystem({
       }
     }),
 });
+registerSystem({ id: "politics", order: 100, run: (sim) => politicsStep(sim.state, sim.rng("politics")) });
+registerSystem({ id: "disease", order: 120, run: (sim) => diseaseStep(sim.state, sim.rng("disease")) });
 registerSystem({ id: "factions", order: 110, run: (sim) => factionUpkeep(sim.state) });
 registerSystem({ id: "succession", order: 111, run: (sim) => successions(sim.state, sim.rng("succession")) });
 registerSystem({ id: "homeland", order: 130, run: (sim) => homelandStep(sim.state) });

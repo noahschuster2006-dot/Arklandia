@@ -7,6 +7,7 @@ import type { Character, Faction, KRecord, Medium, Settlement, SimState } from "
 import { T } from "../state";
 import { Resource } from "../types";
 import { factionSettlements, meanTraits, settlementPop, techSum } from "../util";
+import { diffusionBonus } from "./politics";
 
 export const DECAY: Record<Medium, number> = {
   ORAL: 0.02,
@@ -175,7 +176,6 @@ const FIRST_KEYS: Record<string, string> = {
   STEAM_ENGINE: "first_steam",
   ELECTRICITY: "first_electricity",
   OCEAN_HULLS: "first_ocean_hulls",
-  IRON_WORKING: "first_iron",
   LIBRARIES: "first_library",
   CANNON: "first_cannon",
 };
@@ -192,7 +192,7 @@ export function techStep(state: SimState, rng: Rng): void {
     for (const t of TECHS) {
       const i = t.index;
       if (!ts.known[i]) continue;
-      const ok = f.pop >= t.maint && (t.resMask & res) === t.resMask && t.prereqIdx.every((p) => ts.known[p]);
+      const ok = f.pop >= t.maint && (t.resMask & res) === t.resMask;
       if (ok) {
         ts.failYears[i] = 0;
         continue;
@@ -212,12 +212,13 @@ export function techStep(state: SimState, rng: Rng): void {
           : lostPre !== undefined
             ? `it rested on ${TECHS[lostPre].name}, which was already gone`
             : `they no longer held any ${t.res.filter((r) => !(res & resBit(r))).map((r) => RES_WORDS[r] ?? r.toLowerCase()).join(" or ")}`;
+        if (t.id === "IRON_WORKING" && !state.firsts.iron_lost) state.firsts.iron_lost = state.year;
         const flavour = t.id === "IRON_WORKING"
           ? `The last iron blade of ${f.name} broke and could not be remade: ${why}. They went back to softer metals.`
           : `${f.name} lost the art of ${t.name}: ${why}.`;
         emit(state, {
           type: "tech_lost",
-          imp: t.era >= 4 || t.id === "IRON_WORKING" ? 4 : 3,
+          imp: t.era >= 4 || (t.id === "IRON_WORKING" && !state.firsts.iron_lost) ? 4 : t.era >= 2 ? 3 : 2,
           text: flavour,
           tile: state.settlements[f.capital]?.tile ?? -1,
           factions: [f.id],
@@ -239,7 +240,7 @@ export function techStep(state: SimState, rng: Rng): void {
     const t = TECHS[ts.target];
     const hasRec = factionHasRecord(state, f, "TECH", t.id);
     const lineMul = LINE_BONUS[f.species][t.line] ?? 1;
-    ts.progress[t.index] += rp * lineMul * (hasRec ? 5 : ts.everKnown[t.index] ? 2 : 1);
+    ts.progress[t.index] += rp * lineMul * (hasRec ? 5 : ts.everKnown[t.index] ? 2 : 1) * diffusionBonus(state, f, t.index);
     if (ts.progress[t.index] >= t.cost) {
       ts.progress[t.index] = 0;
       ts.known[t.index] = 1;
@@ -276,7 +277,7 @@ function chooseTarget(state: SimState, f: Faction, res: number, rng: Rng): numbe
     // Wood Elves refuse industry (§9.6).
     if (f.species === "ELF" && (t.line === "steam" || t.line === "lightning") && state.cultures[f.culture].archetype === "Wild Kindred") continue;
     const rec = factionHasRecord(state, f, "TECH", t.id) ? 5 : ts.everKnown[t.index] ? 2 : 1;
-    const score = (rec * (LINE_BONUS[f.species][t.line] ?? 1)) / t.cost * (0.7 + rng.next() * 0.6);
+    const score = (rec * (LINE_BONUS[f.species][t.line] ?? 1) * diffusionBonus(state, f, t.index)) / t.cost * (0.7 + rng.next() * 0.6);
     if (score > bestScore) {
       bestScore = score;
       best = t.index;
