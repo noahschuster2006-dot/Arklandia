@@ -1,6 +1,7 @@
 // Inspectors for settlements, characters, Houses and factions (§14.2, §2.5 Divine Ledger cards).
 import type { ChronicleEntry } from "../sim/state";
-import type { CharRow, CharacterInfo, CultureInfo, DragonInfo, DragonRow, FactionInfo, FaithInfo, HouseInfo, InspectInfo, Ref, SettlementInfo, VolcanoInfo } from "../sim/view";
+import { drawArmsThumb, drawPortrait } from "../render/portrait";
+import type { PortraitSeed, CharRow, CharacterInfo, CultureInfo, DragonInfo, DragonRow, FactionInfo, FaithInfo, HouseInfo, InspectInfo, Ref, SettlementInfo, VolcanoInfo } from "../sim/view";
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const row = (k: string, v: string) => `<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`;
@@ -12,9 +13,24 @@ const hex = (c: number) => "#" + c.toString(16).padStart(6, "0");
 const SPECIES_NAMES: Record<string, string> = { HUMAN: "Humans", ELF: "Elves", DWARF: "Dwarves", ORC: "Orcs", GOBLIN: "Goblins", "HALF-ELF": "Half-Elves", "ORC-MAN": "Orc-Men" };
 const TENSION = (t: number) => (t > 0.5 ? `<span class="bad">Seething</span>` : t > 0.35 ? `<span class="warn">Bitter</span>` : t > 0.15 ? "Uneasy" : "Calm");
 
+// ---- canvases drawn after the HTML is in place (portraits, arms) ----------------------------------
+let draws: ((cv: HTMLCanvasElement) => void)[] = [];
+function canvas(cls: string, draw: (cv: HTMLCanvasElement) => void): string {
+  draws.push(draw);
+  return `<canvas class="${cls}" data-draw="${draws.length - 1}"></canvas>`;
+}
+export function flushDraws(root: HTMLElement): void {
+  const list = draws;
+  draws = [];
+  for (const cv of root.querySelectorAll<HTMLCanvasElement>("canvas[data-draw]")) list[Number(cv.dataset.draw)]?.(cv);
+}
+export const portraitThumb = (p: PortraitSeed, size = 30) => canvas("thumb", (cv) => drawPortrait(cv, p, size));
+export const armsThumb = (seed: number, species: string, color: number | undefined, rider: boolean, size = 26) =>
+  canvas("arms", (cv) => drawArmsThumb(cv, seed, species, color, rider, size));
+
 function charList(rows: CharRow[], empty = "None.") {
   if (!rows.length) return `<div class="note">${empty}</div>`;
-  return `<ul class="people">${rows.map((r) => `<li>${link(r)}<span class="sub">${esc(r.sub)}</span></li>`).join("")}</ul>`;
+  return `<ul class="people">${rows.map((r) => `<li><span class="who">${portraitThumb(r.portrait)}${link(r)}</span><span class="sub">${esc(r.sub)}</span></li>`).join("")}</ul>`;
 }
 
 export function eventList(events: ChronicleEntry[]) {
@@ -67,6 +83,7 @@ function character(i: CharacterInfo) {
     .join("");
   return (
     header("Character", i.name, `${i.house ? link(i.house) : ""} · ${esc(i.species)} · ${life}`) +
+    `<div class="portrait-wrap">${canvas("portrait", (cv) => drawPortrait(cv, i.portrait, 132))}</div>` +
     (flags ? `<div class="chips">${flags}</div>` : "") +
     row("Role", esc(i.role || "—")) +
     (i.titles.length ? row("Titles", esc(i.titles.join(", "))) : "") +
@@ -89,6 +106,7 @@ function house(i: HouseInfo) {
   const status = i.extinct >= 0 ? `Extinct since Y${i.extinct}` : `${i.living.length} living`;
   return (
     header(i.isFounding ? "Founding House" : "House", `House ${i.name}`, `${esc(i.species)} · ${status}`) +
+    `<div class="arms-wrap">${armsThumb(i.id, i.speciesId, undefined, i.bloodline, 72)}</div>` +
     row("Founded", `Year ${i.founded}`) +
     (i.parent ? row("Branch of", link(i.parent)) : "") +
     row("Founder", link(i.founder)) +
@@ -111,6 +129,7 @@ function faction(i: FactionInfo) {
   return (
     `<div class="faction-band" style="background:${hex(i.color)}"></div>` +
     header("Realm", i.name, status) +
+    `<div class="arms-wrap">${armsThumb(i.id + 100000, i.speciesId, i.color, false, 72)}</div>` +
     row("Founded", `Year ${i.founded}`) +
     row("Population", num(i.pop)) +
     row("Ruler", link(i.ruler)) +
@@ -231,5 +250,6 @@ export function renderEntity(el: HTMLElement, info: InspectInfo, back: boolean, 
     info.kind === "culture" ? culture(info) : faction(info);
   const scroll = el.scrollTop;
   el.innerHTML = (back ? `<button class="back" title="Back">‹ Back</button>` : "") + body;
+  flushDraws(el);
   el.scrollTop = scroll;
 }

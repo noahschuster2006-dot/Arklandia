@@ -2,7 +2,7 @@
 import { SPECIES, TECHS, VARIANTS } from "./content";
 import { STANCE_WORDS } from "./systems/faith";
 import type { Character, ChronicleEntry, Faction, House, Settlement, SimState, StatsSample } from "./state";
-import { CF, TRAIT_NAMES } from "./state";
+import { CF, T, TRAIT_NAMES } from "./state";
 import { MEDIUM_NAMES, READABLE, recordTitle } from "./systems/knowledge";
 import { maxEra, settlementPop } from "./util";
 import { AGE, DRAGON_SPECIES, dragonLabel, stageOf } from "./systems/dragons";
@@ -157,6 +157,48 @@ export interface Ref {
 export interface CharRow extends Ref {
   sub: string;
   flags: number;
+  portrait: PortraitSeed;
+}
+
+/** Everything the renderer needs to draw a unique portrait (§33.3). */
+export interface PortraitSeed {
+  id: number;
+  species: string;
+  variant: string;
+  sex: number;
+  age: number;
+  lifespan: number;
+  maturity: number;
+  culture: number;
+  house: number;
+  father: number;
+  mother: number;
+  role: string;
+  rider: boolean;
+  gifted: boolean;
+  scarred: boolean;
+  era: number;
+  died: number;
+  mood: "happy" | "sad" | "angry" | "calm";
+}
+
+export function portraitSeed(state: SimState, c: Character): PortraitSeed {
+  const sp = SPECIES[c.species];
+  const age = (c.died >= 0 ? c.died : state.year) - c.born;
+  const f = state.factions[c.faction];
+  const tr = c.traits;
+  // mood from character: cruelty and ambition scowl, kindness smiles, recent loss grieves
+  const lostChild = c.children.some((k) => {
+    const ch = state.characters[k];
+    return ch && ch.died >= 0 && state.year - ch.died < 5;
+  });
+  const mood = lostChild ? "sad" : tr[T.AMBITION] > 0.7 && tr[T.EMPATHY] < 0.35 ? "angry" : tr[T.EMPATHY] > 0.65 ? "happy" : "calm";
+  return {
+    id: c.id, species: c.species, variant: c.variant, sex: c.sex, age, lifespan: (sp.lifespan[0] + sp.lifespan[1]) / 2, maturity: sp.maturity,
+    culture: c.culture, house: c.house, father: c.father, mother: c.mother, role: c.role, rider: !!(c.flags & CF.RIDER),
+    gifted: !!(c.flags & CF.GIFTED) || !!c.element, scarred: c.role === "general" || (c.deeds.length > 4 && tr[T.COURAGE] > 0.7),
+    era: f ? maxEra(f) : 1, died: c.died, mood,
+  };
 }
 
 export interface SettlementInfo {
@@ -215,6 +257,7 @@ export interface CharacterInfo {
   dragon: Ref | null;
   children: CharRow[];
   deeds: ChronicleEntry[];
+  portrait: PortraitSeed;
 }
 
 export interface HouseInfo {
@@ -226,6 +269,8 @@ export interface HouseInfo {
   isFounding: boolean;
   parent: Ref | null;
   species: string;
+  speciesId: string;
+  bloodline: boolean;
   founder: Ref | null;
   seat: Ref | null;
   living: CharRow[];
@@ -243,6 +288,7 @@ export interface FactionInfo {
   fell: number;
   government: string;
   species: string;
+  speciesId: string;
   color: number;
   pop: number;
   ruler: Ref | null;
@@ -398,7 +444,7 @@ function charRow(state: SimState, c: Character): CharRow {
   const sub = c.died >= 0
     ? `d. Y${c.died}, ${c.deathCause}`
     : `${age} · ${c.role || (age < SPECIES[c.species].maturity ? "child" : "—")}`;
-  return { kind: "character", id: c.id, label: fullName(state, c), sub, flags: c.flags };
+  return { kind: "character", id: c.id, label: fullName(state, c), sub, flags: c.flags, portrait: portraitSeed(state, c) };
 }
 
 function eventsAbout(state: SimState, key: "settlements" | "chars" | "houses" | "factions", id: number, limit = 12): ChronicleEntry[] {
@@ -466,6 +512,7 @@ export function inspect(state: SimState, kind: Ref["kind"], id: number): Inspect
         dragon: c.dragon >= 0 && state.dragons[c.dragon] ? { kind: "dragon", id: c.dragon, label: state.dragons[c.dragon].name || "a dragon" } : null,
         children: c.children.map((k) => charRow(state, state.characters[k])),
         deeds: eventsAbout(state, "chars", id, 20),
+        portrait: portraitSeed(state, c),
       };
     }
     case "house": {
@@ -477,7 +524,7 @@ export function inspect(state: SimState, kind: Ref["kind"], id: number): Inspect
       return {
         kind: "house", id, name: h.name, founded: h.founded, extinct: h.extinct, isFounding: h.isFounding,
         parent: h.parentHouse !== undefined && h.parentHouse >= 0 ? houseRef(state, h.parentHouse) : null,
-        species: SPECIES[h.species].name, founder: charRef(state, h.founder), seat: townRef(state, h.seat),
+        species: SPECIES[h.species].name, speciesId: h.species, bloodline: !!h.isBloodline, founder: charRef(state, h.founder), seat: townRef(state, h.seat),
         living, dead: h.members.length - h.living, branches, events: eventsAbout(state, "houses", id),
       };
     }
@@ -489,7 +536,7 @@ export function inspect(state: SimState, kind: Ref["kind"], id: number): Inspect
         .sort((a, b) => b.pop - a.pop);
       const ts = f.tech;
       return {
-        kind: "faction", id, name: f.name, alive: f.alive, founded: f.founded, fell: f.fell, government: f.government,
+        kind: "faction", id, name: f.name, alive: f.alive, founded: f.founded, fell: f.fell, government: f.government, speciesId: f.species,
         species: SPECIES[f.species].name, color: f.color, pop: Math.round(f.pop),
         ruler: charRef(state, f.ruler), rulingHouse: houseRef(state, f.rulingHouse), capital: townRef(state, f.capital),
         towns: towns.slice(0, 50),
