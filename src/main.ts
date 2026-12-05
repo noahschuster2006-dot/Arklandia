@@ -6,6 +6,10 @@ import type { ChronicleEntry } from "./sim/state";
 import type { World } from "./sim/types";
 import type { FactionView, Frame, Ref, TownView } from "./sim/view";
 import { generateWorld } from "./sim/worldgen";
+import { worldParamsFor, fullSetup } from "./sim/sim";
+import type { SimSetup } from "./sim/state";
+import { decodeSetup, encodeSetup, openSetup } from "./ui/setup";
+import { renderWager } from "./ui/wagerPanel";
 import { ChroniclePanel } from "./ui/chronicle";
 import { renderEntity } from "./ui/entityInspector";
 import { renderInspector, tileFlightChains } from "./ui/inspector";
@@ -86,12 +90,15 @@ function setLoading(on: boolean, text = "Shaping the world…") {
 }
 const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 
-async function newWorld(seed: number) {
+let setup: Partial<SimSetup> = {};
+async function newWorld(next: Partial<SimSetup> | number) {
+  setup = typeof next === "number" ? { ...setup, seed: next } : next;
+  const seed = setup.seed ?? 1;
   setLoading(true);
   await nextFrame();
   setSpeed(0);
   // The worker generates the same world from the same seed; the UI keeps its own copy for drawing.
-  world = generateWorld({ seed });
+  world = generateWorld(worldParamsFor(fullSetup(setup)));
   flightsByTile = tileFlightChains(world);
   view.setWorld(world);
   view.setMode(mode);
@@ -104,8 +111,9 @@ async function newWorld(seed: number) {
   closeInspector();
   renderLegend($("legend"), mode, world);
   ($("seed") as HTMLInputElement).value = String(seed);
-  history.replaceState(null, "", `#seed=${seed}`);
-  sim.init({ seed });
+  const code = encodeSetup({ ...setup, seed: undefined } as Partial<SimSetup>);
+  history.replaceState(null, "", `#seed=${seed}${code && code !== "e30" ? `&s=${code}` : ""}`);
+  sim.init(setup);
   setLoading(false);
 }
 
@@ -128,6 +136,7 @@ function onFrame(f: Frame, rate: number) {
   view.setTowns(marks, labels);
   chronicle.add(f.chronicle);
   lastFaiths = f.faiths;
+  renderWager($("wager"), f.wager, f.year, (id) => pickChronicleId(id));
   if (tint !== "realm" && (f.year % 10 === 0 || f.owner)) renderTintKey();
   f.volcanoes.forEach((v, i) => {
     const wv = world.volcanoes[i];
@@ -246,6 +255,10 @@ function bindInspector() {
   });
 }
 
+function pickChronicleId(id: number) {
+  const e = chronicle.byId(id);
+  if (e) pickChronicle(e);
+}
 function pickChronicle(e: ChronicleEntry) {
   if (e.tile >= 0) {
     view.focusTile(e.tile);
@@ -326,7 +339,11 @@ function buildToolbar() {
   seedInput.onkeydown = (e) => {
     if (e.key === "Enter") newWorld(parseSeed(seedInput.value));
   };
-  $("random").onclick = () => newWorld(Math.floor(Math.random() * 1_000_000)); // UI only; the sim stays seeded
+  // UI only; the sim stays seeded
+  $("random").onclick = async () => {
+    setSpeed(0);
+    newWorld(await openSetup($("setup"), { ...setup, seed: Math.floor(Math.random() * 1_000_000) }, () => Math.floor(Math.random() * 1_000_000)));
+  };
 
   $("play").onclick = () => setSpeed(speed > 0 ? 0 : lastSpeed);
   $("step").onclick = () => {
@@ -378,7 +395,12 @@ async function main() {
     });
   }
   const fromHash = /seed=(\d+)/.exec(location.hash);
-  await newWorld(fromHash ? Number(fromHash[1]) : 1);
+  const code = /[&#]s=([A-Za-z0-9+/]+)/.exec(location.hash);
+  const shared = code ? decodeSetup(code[1]) : null;
+  const first: Partial<SimSetup> = { ...(shared ?? {}), seed: fromHash ? Number(fromHash[1]) : 1 };
+  // a shared link starts straight away; a fresh visit opens the setup screen over the default world
+  await newWorld(first);
+  if (!fromHash) newWorld(await openSetup($("setup"), first, () => Math.floor(Math.random() * 1_000_000)));
 }
 
 main();

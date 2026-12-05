@@ -16,6 +16,7 @@ export function first(state: SimState, key: string, e: EmitInput): boolean {
   if (key in state.firsts) return false;
   const entry = emit(state, { ...e, imp: Math.max(e.imp, 4) });
   state.firsts[key] = entry.id;
+  ((state.ext.firstYears as Record<string, number>) ??= {})[key] = state.year;
   return true;
 }
 

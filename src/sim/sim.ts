@@ -14,6 +14,7 @@ import { peoplesStep } from "./systems/peoples";
 import { faithStep } from "./systems/faith";
 import { colonise, growSettlements, recomputeCatchments, rollHarvests } from "./systems/settlements";
 import { startWreck, homelandStep } from "./start/wreck";
+import { evaluateWager, extinctions } from "./wager";
 import { MODES, MODE_INDEX, afterInit, spawnPeoples } from "./start/modes";
 import { generateWorld } from "./worldgen";
 import { maxEra, settlementPop } from "./util";
@@ -189,6 +190,8 @@ registerSystem({ id: "disease", order: 120, run: (sim) => diseaseStep(sim.state,
 registerSystem({ id: "factions", order: 110, run: (sim) => factionUpkeep(sim.state) });
 registerSystem({ id: "succession", order: 111, run: (sim) => successions(sim.state, sim.rng("succession")) });
 registerSystem({ id: "homeland", order: 130, run: (sim) => homelandStep(sim.state) });
+registerSystem({ id: "extinctions", order: 199, every: 5, run: (sim) => extinctions(sim.state) });
+registerSystem({ id: "wager", order: 202, every: 10, run: (sim) => void evaluateWager(sim.state, sim.year >= sim.state.setup.runLength) });
 registerSystem({ id: "stats", order: 200, every: 10, run: (sim) => sim.sample() });
 registerSystem({ id: "compress", order: 201, every: 100, run: (sim) => compressChronicle(sim.state) });
 

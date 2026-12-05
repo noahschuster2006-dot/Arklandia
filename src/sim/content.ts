@@ -31,6 +31,8 @@ export interface SpeciesDef {
   fractureMul: number;
   /** plague lethality multiplier (F5: goblin density) */
   plagueMul: number;
+  /** carrying-capacity multiplier (people per hex), the main race-balance dial (§17, A8) */
+  density?: number;
   /** yearly relation penalty between realms of this same species (warren feuds) */
   kinFeud: number;
   /** renamed governments, e.g. Kingdom → Horde */

@@ -7,6 +7,7 @@ import { MEDIUM_NAMES, READABLE, recordTitle } from "./systems/knowledge";
 import { maxEra, settlementPop } from "./util";
 import { AGE, DRAGON_SPECIES, dragonLabel, stageOf } from "./systems/dragons";
 import type { Dragon } from "./state";
+import type { WagerState } from "./wager";
 
 export interface TownView {
   id: number;
@@ -50,6 +51,8 @@ export interface Frame {
   dragons: { alive: number; hatched: number; killed: number; eggs: number; riders: number };
   darkYears: number;
   faiths: { id: number; name: string; color: number; realms: number; followers: number }[];
+  wager: WagerState | null;
+  mode: string;
 }
 
 export function buildFrame(state: SimState, sinceChronicleId: number, sinceYear = -1): Frame {
@@ -92,6 +95,8 @@ export function buildFrame(state: SimState, sinceChronicleId: number, sinceYear 
     flights: ((state.ext.recentFlights as Frame["flights"]) ?? []).filter((f) => f.year > sinceYear),
     dragons: { alive: state.livingDragons.length, hatched: state.dragonStats.hatched, killed: state.dragonStats.killed, eggs: state.eggs.length, riders: (state.ext.ridersAlive as number) ?? 0 },
     darkYears: (state.ext.darkYears as number) ?? 0,
+    wager: (state.ext.wager as WagerState | undefined) ?? null,
+    mode: state.setup.startMode,
     faiths: state.faiths.filter((x) => x.alive && x.realms > 0).map((x) => ({ id: x.id, name: x.name, color: x.color, realms: x.realms, followers: x.followers })),
   };
 }

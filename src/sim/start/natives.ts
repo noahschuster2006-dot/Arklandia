@@ -10,6 +10,7 @@ import { nativeFaith } from "../systems/faith";
 import { baseCapacity, newSettlement, recomputeCatchments } from "../systems/settlements";
 import { Biome } from "../types";
 import { clamp01 } from "../util";
+import { flightTiles } from "./modes";
 
 const NATIVE_TECH: Record<string, string[]> = {
   HUMAN: ["AGRICULTURE", "HUSBANDRY", "FISHING", "ORAL_LORE"],
@@ -22,7 +23,7 @@ const NATIVE_TECH: Record<string, string[]> = {
 export function placeNatives(state: SimState, rng: Rng, founders: SpeciesId[], landing: number): void {
   if (!state.setup.natives) return;
   const races = (state.setup.nativeRaces ?? SPECIES_IDS.filter((s) => !SPECIES[s].hybrid && !founders.includes(s)))
-    .filter((s) => SPECIES[s] && !SPECIES[s].hybrid);
+    .filter((s) => SPECIES[s] && !SPECIES[s].hybrid && !founders.includes(s));
   const { tiles, grid } = state.world;
   const baseK = baseCapacity(state);
   const home = state.world.tiles.continent[landing];
@@ -31,6 +32,8 @@ export function placeNatives(state: SimState, rng: Rng, founders: SpeciesId[], l
   const cultures = new Map<string, Culture>();
   const placed: number[] = [landing];
   const claimed = new Set<number>();
+  const flight = flightTiles(state);
+  const vDist = grid.bfsDistance(state.world.volcanoes.filter((v) => v.state !== "EXTINCT").map((v) => v.tile), () => true, 4);
   for (const sp of races) {
     const def = SPECIES[sp];
     // each people has one homeland continent (preferring one no other people has claimed yet), plus
@@ -51,6 +54,8 @@ export function placeNatives(state: SimState, rng: Rng, founders: SpeciesId[], l
         const t = rng.int(0, grid.count - 1);
         if (tiles.continent[t] !== cont.id || !tiles.land[t] || tiles.biome[t] === Biome.VOLCANIC_CALDERA || state.tileOwner[t] >= 0) continue;
         if (placed.some((p) => grid.distance(p, t) < (p === landing ? 14 : 6))) continue;
+        // tribes that survived long enough to be found live off the flight paths and off the fire mountains' slopes
+        if ((flight[t] || vDist[t] < 3) && tries < 400) continue;
         let sc = 0;
         for (const h of grid.within(t, 1)) sc += baseK[h] * def.biomeAffinity[tiles.biome[h]] + (def.underground ? tiles.underground[h] * 0.3 : 0);
         sc *= 0.8 + rng.next() * 0.4;

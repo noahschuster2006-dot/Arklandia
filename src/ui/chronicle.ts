@@ -10,6 +10,9 @@ export class ChroniclePanel {
   private list: HTMLElement;
   private dirty = false;
   onPick: (e: ChronicleEntry) => void = () => {};
+  byId(id: number): ChronicleEntry | undefined {
+    return this.entries.find((e) => e.id === id);
+  }
 
   constructor(root: HTMLElement) {
     root.innerHTML = `

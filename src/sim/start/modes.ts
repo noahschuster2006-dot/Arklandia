@@ -71,7 +71,17 @@ interface Ctx {
   taken: Set<number>;
   cradle: number;
   volcDist: Uint8Array;
+  flight: Uint8Array;
   everywhere: number;
+}
+
+/** Tiles under an active Burning Flight path (no people would settle there knowingly). */
+export function flightTiles(state: SimState): Uint8Array {
+  const out = new Uint8Array(state.world.grid.count);
+  for (const c of state.world.chains) {
+    if (c.volcanoes.some((v) => state.world.volcanoes[v].state !== "EXTINCT")) for (const t of c.flight.tiles) out[t] = 1;
+  }
+  return out;
 }
 
 function pickContinent(ctx: Ctx, sp: SpeciesId, spec: SpawnSpec): number {
@@ -115,6 +125,8 @@ function siteFor(ctx: Ctx, sp: SpeciesId, spec: SpawnSpec, continent: number): n
       if (continent >= 0 && tiles.continent[t] !== continent) continue;
       if (ctx.placed.some((p) => grid.distance(p, t) < (strict ? spacing : 3))) continue;
       const b = tiles.biome[t];
+      const nearV = spec.placement === "near_volcano";
+      if (strict && (ctx.flight[t] || (!nearV && ctx.volcDist[t] < 3))) continue;
       if (strict) {
         if (spec.placement === "forest" && !FOREST.has(b)) continue;
         if (spec.placement === "mountain" && !MOUNTAIN.has(b)) continue;
@@ -122,6 +134,7 @@ function siteFor(ctx: Ctx, sp: SpeciesId, spec: SpawnSpec, continent: number): n
       }
       let sc = 0.01;
       for (const h of grid.within(t, 1)) sc += baseK[h] * def.biomeAffinity[tiles.biome[h]] + (def.underground ? tiles.underground[h] * 0.3 : 0);
+      if (ctx.flight[t]) sc *= 0.3;
       sc *= 0.8 + rng.next() * 0.4;
       if (sc > bestScore) {
         bestScore = sc;
@@ -223,7 +236,7 @@ export function spawnPeoples(state: SimState, rng: Rng, mode: ModeDef): void {
   const volcTiles = state.world.volcanoes.filter((v) => v.state !== "EXTINCT").map((v) => v.tile);
   const ctx: Ctx = {
     state, rng, baseK: baseCapacity(state), placed: [], claimed: new Map(), taken: new Set(), cradle: -1,
-    volcDist: grid.bfsDistance(volcTiles, () => true, 6), everywhere: 0,
+    volcDist: grid.bfsDistance(volcTiles, () => true, 6), flight: flightTiles(state), everywhere: 0,
   };
   const peoples = enabledPeoples(state);
   // The Fall: one fallen empire, one creed for every survivor

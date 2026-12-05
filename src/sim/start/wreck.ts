@@ -1,6 +1,7 @@
 // THE WRECK start mode (§3.2) and the Lost Homeland (§3.3).
 import { emit } from "../chronicle";
-import { SPECIES, TECH_INDEX } from "../content";
+import { SPECIES, TECH_INDEX, tech } from "../content";
+import { SPECIES_BY_CLIMATE } from "../systems/dragons";
 import { createCulture, placeName } from "../culture";
 import type { Rng } from "../rng";
 import type { Culture, PopGroup, SimState, SpeciesId } from "../state";
@@ -251,6 +252,18 @@ export function startWreck(state: SimState, rng: Rng): void {
     thread: "wreck",
   });
   void made;
+  // Race extras (§3.2): the dwarves' sealed egg (an early rider is possible), the goblins' half-known powder.
+  if (mainSpecies === "DWARF") {
+    const vols = state.world.volcanoes.filter((v) => v.state !== "EXTINCT" && SPECIES_BY_CLIMATE[v.climate]);
+    const v = vols.sort((a, b) => state.world.grid.distance(a.tile, site) - state.world.grid.distance(b.tile, site))[0];
+    if (v) {
+      const keeper = state.characters[heads.find((h) => h !== leader.id) ?? leader.id];
+      state.eggs.push(Object.assign({ id: state.nextId.egg++, species: SPECIES_BY_CLIMATE[v.climate], mother: -1, volcano: -1, heldBy: town.id, laid: -rng.int(5, 40), hatchAt: 9999 },
+        { holder: keeper.id, stolen: 25 }));
+      ((state.ext.eggFailures as Record<number, number>) ??= {})[culture.id] = 10; // the hold's old lore of failed eggs
+    }
+  }
+  if (mainSpecies === "GOBLIN") faction.tech.progress[TECH_INDEX.GUNPOWDER] = Math.round(tech("GUNPOWDER").cost * 0.6);
   placeNatives(state, rng, Object.keys(mix).filter((k) => mix[k as SpeciesId]) as SpeciesId[], site);
 }
 

@@ -123,7 +123,7 @@ export function capacityFor(state: SimState, s: Settlement, species: PopGroup["s
     }
   }
   const coastalBonus = s.catchment.some((t) => tiles.biome[t] === Biome.COAST) && f?.tech.known[TECH_INDEX.FISHING] ? 1.1 : 1;
-  return Math.max(8, k * TUNING.KBASE * food * coastalBonus);
+  return Math.max(8, k * TUNING.KBASE * food * coastalBonus * (sp.density ?? 1));
 }
 
 /** Yearly regional harvest factor (weather), shared by nearby settlements via noise-free hashing. */

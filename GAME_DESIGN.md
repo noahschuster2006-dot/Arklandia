@@ -753,7 +753,20 @@ M2–M3 alone already reproduce the heart of the video.
 - **Bug fixed:** ocean voyages never sailed in M4–M5 because ports were looked for in land-only catchments. Seaworm loss now uses each port's local Seaworm density.
 - Balance on seed 1: by Y1200 Humans are ~50–140k on 2–4 continents, beside larger Orc and Goblin peoples; Elves stay small (1–5k) and Dwarves 3–30k. Race balance per mode is tuned in M9.
 
-Next: M7 Modes.
+M7 Modes ✅ (all 13 start modes in `src/data/modes.json` on one spawn engine: placements best / own continent / shared cradle / forest / mountain / near a volcano / everywhere, one realm or many, era techs with salvaged tool stocks, libraries holding their era and half of the next, noble Houses, rider bloodlines with bonded dragons, mixed peoples, and per-people birth-rate multipliers; mode hooks for filled and restless volcanoes, the last sixty dragons, the Long Night's supervolcano and the Fall's plague; world size Small / Standard / Large shared by the sim and the renderer; the setup screen with mode cards, founders, peoples, world dials, run length, chronicle tone, divinity, seed and the Wager builder; share links that encode the whole setup; the Wager scored from the Chronicle every ten years with proof links, Pure Watch / Divine Hand; extinction events for peoples and dragons; the dwarves' sealed egg and the goblins' half-known powder).
+
+**M7 implementation notes (liberties, revisit in M9):**
+- **A8 race balance (first pass):** a per-people **density** dial (carrying capacity per hex) is now the main
+  balance lever: Orcs ×0.6, Goblins ×0.4, Dwarves ×1.4, Elves ×1.2, with the Elf birth rate raised from 0.4% to
+  0.7%/yr. Seeds 1–3 at Y1000, Hundred of Each: Humans 45–125k, Orcs 11–107k, Goblins 8–63k, Dwarves 4–56k, Elves
+  4–15k. Elves stay the rarest people, by design.
+- **Starting peoples avoid Burning Flight paths and volcano slopes** (except *near a volcano* placements). Before
+  this, dwarves were often placed under a flight path in the mountains and burned out within a century.
+- The sealed dwarf egg keeps for about 25 years before it dies like any stolen egg. With iron forges and the hold's
+  memory of ten failed eggs, an early rider happens in a minority of Dwarf Wrecks.
+- Mode-specific chronicle intros are importance 4–5 and name the mode.
+
+Next: A8 check at Y3000, then M7v (§33).
 
 **Expansion backlog:** Halflings/Gnomes, Merfolk, sapient elder Sun Dragons.
 
