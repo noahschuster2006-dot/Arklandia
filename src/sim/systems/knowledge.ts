@@ -267,6 +267,8 @@ export function techStep(state: SimState, rng: Rng): void {
       const again = ts.everKnown[t.index] === 1;
       ts.everKnown[t.index] = 1;
       ts.target = -1;
+      const tf = (state.ext.techFirst ??= {}) as Record<string, number>;
+      if (!(t.id in tf)) tf[t.id] = state.year;
       const who = inventor(state, rng, f, t.line);
       const home = who ? state.settlements[who.settlement] : state.settlements[f.capital];
       if (home?.alive) addRecord(state, home, { kind: "TECH", subject: t.id });

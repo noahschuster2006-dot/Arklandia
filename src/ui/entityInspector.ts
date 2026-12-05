@@ -143,7 +143,7 @@ function faction(i: FactionInfo) {
     (i.scale || i.bone ? row("Dragon scale / bone", `${i.scale} / ${i.bone}`) : "") +
     (i.researching ? row("Studying", `${esc(i.researching.name)} (${Math.round(i.researching.progress * 100)}%)`) : "") +
     (i.peoples.length > 1 ? `<h3>Peoples</h3><ul class="people">${i.peoples.slice(0, 8).map((p) => `<li><span><span class="swatch" style="background:${p.color}"></span>${esc(p.species)}</span><span class="sub">${num(p.count)}</span></li>`).join("")}</ul>` : "") +
-    `<h3>Known arts</h3><div class="chips">${known || '<span class="note">None.</span>'}</div>` +
+    `<h3>Known arts</h3>${i.alive ? `<button class="tree-btn" data-tree="${i.id}">Open the tree of knowledge ▸</button>` : ""}<div class="chips">${known || '<span class="note">None.</span>'}</div>` +
     (lost ? `<h3>Lost arts</h3><div class="chips">${lost}</div>` : "") +
     `<h3>Settlements (${i.towns.length})</h3><ul class="people">${i.towns.map((t) => `<li>${link(t)}<span class="sub">${num(t.pop)}</span></li>`).join("")}</ul>` +
     (i.wars.length ? `<h3>At war</h3><ul class="people">${i.wars.map((w) => `<li><span>${esc(w.name)} — vs ${link(w.enemy)}</span><span class="sub">since Y${w.since}</span></li>`).join("")}</ul>` : "") +
@@ -239,7 +239,19 @@ function dragon(i: DragonInfo) {
   );
 }
 
-export function renderEntity(el: HTMLElement, info: InspectInfo, back: boolean, year = 0): void {
+/** Inspector navigation: back, forward and where you came from (§33.5). */
+export interface InspectorNav { back: boolean; forward: boolean; crumbs: { label: string; i: number }[] }
+
+// h3 sections are grouped into sub-tabs (§33.5): Overview, People, Knowledge, History, Relations
+const GROUPS: [string, RegExp][] = [
+  ["People", /^(Peoples|Notable people|Living members|Children|Cadet branches|Dynasties|Settlements|Realms\b(?! of)|Dragons|Eggs|Ridden dragons|Daughter cultures)/],
+  ["Knowledge", /^(Known arts|Lost arts|Records|Teaching|Calendars|Traits)/],
+  ["History", /^(History|Deeds|Remembers)/],
+  ["Relations", /^(At war|Neighbours|Realms of the faith|Churches)/],
+];
+const subTab: Record<string, string> = {};
+
+export function renderEntity(el: HTMLElement, info: InspectInfo, nav: InspectorNav | boolean, year = 0): void {
   el.classList.remove("hidden");
   const body =
     info.kind === "settlement" ? settlement(info) :
@@ -249,8 +261,54 @@ export function renderEntity(el: HTMLElement, info: InspectInfo, back: boolean, 
     info.kind === "dragon" ? dragon(info) :
     info.kind === "faith" ? faith(info) :
     info.kind === "culture" ? culture(info) : faction(info);
+  const n: InspectorNav = typeof nav === "boolean" ? { back: nav, forward: false, crumbs: [] } : nav;
   const scroll = el.scrollTop;
-  el.innerHTML = (back ? `<button class="back" title="Back">‹ Back</button>` : "") + body;
+  const navHtml = n.back || n.forward
+    ? `<div class="insp-nav"><button class="back" title="Back (Alt+←)" ${n.back ? "" : "disabled"}>‹</button><button class="forward" title="Forward (Alt+→)" ${n.forward ? "" : "disabled"}>›</button>` +
+      `<span class="crumbs">${n.crumbs.map((c) => `<a class="crumb" data-crumb="${c.i}">${esc(c.label)}</a>`).join(" › ")}</span></div>`
+    : "";
+  el.innerHTML = navHtml + body;
+  tabify(el, info.kind);
   flushDraws(el);
   el.scrollTop = scroll;
+}
+
+/** Split the inspector's h3 sections into sub-tabs. */
+function tabify(el: HTMLElement, kind: string): void {
+  const groups = new Map<string, Element[]>([["Overview", []]]);
+  let cur = "Overview";
+  // the header (title, its subtitle, the close and nav buttons) always shows; the rest is grouped
+  const all = [...el.children];
+  const h2 = all.findIndex((c) => c.tagName === "H2");
+  const headEnd = h2 >= 0 && all[h2 + 1]?.classList.contains("sub") ? h2 + 1 : h2;
+  const kids = all.slice(headEnd + 1).filter((c) => !c.classList.contains("enter-city"));
+  for (const c of kids) {
+    if (c.tagName === "H3") {
+      const t = c.textContent ?? "";
+      cur = GROUPS.find(([, re]) => re.test(t))?.[0] ?? "Overview";
+    }
+    if (!groups.has(cur)) groups.set(cur, []);
+    groups.get(cur)!.push(c);
+  }
+  const names = ["Overview", "People", "Knowledge", "History", "Relations"].filter((g) => groups.get(g)?.length);
+  if (names.length < 2) return;
+  const active = names.includes(subTab[kind]) ? subTab[kind] : "Overview";
+  const bar = document.createElement("div");
+  bar.className = "insp-tabs";
+  bar.setAttribute("role", "tablist");
+  bar.innerHTML = names.map((g) => `<button role="tab" data-sub="${g}" aria-selected="${g === active}">${g}</button>`).join("");
+  const first = kids[0];
+  first.before(bar);
+  for (const [g, els] of groups) for (const e of els) {
+    (e as HTMLElement).dataset.group = g;
+    (e as HTMLElement).hidden = g !== active;
+  }
+  bar.addEventListener("click", (ev) => {
+    const b = (ev.target as HTMLElement).closest("button[data-sub]") as HTMLButtonElement | null;
+    if (!b) return;
+    ev.stopPropagation();
+    subTab[kind] = b.dataset.sub!;
+    for (const x of bar.querySelectorAll("button")) x.setAttribute("aria-selected", String(x === b));
+    for (const e of el.querySelectorAll<HTMLElement>("[data-group]")) e.hidden = e.dataset.group !== b.dataset.sub;
+  });
 }

@@ -801,7 +801,24 @@ M7v progress (phases 1–4 ✅):
      bring cheering crowds; holy events, kneeling; plague and loss, mourning. A new art rises on scaffolding with a
      glint and a toast; a lost art smokes and goes cold.
 
-Next: M7v phase 5, the Codex tabs (§33.5); then A3 culture maps and A7 basics.
+5. **Codex** (`src/ui/codex.ts`, `src/sim/codex.ts`, §33.5): the left sidebar has twelve tabs: Chronicle, World,
+   Realms, Towns, Peoples (and cultures), Faiths, Houses, Figures, Dragons (and volcanoes), Knowledge, Magic and
+   Heavens.
+   - **Lists:** each list is built in the worker, searchable, filterable (living, gone or all) and sortable
+     (largest, oldest, A–Z). Rows show portraits, coats of arms or swatches and open the matching inspector.
+     Figures can be filtered to rulers, riders, the gifted or founders.
+   - **World:** headline numbers, a stacked graph of each people over time, realms, dragons and riders over time,
+     and the list of firsts.
+   - **Knowledge:** every art with how many realms practise or have lost it and when it was first learned, plus a
+     **tech tree per realm** by era: practised, being studied (with progress), within reach, lost, out of reach.
+   - **Magic** lists the gifted. **Heavens** waits for the gods (M8).
+   - **Search and navigation:** global search in the top bar covers realms, towns, figures, Houses, faiths, cultures,
+     dragons and volcanoes. Inspectors gain **back and forward history** (Alt+← / Alt+→), breadcrumbs, and
+     **sub-tabs** (Overview, People, Knowledge, History, Relations).
+   - **Era map mode** (*Colour realms by Era*, in a colour-blind-safe sequence) and toasts for epochal discoveries.
+     Arrow keys move between Codex tabs.
+
+Next: M7v phase 6: A3 culture maps and A7 accessibility basics.
 
 **Expansion backlog:** Halflings/Gnomes, Merfolk, sapient elder Sun Dragons.
 

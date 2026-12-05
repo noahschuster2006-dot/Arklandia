@@ -19,6 +19,11 @@
         <summary>Layers ▾</summary>
         <div class="menu" id="layers" aria-label="Layers"></div>
       </details>
+      <div class="group search">
+        <label for="gsearch" class="sr">Search the world</label>
+        <input id="gsearch" type="search" placeholder="Search the world…" autocomplete="off" spellcheck="false" />
+        <div id="gresults" class="menu hidden" role="listbox"></div>
+      </div>
       <div class="group seed">
         <label for="seed" class="sr">Seed</label>
         <input id="seed" type="text" inputmode="numeric" spellcheck="false" />
@@ -30,7 +35,7 @@
     <aside id="inspector" class="panel hidden" aria-live="polite"></aside>
 
     <div id="leftcol">
-      <section id="chronicle" class="panel"></section>
+      <section id="codex" class="panel"><div id="chronicle"></div></section>
       <section id="legend" class="panel"></section>
       <section id="tintkey" class="panel hidden"></section>
     </div>

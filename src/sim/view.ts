@@ -439,7 +439,7 @@ export function fullName(state: SimState, c: Character): string {
 
 const FLAG_NAMES: [number, string][] = Object.entries(CF).map(([k, v]) => [v, k.charAt(0) + k.slice(1).toLowerCase().replace("_", " ")]);
 
-function charRow(state: SimState, c: Character): CharRow {
+export function charRow(state: SimState, c: Character): CharRow {
   const age = (c.died >= 0 ? c.died : state.year) - c.born;
   const sub = c.died >= 0
     ? `d. Y${c.died}, ${c.deathCause}`
@@ -688,7 +688,7 @@ function cultureInfo(state: SimState, id: number): CultureInfo | null {
   };
 }
 
-function dragonRow(state: SimState, d: Dragon): DragonRow {
+export function dragonRow(state: SimState, d: Dragon): DragonRow {
   const sp = DRAGON_SPECIES[d.species];
   const a = (d.died >= 0 ? d.died : state.year) - d.born;
   const label = d.name ? (d.epithet ? `${d.name} ${d.epithet}` : d.name) : `${stageOf(d, state.year)} ${sp.name}`;

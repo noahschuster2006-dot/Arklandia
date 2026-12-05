@@ -4,6 +4,7 @@ import type { TownMark } from "./render/overlays";
 import type { MapMode } from "./render/palette";
 import type { ChronicleEntry } from "./sim/state";
 import type { World } from "./sim/types";
+import type { CodexTab } from "./sim/codex";
 import type { CityInfo, FactionView, Frame, Ref, TownView } from "./sim/view";
 import { generateWorld } from "./sim/worldgen";
 import { worldParamsFor, fullSetup } from "./sim/sim";
@@ -13,7 +14,8 @@ import type { SimSetup } from "./sim/state";
 import { decodeSetup, encodeSetup, openSetup } from "./ui/setup";
 import { renderWager } from "./ui/wagerPanel";
 import { ChroniclePanel } from "./ui/chronicle";
-import { renderEntity } from "./ui/entityInspector";
+import { CodexPanel } from "./ui/codex";
+import { esc, renderEntity } from "./ui/entityInspector";
 import { renderInspector, tileFlightChains } from "./ui/inspector";
 import { renderLegend } from "./ui/legend";
 import { SimClient } from "./ui/simClient";
@@ -51,10 +53,13 @@ let towns: TownView[] = [];
 let townByTile = new Map<number, TownView>();
 let factions = new Map<number, FactionView>();
 let lastOwner: Int32Array | null = null;
-type Tint = "realm" | "faith" | "people";
+type Tint = "realm" | "faith" | "people" | "era";
+/** the Era map mode (§33.4): realms by how far their knowledge has come (a colour-blind-safe sequence) */
+const ERA_COLORS = [0x888888, 0x46327e, 0x365c8d, 0x277f8e, 0x1fa187, 0x7ad151, 0xfde725];
+const ERA_LABELS = ["", "Stone & bronze", "Iron", "Classical", "Medieval", "Gunpowder", "Industry"];
 let tint: Tint = "realm";
 let tintKey = "";
-const tintOf = (f: FactionView | undefined) => (!f ? 0x888888 : tint === "faith" ? f.faithColor : tint === "people" ? f.speciesColor : f.color);
+const tintOf = (f: FactionView | undefined) => (!f ? 0x888888 : tint === "faith" ? f.faithColor : tint === "people" ? f.speciesColor : tint === "era" ? ERA_COLORS[Math.max(1, Math.min(6, f.era))] : f.color);
 let lastFaiths: Frame["faiths"] = [];
 const SPECIES_KEY: [string, string, string][] = [
   ["Humans", "#d9a441", "HUMAN"], ["Elves", "#4fb36b", "ELF"], ["Dwarves", "#b5713a", "DWARF"], ["Orcs", "#c2453a", "ORC"],
@@ -71,6 +76,10 @@ function renderTintKey() {
   if (tint === "faith") {
     const top = [...lastFaiths].sort((a, b) => b.followers - a.followers).slice(0, 10);
     el.innerHTML = `<h3>Faiths</h3><ul class="key">${top.map((f) => `<li><span class="swatch" style="background:${hex(f.color)}"></span><a class="ref" data-ref="faith:${f.id}">${f.name.replace(/^the /, "")}</a><span class="sub">${f.followers.toLocaleString()}</span></li>`).join("")}</ul>`;
+  } else if (tint === "era") {
+    const eras = new Map<number, number>();
+    for (const f of factions.values()) eras.set(f.era, (eras.get(f.era) ?? 0) + 1);
+    el.innerHTML = `<h3>Eras of knowledge</h3><ul class="key">${[6, 5, 4, 3, 2, 1].map((e) => `<li class="${eras.get(e) ? "" : "faded"}"><span class="swatch" style="background:${hex(ERA_COLORS[e])}"></span>${ERA_LABELS[e]}<span class="sub">${eras.get(e) ?? 0} realm${eras.get(e) === 1 ? "" : "s"}</span></li>`).join("")}</ul>`;
   } else {
     const present = new Set([...factions.values()].map((f) => f.species));
     el.innerHTML = `<h3>Ruling peoples</h3><ul class="key">${SPECIES_KEY.filter(([, , id]) => present.has(id)).map(([n, c]) => `<li><span class="swatch" style="background:${c}"></span>${n}</li>`).join("")}</ul>`;
@@ -82,9 +91,31 @@ function redrawRealms() {
 }
 
 // inspector state: what is open, and the way back
-type Open = { kind: "tile" | Ref["kind"]; id: number };
+type Open = { kind: "tile" | Ref["kind"]; id: number; label?: string };
 let open: Open | null = null;
-const backStack: Open[] = [];
+/** inspector hist with back and forward (§33.5) */
+let hist: Open[] = [];
+let hIdx = -1;
+function visit(o: Open) {
+  const cur = hist[hIdx];
+  if (cur && cur.kind === o.kind && cur.id === o.id) return;
+  hist = hist.slice(0, hIdx + 1);
+  hist.push(o);
+  if (hist.length > 60) hist.shift();
+  hIdx = hist.length - 1;
+}
+function navOf() {
+  const crumbs = hist.slice(Math.max(0, hIdx - 3), hIdx).map((o, k) => ({ label: o.label ?? o.kind, i: Math.max(0, hIdx - 3) + k }));
+  return { back: hIdx > 0, forward: hIdx < hist.length - 1, crumbs };
+}
+function goHistory(i: number) {
+  const o = hist[i];
+  if (!o) return;
+  hIdx = i;
+  open = null;
+  if (o.kind === "tile") showTile(o.id, false);
+  else void showEntity(o.kind as Ref["kind"], o.id, false);
+}
 
 function setLoading(on: boolean, text = "Shaping the world…") {
   $("loading-text").textContent = text;
@@ -126,6 +157,7 @@ async function newWorld(next: Partial<SimSetup> | number) {
 // ---- the animation layer (§33.7) ------------------------------------------------------------
 const knownTownTiles = new Map<number, number>();
 let kits = new KitBook(1);
+let codex: CodexPanel;
 function dragonColor(climate: string | undefined): number {
   const sp = climate ? SPECIES_BY_CLIMATE[climate] : undefined;
   const c = sp ? (DRAGON_SPECIES[sp] as unknown as { color?: string }).color : undefined;
@@ -195,6 +227,9 @@ function onFrame(f: Frame, rate: number) {
     (f.darkYears > 0 ? `<span class="warn">Dark years: ${f.darkYears}</span>` : "") +
     (speed > 0 ? `<span class="hint">${Math.round(rate)} yrs/s</span>` : `<span class="hint">Paused · Space to play</span>`);
   scheduleInspectorRefresh();
+  codex.realms = f.factions.map((x) => ({ id: x.id, name: x.name, pop: x.pop })).sort((a, b) => b.pop - a.pop);
+  codex.tick();
+  for (const e of f.chronicle) if (e.type === "tech" && e.imp >= 4 && cityId < 0) toast(e.text);
 }
 
 // ---- city view (§33.1 level 3) ---------------------------------------------------
@@ -259,7 +294,7 @@ function scheduleInspectorRefresh() {
 }
 
 async function showEntity(kind: Ref["kind"], id: number, push = true) {
-  if (push && open && !(open.kind === kind && open.id === id)) backStack.push(open);
+  if (push) visit({ kind, id });
   open = { kind, id };
   const info = await sim.inspect(kind, id);
   if (!open || open.kind !== kind || open.id !== id) return; // something else was opened meanwhile
@@ -268,7 +303,9 @@ async function showEntity(kind: Ref["kind"], id: number, push = true) {
     closeInspector();
     return;
   }
-  renderEntity(el, info, backStack.length > 0, year);
+  const cur = hist[hIdx];
+  if (cur && cur.kind === kind && cur.id === id) cur.label = "name" in info && typeof info.name === "string" ? info.name : kind;
+  renderEntity(el, info, navOf(), year);
   if (push) {
     const tile = info.kind === "settlement" || info.kind === "volcano" ? info.tile : -1;
     if (tile >= 0) view.selectTile(tile);
@@ -277,7 +314,7 @@ async function showEntity(kind: Ref["kind"], id: number, push = true) {
 }
 
 function showTile(tile: number, push = true) {
-  if (push && open && open.kind !== "tile") backStack.push(open);
+  if (push) visit({ kind: "tile", id: tile, label: "a place" });
   open = { kind: "tile", id: tile };
   const vid = world.tiles.volcano[tile];
   view.highlightFlight(vid >= 0 ? world.volcanoes[vid].chainId : -1);
@@ -292,7 +329,6 @@ function showTile(tile: number, push = true) {
 
 function closeInspector() {
   open = null;
-  backStack.length = 0;
   $("inspector").classList.add("hidden");
   view.selectTile(-1);
   view.highlightFlight(-1);
@@ -300,7 +336,6 @@ function closeInspector() {
 
 function onSelectTile(tile: number) {
   if (tile < 0) return closeInspector();
-  backStack.length = 0;
   open = null;
   const t = townByTile.get(tile);
   view.highlightFlight(-1);
@@ -321,14 +356,12 @@ function bindInspector() {
   el.addEventListener("click", (ev) => {
     const target = ev.target as HTMLElement;
     if (target.closest(".close")) return closeInspector();
-    if (target.closest(".back")) {
-      const prev = backStack.pop();
-      if (!prev) return;
-      open = null;
-      if (prev.kind === "tile") showTile(prev.id, false);
-      else void showEntity(prev.kind as Ref["kind"], prev.id, false);
-      return;
-    }
+    if (target.closest(".back")) return goHistory(hIdx - 1);
+    if (target.closest(".forward")) return goHistory(hIdx + 1);
+    const crumb = target.closest("[data-crumb]") as HTMLElement | null;
+    if (crumb) return goHistory(Number(crumb.dataset.crumb));
+    const tree = target.closest("[data-tree]") as HTMLElement | null;
+    if (tree) return codex.showTree(Number(tree.dataset.tree));
     const enter = target.closest("[data-city]") as HTMLElement | null;
     if (enter) return void enterCity(Number(enter.dataset.city));
     const a = target.closest("a.ref") as HTMLElement | null;
@@ -352,7 +385,6 @@ function pickChronicle(e: ChronicleEntry) {
     view.focusTile(e.tile);
     view.selectTile(e.tile);
   }
-  backStack.length = 0;
   open = null;
   if (e.chars?.length) void showEntity("character", e.chars[0]);
   else if (e.settlements?.length) void showEntity("settlement", e.settlements[0]);
@@ -408,7 +440,7 @@ function buildToolbar() {
   const tintRow = document.createElement("div");
   tintRow.className = "tint";
   tintRow.innerHTML = `<span class="k">Colour realms by</span>`;
-  for (const [id, label] of [["realm", "Realm"], ["faith", "Faith"], ["people", "People"]] as [Tint, string][]) {
+  for (const [id, label] of [["realm", "Realm"], ["faith", "Faith"], ["people", "People"], ["era", "Era"]] as [Tint, string][]) {
     const b = document.createElement("button");
     b.textContent = label;
     b.setAttribute("aria-pressed", String(id === tint));
@@ -443,6 +475,10 @@ function buildToolbar() {
   }
   window.addEventListener("keydown", (e) => {
     if ((e.target as HTMLElement).tagName === "INPUT" || (e.target as HTMLElement).tagName === "SELECT") return;
+    if (e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+      e.preventDefault();
+      return goHistory(hIdx + (e.key === "ArrowLeft" ? -1 : 1));
+    }
     if (e.key === " ") {
       e.preventDefault();
       setSpeed(speed > 0 ? 0 : lastSpeed);
@@ -471,6 +507,47 @@ function toast(text: string) {
   setTimeout(() => el.remove(), 5000);
 }
 
+/** Global search over everything (§33.5). */
+function bindGlobalSearch() {
+  const input = $("gsearch") as HTMLInputElement;
+  const out = $("gresults");
+  let seq = 0;
+  const tabs: [CodexTab, string][] = [["realms", "Realm"], ["settlements", "Town"], ["characters", "Figure"], ["houses", "House"], ["faiths", "Faith"], ["cultures", "Culture"], ["dragons", "Dragon"], ["volcanoes", "Volcano"]];
+  const run = async () => {
+    const q = input.value.trim();
+    const my = ++seq;
+    if (q.length < 2) return out.classList.add("hidden");
+    const res = await Promise.all(tabs.map(([tab]) => sim.codex({ tab, q, show: "all", sort: "size", limit: 5 })));
+    if (my !== seq) return;
+    const items = res.flatMap((r, i) => r.rows.map((row) => ({ row, kind: tabs[i][1] })));
+    out.innerHTML = items.length
+      ? items.slice(0, 24).map(({ row, kind }) => `<button role="option" data-ref="${row.kind}:${row.id}" class="${row.alive ? "" : "gone"}"><span class="k">${kind}</span>${esc(row.name)}<span class="sub">${esc(row.sub)}</span></button>`).join("")
+      : `<div class="sub">Nothing called that.</div>`;
+    out.classList.remove("hidden");
+  };
+  input.addEventListener("input", () => void run());
+  input.addEventListener("focus", () => void run());
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      input.value = "";
+      out.classList.add("hidden");
+      input.blur();
+    } else if (e.key === "Enter") (out.querySelector("button[data-ref]") as HTMLButtonElement | null)?.click();
+  });
+  out.addEventListener("mousedown", (e) => {
+    const b = (e.target as HTMLElement).closest("button[data-ref]") as HTMLElement | null;
+    if (!b) return;
+    e.preventDefault();
+    const [kind, id] = b.dataset.ref!.split(":");
+    out.classList.add("hidden");
+    input.blur();
+    void showEntity(kind as Ref["kind"], Number(id));
+    const t = kind === "settlement" ? towns.find((x) => x.id === Number(id)) : undefined;
+    if (t && cityId < 0) view.focusTile(t.tile);
+  });
+  input.addEventListener("blur", () => setTimeout(() => out.classList.add("hidden"), 150));
+}
+
 function parseSeed(s: string): number {
   const n = Number(s.trim());
   if (Number.isFinite(n) && s.trim() !== "") return Math.abs(Math.floor(n));
@@ -485,6 +562,9 @@ async function main() {
   const tb = $("topbar");
   new ResizeObserver(() => document.documentElement.style.setProperty("--top", `${tb.offsetTop + tb.offsetHeight}px`)).observe(tb);
   chronicle = new ChroniclePanel($("chronicle"));
+  codex = new CodexPanel($("codex"), sim);
+  codex.onPick = (kind, id) => void showEntity(kind, id);
+  bindGlobalSearch();
   chronicle.onPick = pickChronicle;
   buildToolbar();
   bindInspector();
