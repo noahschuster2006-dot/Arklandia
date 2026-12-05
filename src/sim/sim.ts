@@ -14,6 +14,7 @@ import { peoplesStep } from "./systems/peoples";
 import { faithStep } from "./systems/faith";
 import { colonise, growSettlements, recomputeCatchments, rollHarvests } from "./systems/settlements";
 import { startWreck, homelandStep } from "./start/wreck";
+import { MODES, MODE_INDEX, afterInit, spawnPeoples } from "./start/modes";
 import { generateWorld } from "./worldgen";
 import { maxEra, settlementPop } from "./util";
 
@@ -41,6 +42,20 @@ const STARTS: Record<string, StartFn> = {
 export function registerStart(id: string, fn: StartFn): void {
   STARTS[id] = fn;
 }
+for (const m of MODES) if (!m.wreck) registerStart(m.id, (sim) => spawnPeoples(sim.state, sim.rng("start"), m));
+
+const SIZES = { SMALL: [64, 60, 5], STANDARD: [80, 75, 6], LARGE: [100, 94, 8] } as const;
+/** World-generation parameters for a setup (shared by the sim and the renderer so both build the same map). */
+export function worldParamsFor(setup: Pick<SimSetup, "seed" | "volcanoDensity"> & { worldSize?: SimSetup["worldSize"] }) {
+  const [width, height, continents] = SIZES[setup.worldSize ?? "STANDARD"] ?? SIZES.STANDARD;
+  return { seed: setup.seed, volcanoDensity: setup.volcanoDensity, width, height, continents };
+}
+
+/** Fill a partial setup: the mode's own defaults (seaworms, dragons) under the caller's explicit choices. */
+export function fullSetup(setup: Partial<SimSetup>): SimSetup {
+  const mode = MODE_INDEX[setup.startMode ?? DEFAULT_SETUP.startMode];
+  return { ...DEFAULT_SETUP, ...(mode?.defaults ?? {}), ...(mode && !mode.wreck ? { natives: false } : {}), ...setup };
+}
 
 export class Simulation {
   state: SimState;
@@ -48,9 +63,9 @@ export class Simulation {
   private baseSeed: number;
 
   constructor(setup: Partial<SimSetup> = {}) {
-    const full: SimSetup = { ...DEFAULT_SETUP, ...setup };
+    const full = fullSetup(setup);
     this.baseSeed = hashSeed("arklandia-sim", full.seed);
-    const world = generateWorld({ seed: full.seed, volcanoDensity: full.volcanoDensity });
+    const world = generateWorld(worldParamsFor(full));
     const N = world.grid.count;
     this.state = {
       setup: full,
@@ -81,6 +96,8 @@ export class Simulation {
     const start = STARTS[full.startMode] ?? STARTS.WRECK;
     start(this);
     for (const s of SYSTEMS) if (s.id.startsWith("init:")) s.run(this);
+    const mode = MODE_INDEX[full.startMode];
+    if (mode) afterInit(this, mode);
     recomputeCatchments(this.state);
     updateFactionPop(this.state);
     this.sample();

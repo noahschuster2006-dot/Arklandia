@@ -139,6 +139,8 @@ export interface Culture {
   /** years without contact with the parent culture network */
   isolation: number;
   pantheon: number;
+  /** birth-rate multiplier set by a start mode (Elder Age elves) */
+  rMul?: number;
   /** the faith this culture carries by default (-1 none yet) */
   faith: number;
 }
@@ -290,6 +292,8 @@ export interface SimSetup {
   dragonAbundance: number;
   seawormDensity: number;
   volcanoDensity: number;
+  /** map size (§3.1): Small 64x60, Standard 80x75, Large 100x94 */
+  worldSize: "SMALL" | "STANDARD" | "LARGE";
   chronicleIntensity: "UNFLINCHING" | "RESTRAINED";
   wager: { kind: string; value: string | number; confidence: number }[];
 }
@@ -306,6 +310,7 @@ export const DEFAULT_SETUP: SimSetup = {
   dragonAbundance: 1,
   seawormDensity: 1,
   volcanoDensity: 1,
+  worldSize: "STANDARD",
   chronicleIntensity: "UNFLINCHING",
   wager: [],
 };

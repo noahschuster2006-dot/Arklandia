@@ -172,7 +172,7 @@ function forgeHatch(state: SimState, rng: Rng, species: Dragon["species"], mothe
   }
 }
 
-function bond(state: SimState, c: Character, d: Dragon) {
+export function bond(state: SimState, c: Character, d: Dragon) {
   c.dragon = d.id;
   d.rider = c.id;
   c.flags |= CF.RIDER;

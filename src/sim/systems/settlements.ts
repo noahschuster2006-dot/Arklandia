@@ -164,7 +164,7 @@ export function growSettlements(state: SimState, rng: Rng): void {
       const vigor = fp < 500 ? top : fp < 2000 ? top - ((top - 1) * (fp - 500)) / 1500 : 1;
       const pressure = (state.ext.dragonPressure as Record<number, number>)?.[s.id] ?? 0;
       const plagueDeaths = s.plague > 0 ? Math.min(g.count * 0.6, g.count * s.plague * (1 - groupPlagueResist(g)) * sp.plagueMul) : 0;
-      const r = groupR(g) * vigor * (1 - Math.min(0.9, pressure * 0.5));
+      const r = groupR(g) * (state.cultures[g.culture]?.rMul ?? 1) * vigor * (1 - Math.min(0.9, pressure * 0.5));
       let delta = r * g.count * (1 - total / K) - plagueDeaths;
       // Famine: above capacity, the stores run down first, then people die.
       if (total > K) {

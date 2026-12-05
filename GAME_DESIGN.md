@@ -1,9 +1,12 @@
-# ARKLANDIA — World Simulation Design Document (v0.6)
+# ARKLANDIA — World Simulation Design Document (v0.7)
 
 > A 10,000-year living-world history simulator. Volcano-bound dragons, five sapient peoples
 > with sub-variants, named families whose traits drive their choices, and fragile knowledge that can be
 > found, lost, and found again. You pick how the world begins, place your bet, and watch history unfold.
 
+**v0.7 changes:** the game must be visual, not only text: zoomable unique cities, peoples and characters,
+culture-specific architecture that shows what each place knows, visible advancements, and every list in tidy
+tabs (§33). New milestone M7v.
 **v0.6 changes:** larger god-power catalogue (§2.3), the Divine Ledger for one-click character editing and
 champions (§2.5), and the False Idols divinity mode with pantheons, myths and the Heavens (§32).
 **v0.5 changes:** title is Arklandia; rare elemental magic (§21); frank, grim chronicle tone (§22); every
@@ -726,6 +729,7 @@ playable in the browser.
 | M5 Riders | Egg theft, forge-hatching discovery, bloodlines, flight leading and weaponization, aerial battles |
 | M6 Peoples | Elves, Dwarves, Orcs, Goblins, variants, hybrids, cultures, faith, disease, Seaworms |
 | M7 Modes | Every start mode, the setup screen, the Wager |
+| **M7v Visual world** | §33: zoom to city and street level; procedural, culture-unique architecture that shows known techs; portraits and figures for characters, peoples and dragons; heraldry; visible advancements; the tabbed Codex UI |
 | M8 Story | Chronicle, firsts, end-of-run report, inspectors, graphs, follow mode |
 | M7b World-over-time | Climate drift, ruins & archaeology, Great Works, name drift, mounts, legendary dragons |
 | M7c Magic | Gifted births, elements, mage actions, teaching and codices, faith stances on magic |
@@ -769,6 +773,7 @@ Next: M7 Modes.
 | Fixes & additions | All approved (§20, §23–§31) |
 | God powers | Broad catalogue across 12 domains (§2.3) |
 | Character editing | Divine Ledger: one-click champions, prophets, blessings, curses; search, raise commoners, quests, Sandbox editing (§2.5) |
+| Visual world (v0.7) | Not only text: every city, culture, people and character is drawn, unique and zoomable; architecture shows what a place knows; advancements are visible; everything is organised in tabs (§33). Built as M7v, right after M7. |
 | Divinity modes | True God (default), **False Idols**, Mixed. Peoples invent gods modelled on real-world religious development; the gods manifest in the Heavens, have powers that scale with worship, and each interprets the player differently (§32) |
 
 ---
@@ -1154,3 +1159,82 @@ interface God { id; names: Record<number /*cultureId*/, string>; epithets: strin
 interface Pantheon { id; style: string; cultures: number[]; headGodId; realm: { kind; grandeur: number }; reformed?: string }
 interface Myth { id; title; text; godIds: number[]; sourceEvents: number[]; distortion: number; createdYear }
 ```
+
+---
+
+## 33. The visual world & the Codex (v0.7, approved)
+The user's direction: *the game is not only text*. Everything that exists in the sim can be zoomed into and
+seen, and every instance looks like itself. All visuals are **derived, never stored**: they come from the
+sim state plus seeded hashes of entity ids and culture voices in `src/render/`, so the sim core stays pure
+and deterministic and old saves draw the same. Style kits are data (`src/data/architecture.json`,
+`src/data/portraits.json`) for mods (§30).
+
+### 33.1 Zoom levels (extends §14.1)
+1. **World:** continents, colour washes, volcano glows, cities as dots.
+2. **Region:** settlement icons drawn in their culture's style and era, roads, flights, armies, dragons.
+3. **City:** clicking or zooming into a settlement opens its **city view**: a small procedural plan of the
+   town (streets, districts, walls, harbour, fields in its catchment), buildings drawn in the culture's
+   architecture, crowds whose figures match its peoples' mix, notables at their seats, bonded dragons on
+   their roosts. Dwarf holds and goblin warrens get a **cut-away** of the levels below.
+4. **Close:** a character or dragon card with a full **portrait**, used by every inspector.
+
+### 33.2 Unique architecture per culture
+- Each culture gets an **architecture kit** rolled from its species, archetype and voice seed: roof shape
+  (thatch cone, steep gable, dome, terrace, spire, tree-hall, rock-cut façade, palisade, mound), wall material,
+  palette, ornaments (rune bands, carved beasts, banners, bone totems), plan (grid, ring, terraced, sprawl,
+  vertical). Daughter cultures (§26 divergence) **inherit and mutate** the kit, so related peoples look related
+  and drift apart over centuries.
+- **Species defaults:** Elves build living tree-halls and white spires; Dwarves build rock-cut halls, great gates and
+  stepped terraces; Humans build timber, then stone; Orcs build palisades, longhouses and trophy poles; Goblins
+  build warren mounds, stilts and scrap towers; hybrids mix their parents' kits.
+- **Architecture shows what a place knows.** Era sets the materials (mud and thatch, then dressed stone, timber
+  frame and brick, then iron and glass, then electric light). Known techs and buildings add visible
+  structures: granaries, forges and Great Forges, libraries and universities, printing houses, harbours with
+  ocean hulls and ironclads, ballista towers, cannon bastions and star forts, railway stations, chimneys
+  and smelters, telegraph lines, airship masts, temples in the faith's style, Dragon Calendar sundials and
+  stones, Great Works (§25). **Losing a tech removes or ruins its structure**, so the Year 34 iron collapse is
+  visible as cold forges.
+- **Scars:** scorch from burnings, ash after eruptions, plague flags, rubble after sacks, ruins (§24) that
+  weather over centuries.
+
+### 33.3 Peoples, characters and dragons
+- **Portraits** are procedural and unique per character: a species base (stature, ears, tusks, beard), a variant
+  overlay (Dark Elf pallor, Deep Dwarf lamp-scars, War-Orc paint), culture palettes for skin, hair and cloth,
+  clothing by era, role and wealth, House heraldry on the garment, age (greying and lines), scars and
+  wounds, rider gear, mage marks (§21). Kin share features: children blend their parents' faces.
+- **Figures:** small full-body figures in the city view and on the map (rulers, generals, riders, armies as
+  banners, migrating columns, ships).
+- **Dragons:** a sprite per species (§6.2), sized by age, with legendary marks and riders' saddles.
+- **Heraldry:** every realm and House gets a procedural banner (field, division, charge from the culture's
+  motifs), shown on the map, the city view, armies and portraits.
+
+### 33.4 Advancements you can see
+- When a realm gains a tech, its towns **build the matching structure** in the city view and its settlement icon
+  on the map changes. A short, filterable **toast** links to the event ("Haranth raised the first printing
+  house").
+- An **Era map mode** and per-realm era badges. A **tech-tree view** per realm shows known, lost (greyed, with the
+  year and reason), in records only, and researching.
+
+### 33.5 The Codex: tabs for everything (extends §14.2)
+- One sidebar with tabs: **World** (overview, graphs, Wager), **Realms**, **Settlements**, **Peoples &
+  Cultures**, **Faiths**, **Houses & Characters**, **Dragons & Volcanoes**, **Knowledge & Tech**, **Magic**,
+  **Heavens** (§32), **Chronicle**.
+- Each tab is a sortable, searchable, filterable list, with alive and dead entries and small portraits,
+  banners or architecture thumbnails, that opens the matching inspector. Inspectors get **back and forward
+  history**, breadcrumbs and pinning. Global search covers everything.
+- Inspectors are organised in sub-tabs (Overview, People, Knowledge, History, Relations) rather than one
+  long scroll.
+
+### 33.6 Suggestions awaiting the user's decision (not yet approved)
+1. **Time-lapse atlas:** replay the whole map from the history snapshots and export it as a GIF or video.
+2. **Event vignettes:** short animated scenes for importance-5 events (a burning, a forge-hatching, a supervolcano,
+   a coronation).
+3. **"As they see it" maps:** draw the map as one chosen culture knows it, with unknown lands blank, its own
+   place names, and its own cartographic style.
+4. **Family-tree viewer** with portraits, marriages across peoples, and bloodline dragons.
+5. **Story threads:** detect and follow narratives automatically (a House's rise and fall, a feud, a holy war),
+   each with its own timeline.
+6. **The Legends wiki:** export the run as browsable HTML pages, one per entity, with portraits and maps.
+7. **Accessibility:** UI scale, a colour-blind palette for every map mode, reduced motion.
+8. **Race balance first:** Orcs and Goblins currently outgrow everyone in most modes (§17). Bring part of the M9
+   race tuning forward so the visuals show a fairer world.

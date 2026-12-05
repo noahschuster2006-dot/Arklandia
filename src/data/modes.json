@@ -1,0 +1,95 @@
+{
+  "_comment": "Start modes (GAME_DESIGN.md §3). Each mode sets peoples (spawns), dragons, seaworms and an opening. Spawn fields: species ('*' = every enabled people), groups (settlements), count (people per settlement), era (techs known up to this era), placement (best | own_continent | cradle | forest | mountain | near_volcano | everywhere), realm (one = all groups form one realm; each = every group its own), houses (notable families per group), riders (bonded dragons for the realm), bloodlines, libraries (books of every tech up to era+1), rMul (birth-rate multiplier for that people), mixed (other peoples mixed in, share).",
+  "modes": [
+    {
+      "id": "WRECK", "group": "The Wreck", "name": "The Wreck",
+      "blurb": "A small band from a doomed homeland is wrecked by a seaworm on an unknown shore, with tools they cannot keep and books they must save. The video's start.",
+      "wreck": true, "natives": true, "defaults": { "dragonAbundance": 1, "seawormDensity": 1 }
+    },
+    {
+      "id": "HUNDRED_OF_EACH", "group": "Balanced", "name": "Hundred of Each",
+      "blurb": "100 of every people, each on the land that suits it best, each on its own continent. The fairest race against race.",
+      "peoples": [{ "species": "*", "groups": 1, "count": 100, "era": 1, "placement": "own_continent", "realm": "each", "houses": 6 }]
+    },
+    {
+      "id": "SHARED_CRADLE", "group": "Balanced", "name": "Shared Cradle",
+      "blurb": "100 of every people on one continent, within sight of each other's fires. Early contact, hybrids and wars: the fastest drama.",
+      "peoples": [{ "species": "*", "groups": 1, "count": 100, "era": 1, "placement": "cradle", "realm": "each", "houses": 6 }]
+    },
+    {
+      "id": "ISOLATED", "group": "Balanced", "name": "Isolated Continents",
+      "blurb": "One people per continent and the Seaworms at their worst. Long separate histories, then the shock of contact.",
+      "peoples": [{ "species": "*", "groups": 2, "count": 80, "era": 1, "placement": "own_continent", "realm": "each", "houses": 4 }],
+      "defaults": { "seawormDensity": 1.6 }
+    },
+    {
+      "id": "BLANK_SLATE", "group": "Balanced", "name": "Blank Slate",
+      "blurb": "No peoples at all: only the land, the fire mountains and the dragons. Place peoples yourself with god powers.",
+      "peoples": []
+    },
+    {
+      "id": "ELDER_AGE", "group": "Fantasy", "name": "The Elder Age",
+      "blurb": "Ancient elven realms hold the forests at Era III with full libraries, but few children are born to them. Young humans and dwarves are just beginning.",
+      "peoples": [
+        { "species": "ELF", "groups": 5, "count": 900, "era": 3, "placement": "forest", "realm": "one", "houses": 8, "libraries": true, "rMul": 0.6 },
+        { "species": "ELF", "groups": 3, "count": 500, "era": 3, "placement": "forest", "realm": "each", "houses": 4, "libraries": true, "rMul": 0.6 },
+        { "species": "HUMAN", "groups": 4, "count": 90, "era": 1, "placement": "best", "realm": "each", "houses": 3 },
+        { "species": "DWARF", "groups": 2, "count": 80, "era": 1, "placement": "mountain", "realm": "each", "houses": 3 }
+      ]
+    },
+    {
+      "id": "UNDER_THE_MOUNTAIN", "group": "Fantasy", "name": "Under the Mountain",
+      "blurb": "Great dwarf holds lie under every mountain range at Era III, several beside living volcanoes. Dragons are many.",
+      "peoples": [
+        { "species": "DWARF", "groups": 6, "count": 1200, "era": 3, "placement": "mountain", "realm": "each", "houses": 5 },
+        { "species": "DWARF", "groups": 3, "count": 900, "era": 3, "placement": "near_volcano", "realm": "each", "houses": 5 },
+        { "species": "HUMAN", "groups": 3, "count": 100, "era": 1, "placement": "best", "realm": "each", "houses": 3 },
+        { "species": "ORC", "groups": 2, "count": 100, "era": 1, "placement": "best", "realm": "each", "houses": 3 }
+      ],
+      "defaults": { "dragonAbundance": 1.6 }
+    },
+    {
+      "id": "GREAT_HORDE", "group": "Fantasy", "name": "The Great Horde",
+      "blurb": "One vast orc and goblin horde fills a continent. Around it: quarrelling human kingdoms and elf enclaves.",
+      "peoples": [
+        { "species": "ORC", "groups": 8, "count": 700, "era": 2, "placement": "cradle", "realm": "one", "houses": 6, "mixed": { "GOBLIN": 0.35 } },
+        { "species": "HUMAN", "groups": 5, "count": 600, "era": 2, "placement": "own_continent", "realm": "each", "houses": 4 },
+        { "species": "ELF", "groups": 3, "count": 250, "era": 2, "placement": "forest", "realm": "each", "houses": 3 }
+      ]
+    },
+    {
+      "id": "AGE_OF_DRAGONS", "group": "Fantasy", "name": "Age of Dragons",
+      "blurb": "Three times the dragons, every volcano full and restless. Small peoples everywhere try to survive.",
+      "peoples": [{ "species": "*", "groups": 2, "count": 70, "era": 1, "placement": "best", "realm": "each", "houses": 3 }],
+      "defaults": { "dragonAbundance": 3 }, "eruptions": 2, "fillVolcanoes": true
+    },
+    {
+      "id": "TWILIGHT_OF_DRAGONS", "group": "Fantasy", "name": "Twilight of Dragons",
+      "blurb": "About sixty dragons are left, most of them old. Peoples stand at Era III with gunpowder in sight: a race to bond the last dragons, or to finish them.",
+      "peoples": [{ "species": "*", "groups": 2, "count": 1200, "era": 3, "placement": "best", "realm": "each", "houses": 5, "libraries": true }],
+      "dragonCap": 60
+    },
+    {
+      "id": "DRAGONLORDS", "group": "Fantasy", "name": "Dragonlords",
+      "blurb": "One human empire begins with three rider bloodlines and five bonded dragons, ringed by jealous rivals. Its rise is easy; its fall is the story.",
+      "peoples": [
+        { "species": "HUMAN", "groups": 5, "count": 1500, "era": 3, "placement": "cradle", "realm": "one", "houses": 8, "riders": 5, "bloodlines": 3, "libraries": true },
+        { "species": "HUMAN", "groups": 2, "count": 900, "era": 3, "placement": "cradle", "realm": "each", "houses": 4 },
+        { "species": "DWARF", "groups": 2, "count": 700, "era": 3, "placement": "mountain", "realm": "each", "houses": 4 },
+        { "species": "ORC", "groups": 2, "count": 1000, "era": 2, "placement": "best", "realm": "each", "houses": 4 }
+      ]
+    },
+    {
+      "id": "THE_FALL", "group": "Fantasy", "name": "The Fall",
+      "blurb": "A world-spanning empire of many peoples collapses in Year 1 to plague and civil war. Its survivors, scattered on every continent, must rediscover what it knew.",
+      "peoples": [{ "species": "HUMAN", "groups": 14, "count": 350, "era": 2, "placement": "everywhere", "realm": "each", "houses": 3, "libraries": true, "mixed": { "ELF": 0.12, "DWARF": 0.15, "ORC": 0.12, "GOBLIN": 0.08 } }],
+      "fall": true
+    },
+    {
+      "id": "LONG_NIGHT", "group": "Fantasy", "name": "The Long Night",
+      "blurb": "The world begins under a supervolcano winter that will last ten years. Every people stands at Era II, half as many as they should be.",
+      "peoples": [{ "species": "*", "groups": 2, "count": 250, "era": 2, "placement": "best", "realm": "each", "houses": 4 }],
+      "longNight": 10
+    }
+  ]
+}

@@ -36,7 +36,7 @@ export interface DragonSpecies {
 export const DRAGON_SPECIES: Record<DragonSpeciesId, DragonSpecies> = Object.fromEntries(
   (dragonData.species as unknown as DragonSpecies[]).map((s) => [s.id, s]),
 ) as Record<DragonSpeciesId, DragonSpecies>;
-const SPECIES_BY_CLIMATE: Record<string, DragonSpeciesId> = Object.fromEntries(
+export const SPECIES_BY_CLIMATE: Record<string, DragonSpeciesId> = Object.fromEntries(
   Object.values(DRAGON_SPECIES).map((s) => [s.climate, s.id]),
 );
 
@@ -248,7 +248,7 @@ export function volcanoStep(state: SimState, rng: Rng): void {
     const target = v.state === "ACTIVE" ? 0.75 : v.state === "DORMANT" ? 0.3 : 0;
     v.heat += (target - v.heat) * 0.02;
     if (v.state === "ACTIVE") {
-      if (rng.chance(1 / 275)) erupt(state, rng, v.id);
+      if (rng.chance((1 / 275) * ((state.ext.eruptionMul as number) ?? 1))) erupt(state, rng, v.id);
       else if (rng.chance(1 / 4000)) {
         v.state = "DORMANT";
         emit(state, { type: "volcano_dormant", imp: 2, tile: v.tile, volcanoes: [v.id], text: `${v.name} fell quiet and began to cool.` });
