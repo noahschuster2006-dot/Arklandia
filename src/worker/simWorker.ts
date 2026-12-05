@@ -1,6 +1,7 @@
 // The simulation runs here, off the UI thread (§18). It streams compact frames to the UI.
 /// <reference lib="webworker" />
 import { Simulation } from "../sim/sim";
+import { cultureMap } from "../sim/knownWorld";
 import { codexList, techTree, withPortraits, worldOverview } from "../sim/codex";
 import { buildFrame, cityInfo, factionOwnership, inspect } from "../sim/view";
 import type { FromWorker, ToWorker } from "./protocol";
@@ -115,6 +116,10 @@ self.onmessage = (ev: MessageEvent<ToWorker>) => {
       case "techTree":
         if (!sim) return;
         post({ type: "reply", reqId: m.reqId, data: techTree(sim.state, m.id) });
+        break;
+      case "cultureMap":
+        if (!sim) return;
+        post({ type: "reply", reqId: m.reqId, data: cultureMap(sim.state, m.id) });
         break;
       case "overview":
         if (!sim) return;

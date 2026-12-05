@@ -106,6 +106,9 @@ export class MapView {
   onEnterCity: (tile: number) => void = () => {};
   onExitCity: () => void = () => {};
   private fade = new Graphics();
+  /** "As they see it" (A3): tiles the chosen culture knows; null = the true map */
+  private knownMask: { known: Uint8Array; ink: number; paper: number } | null = null;
+  private fogCtx: GraphicsContext | null = null;
   private fadeT = -1;
   layers: Layers = { rivers: true, volcanoes: true, flights: false, grid: false, labels: true, realms: true, towns: true };
   onHover: (tile: number) => void = () => {};
@@ -131,6 +134,59 @@ export class MapView {
       this.applyCamera();
       this.city.resize(this.app.screen.width, this.app.screen.height);
     });
+  }
+
+  get seenAsCulture(): boolean {
+    return this.knownMask !== null;
+  }
+  /** Show the world as one culture knows it (A3): unknown lands blank, its own map style. */
+  setKnown(m: { known: Uint8Array; ink: number; paper: number } | null): void {
+    this.knownMask = m;
+    this.fogCtx?.destroy();
+    this.fogCtx = null;
+    if (m && this.world) {
+      const { grid } = this.world;
+      const ctx = new GraphicsContext();
+      // a wash of the map-maker's paper over what they know
+      ctx.rect(0, 0, this.widthPx, this.heightPx).fill({ color: m.paper, alpha: 0.22 });
+      const hex = (i: number, k = 1.05) => {
+        const x = grid.cx[i] * S, y = grid.cy[i] * S;
+        const pts: number[] = [];
+        for (let j = 0; j < 6; j++) {
+          const a = Math.PI / 6 + (j * Math.PI) / 3;
+          pts.push(x + Math.cos(a) * S * k, y + Math.sin(a) * S * k);
+        }
+        return pts;
+      };
+      for (let i = 0; i < grid.count; i++) if (!m.known[i]) ctx.poly(hex(i));
+      ctx.fill({ color: m.paper });
+      // the edge of the known world, in the map-maker's ink
+      for (let i = 0; i < grid.count; i++) {
+        if (!m.known[i]) continue;
+        const x = grid.cx[i] * S, y = grid.cy[i] * S;
+        for (let k = 0; k < 6; k++) {
+          const n = grid.neighbors[i * 6 + k];
+          if (n < 0 || m.known[n]) continue;
+          let dx = grid.cx[n] * S - x;
+          if (dx > this.widthPx / 2) dx -= this.widthPx;
+          if (dx < -this.widthPx / 2) dx += this.widthPx;
+          const a = Math.atan2(grid.cy[n] * S - y, dx);
+          ctx.moveTo(x + Math.cos(a - Math.PI / 6) * S, y + Math.sin(a - Math.PI / 6) * S);
+          ctx.lineTo(x + Math.cos(a + Math.PI / 6) * S, y + Math.sin(a + Math.PI / 6) * S);
+        }
+      }
+      ctx.stroke({ color: m.ink, width: 2.4, alpha: 0.9 });
+      this.fogCtx = ctx;
+    }
+    for (const c of this.copies) {
+      const fog = c.root.getChildByLabel("fog") as Graphics | null;
+      if (fog) {
+        fog.context = this.fogCtx ?? new GraphicsContext();
+        fog.visible = !!this.fogCtx;
+      }
+      for (const t of c.continentLabels) t.renderable = !m;
+    }
+    this.fx.root.visible = this.fx.underlay.visible = !m;
   }
 
   /** Swap between the map and a city, with a short fade (§33.1). */
@@ -232,6 +288,9 @@ export class MapView {
         root, terrain: terrainSprite, territory, rivers, grid, flights, glows, volcanoes, realms, towns, townGfx: new Map(), townLabels,
         townText: new Map(), labels, continentLabels, volcanoLabels,
       });
+      const fog = new Graphics();
+      fog.label = "fog";
+      root.addChild(fog);
     }
     this.fx.setWorld(world, S, this.widthPx, this.heightPx);
     this.worldRoot.addChild(this.fx.underlay, this.fx.root, this.selection, this.hover);
@@ -247,6 +306,13 @@ export class MapView {
     this.townLabelData = [];
     this.fitWorld();
     this.applyLayers();
+  }
+
+  /** Rebuild the terrain after a palette change (A7). */
+  refreshPalette(): void {
+    for (const t of this.textures.values()) t.destroy(true);
+    this.textures.clear();
+    if (this.world) this.setMode(this.mode);
   }
 
   setMode(mode: MapMode): void {

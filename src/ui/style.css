@@ -370,3 +370,19 @@ canvas.graph { width: 100%; height: auto; display: block; background: rgba(0,0,0
 #tintkey .key li { display: flex; align-items: center; gap: 6px; padding: 1px 0; }
 #tintkey .key .sub { margin-left: auto; color: var(--muted); font-size: 11px; }
 #tintkey .swatch { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+#seenby {
+  position: fixed; top: calc(var(--top, 56px) + 8px); left: 50%; transform: translateX(-50%); z-index: 6;
+  display: flex; gap: 12px; align-items: center; padding: 6px 8px 6px 14px; font-family: var(--serif); font-size: 14px;
+  background: rgba(60, 44, 24, 0.92); border-color: rgba(232, 200, 140, 0.4); color: #f6e7bf;
+}
+#seenby button { font: inherit; background: none; border: 1px solid rgba(255,255,255,0.2); color: inherit; border-radius: 5px; padding: 1px 7px; cursor: pointer; }
+
+/* ---- settings and accessibility (A7) ---- */
+body { zoom: var(--ui, 1); }
+#map { zoom: calc(1 / var(--ui, 1)); }
+.menu.settings { width: 290px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+.set-row { display: flex; align-items: center; gap: 8px; text-align: left; justify-content: flex-start; padding: 3px 0; font-size: 12.5px; cursor: pointer; }
+.set-row select { margin-left: auto; font: inherit; color: var(--text); background: rgba(0,0,0,0.3); border: 1px solid var(--line); border-radius: 5px; padding: 2px 4px; }
+.set-head { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

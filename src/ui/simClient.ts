@@ -1,5 +1,6 @@
 // UI-side handle on the simulation worker.
 import type { CodexQuery, CodexResult, TechTree, WorldOverview } from "../sim/codex";
+import type { CultureMap } from "../sim/knownWorld";
 import type { SimSetup } from "../sim/state";
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
@@ -65,6 +66,9 @@ export class SimClient {
   }
   techTree(id: number): Promise<TechTree | null> {
     return this.ask({ type: "techTree", id });
+  }
+  cultureMap(id: number): Promise<CultureMap | null> {
+    return this.ask({ type: "cultureMap", id });
   }
   overview(): Promise<WorldOverview> {
     return this.ask({ type: "overview" });

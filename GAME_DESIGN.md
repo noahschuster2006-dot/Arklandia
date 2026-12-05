@@ -818,7 +818,28 @@ M7v progress (phases 1–4 ✅):
    - **Era map mode** (*Colour realms by Era*, in a colour-blind-safe sequence) and toasts for epochal discoveries.
      Arrow keys move between Codex tabs.
 
-Next: M7v phase 6: A3 culture maps and A7 accessibility basics.
+6. **A3 "As they see it"** (`src/sim/knownWorld.ts`): any culture's inspector offers *See the world as they do*.
+   - **What they know:** what the culture's people can reach on foot (3 hexes, +2 with horses, +4 with rail) and by
+     sea (1 with fishing, 4 with sailing, 9 with ocean hulls, 16 with navigation), with the shores they land on.
+     Add the lands round the capitals of realms they truly deal with (strong friendship or enmity, or war) and the
+     paths of the Burning Flights whose calendars they keep. Enclosed pockets are filled in.
+   - **How it looks:** everything else is blank paper, and the edge of the known world is inked. Each people draws
+     on its own materials: sepia vellum (Humans), leaf-green silk (Elves), slate and rune-ink (Dwarves), hide
+     (Orcs), greasy scraps (Goblins).
+   - **Names:** foreign towns carry the culture's own names for them; close kin keep the real ones. The view updates
+     as their world grows; Esc or ✕ returns to the true map.
+   - **Typical shares:** about 5–15% of the world at Y350, and 20–95% by Y1400 depending on ships and contacts.
+   - **Liberty:** the names are invented per culture now; §26 name drift will later evolve them.
+   **A7 basics** (`src/ui/settings.ts`, saved in the browser):
+   - interface size (85–150%; the whole UI scales, not the map);
+   - colour-blind-safe map colours (a blue–orange, lightness-separated biome set, and Okabe-Ito colours for peoples);
+   - reduce motion (defaults to the system setting; thins particles and slows ambient motion);
+   - day and night in towns;
+   - per-category animation toggles (ambient, war, dragons, disasters, society, discoveries, faith, sea);
+   - arrow keys between Codex tabs and visible focus rings.
+
+M7v ✅ (all six phases). Next: M7b world-over-time (§23 climate drift, §24 ruins and archaeology, §25 Great Works,
+§26 name drift, §29 mounts, §28 legendary dragons), then M7c magic (§21).
 
 **Expansion backlog:** Halflings/Gnomes, Merfolk, sapient elder Sun Dragons.
 

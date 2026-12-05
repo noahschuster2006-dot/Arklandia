@@ -5,6 +5,7 @@ import type { MapMode } from "./render/palette";
 import type { ChronicleEntry } from "./sim/state";
 import type { World } from "./sim/types";
 import type { CodexTab } from "./sim/codex";
+import type { CultureMap } from "./sim/knownWorld";
 import type { CityInfo, FactionView, Frame, Ref, TownView } from "./sim/view";
 import { generateWorld } from "./sim/worldgen";
 import { worldParamsFor, fullSetup } from "./sim/sim";
@@ -18,6 +19,8 @@ import { CodexPanel } from "./ui/codex";
 import { esc, renderEntity } from "./ui/entityInspector";
 import { renderInspector, tileFlightChains } from "./ui/inspector";
 import { renderLegend } from "./ui/legend";
+import { buildSettings, loadSettings, type Settings } from "./ui/settings";
+import { paletteMode, setPaletteMode } from "./render/palette";
 import { SimClient } from "./ui/simClient";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -59,7 +62,10 @@ const ERA_COLORS = [0x888888, 0x46327e, 0x365c8d, 0x277f8e, 0x1fa187, 0x7ad151, 
 const ERA_LABELS = ["", "Stone & bronze", "Iron", "Classical", "Medieval", "Gunpowder", "Industry"];
 let tint: Tint = "realm";
 let tintKey = "";
-const tintOf = (f: FactionView | undefined) => (!f ? 0x888888 : tint === "faith" ? f.faithColor : tint === "people" ? f.speciesColor : tint === "era" ? ERA_COLORS[Math.max(1, Math.min(6, f.era))] : f.color);
+/** Okabe-Ito colours for the peoples when the colour-blind palette is on (A7) */
+const CVD_PEOPLE: Record<string, string> = { HUMAN: "#E69F00", ELF: "#009E73", DWARF: "#0072B2", ORC: "#D55E00", GOBLIN: "#F0E442", HALF_ELF: "#56B4E9", ORC_MAN: "#CC79A7" };
+const peopleColor = (species: string, fallback: number) => (paletteMode === "cvd" && CVD_PEOPLE[species] ? parseInt(CVD_PEOPLE[species].slice(1), 16) : fallback);
+const tintOf = (f: FactionView | undefined) => (!f ? 0x888888 : tint === "faith" ? f.faithColor : tint === "people" ? peopleColor(f.species, f.speciesColor) : tint === "era" ? ERA_COLORS[Math.max(1, Math.min(6, f.era))] : f.color);
 let lastFaiths: Frame["faiths"] = [];
 const SPECIES_KEY: [string, string, string][] = [
   ["Humans", "#d9a441", "HUMAN"], ["Elves", "#4fb36b", "ELF"], ["Dwarves", "#b5713a", "DWARF"], ["Orcs", "#c2453a", "ORC"],
@@ -82,7 +88,7 @@ function renderTintKey() {
     el.innerHTML = `<h3>Eras of knowledge</h3><ul class="key">${[6, 5, 4, 3, 2, 1].map((e) => `<li class="${eras.get(e) ? "" : "faded"}"><span class="swatch" style="background:${hex(ERA_COLORS[e])}"></span>${ERA_LABELS[e]}<span class="sub">${eras.get(e) ?? 0} realm${eras.get(e) === 1 ? "" : "s"}</span></li>`).join("")}</ul>`;
   } else {
     const present = new Set([...factions.values()].map((f) => f.species));
-    el.innerHTML = `<h3>Ruling peoples</h3><ul class="key">${SPECIES_KEY.filter(([, , id]) => present.has(id)).map(([n, c]) => `<li><span class="swatch" style="background:${c}"></span>${n}</li>`).join("")}</ul>`;
+    el.innerHTML = `<h3>Ruling peoples</h3><ul class="key">${SPECIES_KEY.filter(([, , id]) => present.has(id)).map(([n, c, id]) => `<li><span class="swatch" style="background:${paletteMode === "cvd" ? CVD_PEOPLE[id] : c}"></span>${n}</li>`).join("")}</ul>`;
   }
 }
 function redrawRealms() {
@@ -130,6 +136,7 @@ async function newWorld(next: Partial<SimSetup> | number) {
   setLoading(true);
   await nextFrame();
   exitCity();
+  unsee();
   setSpeed(0);
   // The worker generates the same world from the same seed; the UI keeps its own copy for drawing.
   world = generateWorld(worldParamsFor(fullSetup(setup)));
@@ -193,8 +200,10 @@ function onFrame(f: Frame, rate: number) {
     tintKey = key;
     redrawRealms();
   }
-  const marks: TownMark[] = towns.map((t) => ({ id: t.id, culture: t.culture, era: t.era, tile: t.tile, pop: t.pop, capital: t.capital, color: colorOf(t.faction), walls: t.walls }));
-  const labels: TownLabel[] = towns.map((t) => ({ id: t.id, tile: t.tile, name: t.name, pop: t.pop, capital: t.capital }));
+  const shown = seenBy ? towns.filter((t) => seenBy!.known[t.tile]) : towns;
+  const marks: TownMark[] = shown.map((t) => ({ id: t.id, culture: t.culture, era: t.era, tile: t.tile, pop: t.pop, capital: t.capital, color: colorOf(t.faction), walls: t.walls }));
+  const labels: TownLabel[] = shown.map((t) => ({ id: t.id, tile: t.tile, name: seenBy?.names[t.id] ?? t.name, pop: t.pop, capital: t.capital }));
+  if (seenBy && performance.now() - seenAt > 3000) void seeAs(seenBy.culture, false);
   view.setTowns(marks, labels);
   chronicle.add(f.chronicle);
   lastFaiths = f.faiths;
@@ -229,7 +238,45 @@ function onFrame(f: Frame, rate: number) {
   scheduleInspectorRefresh();
   codex.realms = f.factions.map((x) => ({ id: x.id, name: x.name, pop: x.pop })).sort((a, b) => b.pop - a.pop);
   codex.tick();
-  for (const e of f.chronicle) if (e.type === "tech" && e.imp >= 4 && cityId < 0) toast(e.text);
+  // toasts for world-changing discoveries only: the first anywhere, or an epochal art (§33.5)
+  for (const e of f.chronicle) if (e.type === "tech" && cityId < 0 && (e.text.includes("No people in the world") || (e.imp >= 5 && speed <= 25))) toast(e.text);
+}
+
+// ---- "As they see it" (A3) ----------------------------------------------------------
+
+/** paper and ink of each people's maps */
+const MAP_STYLE: Record<string, { paper: number; ink: number; label: string }> = {
+  HUMAN: { paper: 0xd9c39a, ink: 0x5a3b1c, label: "sepia vellum" },
+  ELF: { paper: 0xc9d8b4, ink: 0x2f5a3a, label: "leaf-green silk" },
+  HALF_ELF: { paper: 0xd2d3ac, ink: 0x3e5434, label: "pale linen" },
+  DWARF: { paper: 0xbdb6a8, ink: 0x3a3530, label: "slate and rune-ink" },
+  ORC: { paper: 0xc29a82, ink: 0x6a1f14, label: "stretched hide" },
+  ORC_MAN: { paper: 0xc8a68a, ink: 0x5a2a18, label: "tanned hide" },
+  GOBLIN: { paper: 0xaaa588, ink: 0x3b3a1a, label: "greasy scraps" },
+};
+let seenBy: CultureMap | null = null;
+let seenAt = 0;
+async function seeAs(cultureId: number, announce = true) {
+  seenAt = performance.now();
+  const m = await sim.cultureMap(cultureId);
+  if (!m) return unsee();
+  const first = !seenBy || seenBy.culture !== m.culture;
+  seenBy = m;
+  const st = MAP_STYLE[m.species] ?? MAP_STYLE.HUMAN;
+  view.setKnown({ known: m.known, ink: st.ink, paper: st.paper });
+  if (first || announce) {
+    const el = $("seenby");
+    el.innerHTML = `<span>The world as the <b>${esc(m.name)}</b> know it · ${Math.round(m.share * 100)}% · drawn on ${st.label}</span><button title="Back to the true map (Esc)">✕</button>`;
+    el.classList.remove("hidden");
+  }
+  const share = $("seenby").querySelector("span");
+  if (share) share.innerHTML = `The world as the <b>${esc(m.name)}</b> know it · ${Math.round(m.share * 100)}% · drawn on ${st.label}`;
+}
+function unsee() {
+  if (!seenBy) return;
+  seenBy = null;
+  view.setKnown(null);
+  $("seenby").classList.add("hidden");
 }
 
 // ---- city view (§33.1 level 3) ---------------------------------------------------
@@ -360,6 +407,8 @@ function bindInspector() {
     if (target.closest(".forward")) return goHistory(hIdx + 1);
     const crumb = target.closest("[data-crumb]") as HTMLElement | null;
     if (crumb) return goHistory(Number(crumb.dataset.crumb));
+    const see = target.closest("[data-seeas]") as HTMLElement | null;
+    if (see) return void seeAs(Number(see.dataset.seeas));
     const tree = target.closest("[data-tree]") as HTMLElement | null;
     if (tree) return codex.showTree(Number(tree.dataset.tree));
     const enter = target.closest("[data-city]") as HTMLElement | null;
@@ -483,7 +532,8 @@ function buildToolbar() {
       e.preventDefault();
       setSpeed(speed > 0 ? 0 : lastSpeed);
     } else if (e.key === "Escape") {
-      if (cityId >= 0 && !open) exitCity();
+      if (seenBy && !open && cityId < 0) unsee();
+      else if (cityId >= 0 && !open) exitCity();
       else closeInspector();
     }
     else if (e.key === ".") {
@@ -493,6 +543,29 @@ function buildToolbar() {
       setSpeed([1, 5, 25, 100, Infinity][Number(e.key) - 1]);
     }
   });
+}
+
+/** Accessibility and animation settings (A7). */
+const settings = loadSettings();
+let uiScale = 1;
+function applySettings(st: Settings) {
+  uiScale = st.ui;
+  document.documentElement.style.setProperty("--ui", String(st.ui));
+  document.body.classList.toggle("reduced-motion", st.reducedMotion);
+  view.fx.reduced = view.city.reduced = st.reducedMotion;
+  Object.assign(view.fx.enabled, st.fx);
+  view.city.dayNight = st.dayNight;
+  if (st.palette !== paletteMode) {
+    setPaletteMode(st.palette);
+    if (world) {
+      view.refreshPalette();
+      renderLegend($("legend"), mode, world);
+    }
+    tintKey = "";
+    redrawRealms();
+    renderTintKey();
+  }
+  window.dispatchEvent(new Event("resize"));
 }
 
 /** A short notice that fades (new buildings, lost arts, §33.4). */
@@ -565,6 +638,11 @@ async function main() {
   codex = new CodexPanel($("codex"), sim);
   codex.onPick = (kind, id) => void showEntity(kind, id);
   bindGlobalSearch();
+  buildSettings($("settings"), settings, applySettings);
+  applySettings(settings);
+  $("seenby").addEventListener("click", (e) => {
+    if ((e.target as HTMLElement).closest("button")) unsee();
+  });
   chronicle.onPick = pickChronicle;
   buildToolbar();
   bindInspector();
@@ -583,8 +661,8 @@ async function main() {
     tip.classList.toggle("hidden", !label);
   };
   $("map").addEventListener("pointermove", (e) => {
-    tip.style.left = `${e.clientX + 14}px`;
-    tip.style.top = `${e.clientY + 12}px`;
+    tip.style.left = `${(e.clientX + 14) / uiScale}px`;
+    tip.style.top = `${(e.clientY + 12) / uiScale}px`;
   });
   $("citybar").addEventListener("click", (ev) => {
     const t = ev.target as HTMLElement;
@@ -599,7 +677,7 @@ async function main() {
   if (import.meta.env.DEV) {
     // Test hook for automated screenshots.
     Object.assign(window, {
-      __ark: { enterCity, exitCity, view, getWorld: () => world, select: onSelectTile, sim, setSpeed, showEntity, year: () => year, towns: () => towns },
+      __ark: { enterCity, exitCity, seeAs, unsee, view, getWorld: () => world, select: onSelectTile, sim, setSpeed, showEntity, year: () => year, towns: () => towns },
     });
   }
   const fromHash = /seed=(\d+)/.exec(location.hash);

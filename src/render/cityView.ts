@@ -61,6 +61,7 @@ export class CityView {
   private t = 0;
   private dayPhase = 0;
   reduced = false;
+  dayNight = true;
   onToast: (text: string) => void = () => {};
   onPick: (ref: { kind: "character" | "dragon"; id: number }) => void = () => {};
   onHover: (label: string) => void = () => {};
@@ -625,7 +626,7 @@ export class CityView {
     const u = this.u;
     const slow = this.reduced ? 0.4 : 1;
     // the day turns (a minute per day), lamps and hearths light at dusk
-    this.dayPhase = (this.dayPhase + dt / 60) % 1;
+    this.dayPhase = this.dayNight ? (this.dayPhase + dt / 60) % 1 : 0.3;
     const night = Math.max(0, Math.cos(this.dayPhase * Math.PI * 2)) ** 1.5;
     const dark = info.darkYears > 0 ? 0.35 : 0;
     this.shadeG.clear();

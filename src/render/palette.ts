@@ -31,6 +31,16 @@ function ramp(stops: [number, string][], v: number): RGB {
 }
 
 export const BIOME_COLORS: RGB[] = biomeData.biomes.map((b) => hex(b.color));
+const BIOME_STANDARD = BIOME_COLORS.map((c) => [...c] as RGB);
+/** A colour-blind-safe biome set (A7): separated by lightness and along the blue–orange axis, not red–green. */
+const BIOME_CVD = ["#1f3f66", "#eadcae", "#d8ad55", "#3d8a78", "#1d4f5a", "#a7825a", "#8c8c9c", "#3a2a2a", "#e3e9f0", "#f3d27a", "#5c6a92"].map(hex);
+export let paletteMode: "standard" | "cvd" = "standard";
+/** Switch the map palettes; the arrays are changed in place so every user sees the new colours. */
+export function setPaletteMode(m: "standard" | "cvd"): void {
+  paletteMode = m;
+  const src = m === "cvd" ? BIOME_CVD : BIOME_STANDARD;
+  src.forEach((c, i) => (BIOME_COLORS[i] = [...c] as RGB));
+}
 export const BIOME_NAMES: string[] = biomeData.biomes.map((b) => b.name);
 
 export const OCEAN_COLORS: Record<number, RGB> = {

@@ -11,7 +11,8 @@ export type ToWorker =
   | { type: "city"; reqId: number; id: number }
   | { type: "codex"; reqId: number; query: CodexQuery }
   | { type: "techTree"; reqId: number; id: number }
-  | { type: "overview"; reqId: number };
+  | { type: "overview"; reqId: number }
+  | { type: "cultureMap"; reqId: number; id: number };
 
 export type FromWorker =
   | { type: "ready"; year: number }

@@ -175,6 +175,7 @@ function faith(i: FaithInfo) {
 function culture(i: CultureInfo) {
   return (
     header("Culture", i.name, `${esc(i.species)} · ${num(i.pop)} people in ${i.towns} town${i.towns === 1 ? "" : "s"}`) +
+    (i.pop > 0 ? `<button class="tree-btn" data-seeas="${i.id}" title="The map as this culture knows it: unknown lands blank, its own names for foreign towns">See the world as they do ▸</button>` : "") +
     row("Arose", i.parent ? `Year ${i.founded}, from ${link(i.parent)}` : `Year ${i.founded}`) +
     row("Way of life", esc(i.archetype)) +
     row("Way of war", esc(i.doctrine)) +
