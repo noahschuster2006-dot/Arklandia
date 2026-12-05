@@ -69,6 +69,9 @@ function settlement(i: SettlementInfo) {
     (i.ruin ? `<h3>Ruins</h3>` + row("Buried", `${Math.round(i.ruin.buried * 100)}% deep`) +
       row("Excavated", i.ruin.found ? `Y${i.ruin.dugYear}${i.ruin.dugBy ? ` by ${link(i.ruin.dugBy)}` : ""}` : "Not yet") +
       (i.ruin.knew.length ? `<div class="note">What they knew: ${esc(i.ruin.knew.join(", "))}</div>` : "") : "") +
+    (i.magic.codices.length || i.magic.learned.length ? `<h3>Magic</h3>` +
+      (i.magic.codices.length ? row("Codices", i.magic.codices.map((c) => `<span class="swatch" style="background:${c.color}"></span>${esc(c.name)}`).join(", ")) : "") +
+      (i.magic.learned.length ? row("Learned mages", i.magic.learned.map((c) => `<span class="swatch" style="background:${c.color}"></span>${esc(c.name)} ${c.n}`).join(", ")) : "") : "") +
     (i.works.length ? `<h3>Great Works</h3><ul class="people">${i.works.map((w) => `<li><span>${esc(w.name[0].toUpperCase() + w.name.slice(1))}${w.founder ? ` <span class="sub">· begun by ${link(w.founder)}</span>` : ""}</span><span class="sub">${
       w.status === "done" ? `stood Y${w.ended}` : w.status === "building" ? `${Math.round(w.progress * 100)}% built` : w.status === "ruined" ? "fell with the town" : `abandoned Y${w.ended}`}</span></li>`).join("")}</ul>` : "") +
     `<h3>Peoples</h3>${groups}` +
@@ -101,7 +104,7 @@ function character(i: CharacterInfo) {
     row("Mother", link(i.mother)) +
     row("Spouse", i.spouse ? link(i.spouse) : i.spouseCommoner ? "a commoner" : "—") +
     (i.dragon ? row("Dragon", link(i.dragon)) : "") +
-    (i.element ? row("Magic", esc(i.element)) : "") +
+    (i.magic ? row("Magic", `<span class="swatch" style="background:${i.magic.color}"></span>${esc(i.magic.element)}, ${["", "first", "second", "third", "fourth", "fifth", "sixth"][i.magic.rank] ?? i.magic.rank} rank · ${i.magic.learned ? "learned from a Codex" : "gifted"}${MAGE_FATE[i.magic.fate] ? ` · ${MAGE_FATE[i.magic.fate]}` : ""}${i.magic.codex ? " · wrote a Codex" : ""}`) : "") +
     `<h3>Traits</h3><div class="traits">${traits}</div>` +
     `<h3>Children</h3>${charList(i.children)}` +
     `<h3>Deeds</h3>${eventList(i.deeds)}`
@@ -171,7 +174,8 @@ function faith(i: FaithInfo) {
     row("Holy city", link(i.holySite)) +
     row("Peak following", num(i.peakFollowers)) +
     `<h3>Teaching</h3><ul class="tenets"><li>${esc(i.dragonStance.charAt(0).toUpperCase() + i.dragonStance.slice(1))}.</li>` +
-    (i.flightStance ? `<li>${esc(i.flightStance.charAt(0).toUpperCase() + i.flightStance.slice(1))}.</li>` : `<li class="note">It has not yet said whether the Burning Flights may be steered.</li>`) + `</ul>` +
+    (i.flightStance ? `<li>${esc(i.flightStance.charAt(0).toUpperCase() + i.flightStance.slice(1))}.</li>` : `<li class="note">It has not yet said whether the Burning Flights may be steered.</li>`) +
+    (i.magicStance ? `<li>${esc(i.magicStance.charAt(0).toUpperCase() + i.magicStance.slice(1))}.</li>` : `<li class="note">It has not yet had to judge a gift of magic.</li>`) + `</ul>` +
     (i.realms.length ? `<h3>Realms of the faith</h3><div class="chips">${i.realms.map((r) => `<span class="chip">${link(r)}</span>`).join("")}</div>` : "") +
     (i.daughters.length ? `<h3>Churches born of it</h3><div class="chips">${i.daughters.map((r) => `<span class="chip">${link(r)}</span>`).join("")}</div>` : "") +
     `<h3>History</h3>${eventList(i.events)}`
@@ -257,6 +261,8 @@ const GROUPS: [string, RegExp][] = [
   ["Relations", /^(At war|Neighbours|Realms of the faith|Churches)/],
 ];
 const subTab: Record<string, string> = {};
+
+const MAGE_FATE: Record<string, string> = { revered: "revered as a saint", claimed: "in a ruler's service", hidden: "hiding the gift", wandering: "a wanderer", learned: "" };
 
 export function renderEntity(el: HTMLElement, info: InspectInfo, nav: InspectorNav | boolean, year = 0): void {
   el.classList.remove("hidden");

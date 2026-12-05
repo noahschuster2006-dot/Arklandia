@@ -1,6 +1,7 @@
 // Dragon Riders (§7, §6.6): egg theft, dead eggs in hearths, the forge-hatching discovery, bonding and
 // bloodlines, re-bonding and feral dragons, captive breeding, riders at war, and Flight Leading /
 // Weaponization of Burning Flights.
+import { townMagic } from "./magic";
 import { emit, first, grim } from "../chronicle";
 import { SPECIES, TECH_INDEX } from "../content";
 import type { Rng } from "../rng";
@@ -28,7 +29,8 @@ export function knowsForge(state: SimState, f: Faction | undefined): boolean {
 function hasForge(state: SimState, c: Character): boolean {
   const f = state.factions[c.faction];
   // Dark Elves tame beasts without a forge (§9.6)
-  return !!f?.tech.known[TECH_INDEX.IRON_WORKING] || !!f?.tech.known[TECH_INDEX.COPPER] && c.role === "smith" || peopleMods(state, f).beastTamer;
+  // a Fire mage's heat can hatch an egg with no forge at all (§21.2)
+  return !!f?.tech.known[TECH_INDEX.IRON_WORKING] || !!f?.tech.known[TECH_INDEX.COPPER] && c.role === "smith" || peopleMods(state, f).beastTamer || c.element === "FIRE" || townMagic(state, state.settlements[c.settlement], "FIRE") >= 2;
 }
 
 function failures(state: SimState, culture: number): number {

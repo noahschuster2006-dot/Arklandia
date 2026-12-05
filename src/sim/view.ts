@@ -1,4 +1,5 @@
 // Plain-data views of the sim state for the UI (sent from the worker). Pure; no DOM.
+import { ELEMENT_BY_ID, learnedOf, magesOf } from "./systems/magic";
 import { MOUNT_BY_ID, mountsOf } from "./systems/mounts";
 import { climateOf } from "./systems/climate";
 import { SPECIES, TECH_INDEX, TECHS, VARIANTS } from "./content";
@@ -248,6 +249,8 @@ export interface SettlementInfo {
   events: ChronicleEntry[];
   /** Great Works here, standing, building or abandoned (§25) */
   works: { name: string; status: string; progress: number; started: number; ended: number; founder: Ref | null }[];
+  /** magic kept here: Codices and learned mages by element (§21.4) */
+  magic: { codices: { name: string; color: string }[]; learned: { name: string; color: string; n: number }[] };
   /** for a fallen town: its ruin (§24) */
   ruin: { buried: number; found: boolean; dugYear: number; dugBy: Ref | null; knew: string[] } | null;
 }
@@ -269,6 +272,7 @@ export interface CharacterInfo {
   flags: number;
   flagNames: string[];
   element: string;
+  magic: { element: string; color: string; rank: number; learned: boolean; fate: string; codex: boolean } | null;
   traits: { name: string; value: number }[];
   settlement: Ref | null;
   faction: Ref | null;
@@ -347,6 +351,8 @@ export interface FaithInfo {
   scripture: string;
   dragonStance: string;
   flightStance: string;
+  /** its stance on magic (§21.5) */
+  magicStance: string;
   holySite: Ref | null;
   founder: Ref | null;
   followers: number;
@@ -515,6 +521,8 @@ export interface CityInfo {
   events: ChronicleEntry[];
   /** Great Works, standing or being built (§25) */
   works: { id: string; name: string; progress: number; done: boolean }[];
+  /** magic practised here: element colours, and which notables are mages (§21) */
+  magic: { elements: { name: string; color: string }[]; mages: Record<number, string> };
 }
 
 export function cityInfo(state: SimState, id: number): CityInfo | null {
@@ -545,6 +553,19 @@ export function cityInfo(state: SimState, id: number): CityInfo | null {
     events: eventsAbout(state, "settlements", id, 8),
     works: projectsOf(state).filter((p) => p.settlement === id && (p.status === "done" || p.status === "building" || p.status === "abandoned"))
       .map((p) => ({ id: p.work, name: WORK_BY_ID[p.work]?.name ?? p.work, progress: Math.min(1, p.progress), done: p.status === "done" })),
+    magic: (() => {
+      const els = new Set<string>();
+      const mages: Record<number, string> = {};
+      for (const cid of state.living) {
+        const c = state.characters[cid];
+        if (c.settlement !== id || !ELEMENT_BY_ID[c.element] || magesOf(state)[cid]?.fate === "hidden") continue;
+        mages[cid] = ELEMENT_BY_ID[c.element].color;
+        els.add(c.element);
+      }
+      for (const [el, n] of Object.entries(learnedOf(state)[id] ?? {})) if ((n ?? 0) >= 1) els.add(el);
+      for (const r of s.records) if (r.kind === "CODEX" && ELEMENT_BY_ID[r.subject] && r.integrity >= READABLE) els.add(r.subject);
+      return { elements: [...els].map((e) => ({ name: ELEMENT_BY_ID[e].name, color: ELEMENT_BY_ID[e].color })), mages };
+    })(),
   };
 }
 
@@ -588,6 +609,10 @@ export function inspect(state: SimState, kind: Ref["kind"], id: number): Inspect
         works: projectsOf(state).filter((p) => p.settlement === id).map((p) => ({
           name: WORK_BY_ID[p.work]?.name ?? p.work, status: p.status, progress: Math.min(1, p.progress), started: p.started, ended: p.ended, founder: charRef(state, p.founder),
         })),
+        magic: {
+          codices: s.records.filter((r) => r.kind === "CODEX" && ELEMENT_BY_ID[r.subject] && r.integrity >= READABLE).map((r) => ({ name: ELEMENT_BY_ID[r.subject].name, color: ELEMENT_BY_ID[r.subject].color })),
+          learned: Object.entries(learnedOf(state)[id] ?? {}).filter(([, n]) => (n ?? 0) >= 1).map(([el, n]) => ({ name: ELEMENT_BY_ID[el].name, color: ELEMENT_BY_ID[el].color, n: Math.round(n ?? 0) })),
+        },
         ruin: (() => {
           const r = ruinsOf(state).find((x) => x.settlement === id);
           return r ? { buried: r.buried, found: r.found, dugYear: r.dugYear ?? -1, dugBy: r.dugBy !== undefined ? townRef(state, r.dugBy) : null, knew: (r.knew ?? []).map((t) => TECHS[TECH_INDEX[t]]?.name ?? t) } : null;
@@ -604,6 +629,12 @@ export function inspect(state: SimState, kind: Ref["kind"], id: number): Inspect
         age: (c.died >= 0 ? c.died : state.year) - c.born, deathCause: c.deathCause, role: c.role,
         titles: c.titles, flags: c.flags, flagNames: FLAG_NAMES.filter(([v]) => c.flags & v).map(([, n]) => n),
         element: c.element,
+        magic: (() => {
+          const m = magesOf(state)[c.id];
+          const E = ELEMENT_BY_ID[c.element];
+          if (!E) return null;
+          return { element: E.name, color: E.color, rank: c.magicRank, learned: !!m?.learned, fate: m?.fate ?? "", codex: !!m?.codex };
+        })(),
         traits: c.traits.map((v, i) => ({ name: TRAIT_NAMES[i], value: v })),
         settlement: townRef(state, c.settlement), faction: factionRef(state, c.faction),
         father: charRef(state, c.father), mother: charRef(state, c.mother),
@@ -704,6 +735,12 @@ function faithInfo(state: SimState, id: number): FaithInfo | null {
     culture: cultureRef(state, fa.culture), parent: fa.parent >= 0 ? faithRef(state, fa.parent) : null, cause: fa.cause,
     scripture: fa.scripture ? scriptures[fa.scripture] ?? "" : "",
     dragonStance: STANCE_WORDS[fa.dragonStance], flightStance: fa.flightStance ? STANCE_WORDS[fa.flightStance] : "",
+    magicStance: (() => {
+      const st = (state.ext.magicStance as Record<number, string> | undefined)?.[id];
+      return st === "REVERE" ? "the gifted are chosen by the gods, to be honoured as priests and saints"
+        : st === "REGULATE" ? "the gifted belong to the crown: licensed, branded and called to serve"
+        : st === "BURN" ? "the gift is a curse: gifted children are drowned and witches burned" : "";
+    })(),
     holySite: townRef(state, fa.holySite), founder: charRef(state, fa.founder),
     followers: fa.followers, peakFollowers: fa.peakFollowers, color: fa.color, realms, daughters, events,
   };

@@ -1,4 +1,5 @@
 // Settlements, carrying capacity, growth, famine and colonisation (§4.3, §9.1, §12.3, §20 F1).
+import { townMagic } from "./magic";
 import { mountReach } from "./mounts";
 import { makeRuin } from "./ruins";
 import biomeData from "../../data/biomes.json";
@@ -126,7 +127,9 @@ export function capacityFor(state: SimState, s: Settlement, species: PopGroup["s
   }
   const coastalBonus = s.catchment.some((t) => tiles.biome[t] === Biome.COAST) && f?.tech.known[TECH_INDEX.FISHING] ? 1.1 : 1;
   const deeps = s.buildings.includes("gw_hold_deeps") ? 1.2 : 1;
-  return Math.max(8, k * TUNING.KBASE * food * coastalBonus * deeps * (sp.density ?? 1));
+  // Water and Life mages water and bless the fields (§21.2)
+  const magic = 1 + Math.min(0.3, (townMagic(state, s, "WATER") + townMagic(state, s, "LIFE")) * 0.02);
+  return Math.max(8, k * TUNING.KBASE * food * coastalBonus * deeps * magic * (sp.density ?? 1));
 }
 
 /** Yearly regional harvest factor (weather), shared by nearby settlements via noise-free hashing. */
@@ -135,7 +138,9 @@ function harvestFactor(state: SimState, rng: Rng, s: Settlement): number {
   const regional = (state.ext.harvest as Record<number, number>)?.[state.world.tiles.continent[s.tile]] ?? 1;
   const local = 0.92 + rng.next() * 0.16;
   const ash = (state.ext.ash as Record<number, number>)?.[s.id] ?? 0;
-  return regional * local * (dark > 0 ? 0.45 : 1) * (ash > state.year ? 0.6 : 1);
+  // Light mages lift the dark years locally (§21.2)
+  const light = Math.min(0.4, townMagic(state, s, "LIGHT") * 0.08);
+  return regional * local * (dark > 0 ? 0.45 + light : 1) * (ash > state.year ? 0.6 + light : 1);
 }
 
 export function rollHarvests(state: SimState, rng: Rng): void {

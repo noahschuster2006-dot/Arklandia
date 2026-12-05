@@ -875,7 +875,32 @@ Liberties taken in M7b (noted here per §0):
 - The sea moves one ring of coast per 50-year re-reading, so floods and bridges are local, not continental.
 - Mammoths may be tamed by any people living mostly on tundra during an ice age ("frost-climate cultures").
 
-Next: M7c magic (§21).
+M7c Magic ✅ (`systems/magic.ts`, `data/magic.json`):
+- Gifted births at 1 in 500,000 (births ≈ 3% of people a year), any people, never inherited; the gift shows itself at
+  6–16 and the child becomes a notable with a new House. Element uniform from the nine; rank rolled 1–5 (cap +1).
+- Faith **magic stances** (Revere / Regulate / Burn), decided by each faith the first time it must judge a gift and
+  weighted by its dragon stance; awakening fates (revered, claimed, sold, hidden, flees, drowned) by stance and family
+  traits. Hidden gifts can be found out (burned where magic is burned). Shown in the faith inspector.
+- Ranks grow with time and curiosity; after 20+ years of study a curious, willing mage may write a **Codex** (a
+  record: copied within the realm, translated to friendly neighbours, lost in ruins, dug up again). Long-lived
+  peoples codify far more often.
+- **Schools:** a town with a readable Codex trains learned mages (rank ≤ 3) from the 1-in-2,000 apt each decade,
+  ×2 with a willing gifted teacher, ×5 with the new **Academy of Magic** Great Work; learned mages age out; now and
+  then one becomes a notable. **Mage-kings:** a rank 4+ ambitious mage in a capital may seize the realm (Magocracy).
+- Effects: war (Fire, Storm, Light, Ash), calming raids by the mage's dragon kin, Frost against fire, Water/Life
+  harvests, Light against the dark years, Life against plague, Earth for works and finding ruins, Fire hatching eggs
+  without a forge, Wind/Water against the Seaworms.
+- UI: character, town and faith inspectors; Codex Magic tab with **Mages** and **Schools & Codices**; a mage tower
+  with an element orb and rising motes in the city view, mage notables tinted by element; animations for every
+  magic event.
+
+Liberties taken in M7c:
+- A realm's seat of learning (its Academy town, else its capital) draws apt students from half the realm, other towns
+  only from their own people; without this no school forms in the small towns of the early eras.
+- Mage actions (§21.3) are folded into passive effects plus mage-kings; dragon-hunting, sects and revenge wait for M8.
+- §21.6 god powers (Kindle / Snuff a Gift, Reveal a Codex) come with the God powers in M8.
+
+Next: M8 (story UI, God powers, Divine Ledger, False Idols and the Heavens; A1, A2, A4, A5).
 
 **Expansion backlog:** Halflings/Gnomes, Merfolk, sapient elder Sun Dragons.
 

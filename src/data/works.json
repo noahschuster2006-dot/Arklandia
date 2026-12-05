@@ -1,14 +1,15 @@
 {
-  "_comment": "Great Works (GAME_DESIGN.md §25). cost = labour in person-years (progress per year is about 4 x sqrt(realm population)). needs = arts the realm must practise. when = extra conditions: coastal, dwarf, raided, calendars, bones, faith. motive = the ruler's trait that drives it. effect = the hook the sim applies once it stands (and partly as a ruin).",
+  "_comment": "Great Works (GAME_DESIGN.md §25). cost = labour in person-years (progress per year is about 4 x sqrt(realm population)). needs = arts the realm must practise. when = extra conditions: coastal, dwarf, raided, calendars, bones, faith, codex (a Codex of magic in the town). motive = the ruler's trait that drives it. effect = the hook the sim applies once it stands (and partly as a ruin).",
   "works": [
-    { "id": "gw_great_library", "name": "the Great Library", "cost": 28000, "needs": ["LIBRARIES"], "when": [], "motive": "CURIOSITY", "effect": "records" },
-    { "id": "gw_dragon_gate", "name": "the Dragon-Gate", "cost": 44000, "needs": ["MASONRY", "SIEGE_ENGINES"], "when": ["raided"], "motive": "COURAGE", "effect": "raid_shield" },
-    { "id": "gw_sea_wall", "name": "the Sea Wall", "cost": 36000, "needs": ["MASONRY"], "when": ["coastal"], "motive": "AMBITION", "effect": "flood_shield" },
-    { "id": "gw_forge_temple", "name": "the Forge-Temple", "cost": 32000, "needs": ["MASTER_SMITHING"], "when": [], "motive": "PIETY", "effect": "forge" },
-    { "id": "gw_colossus", "name": "the Colossus", "cost": 40000, "needs": ["BRONZE", "MASONRY"], "when": [], "motive": "PIETY", "effect": "prestige" },
-    { "id": "gw_great_canal", "name": "the Great Canal", "cost": 52000, "needs": ["COINAGE"], "when": ["coastal"], "motive": "AMBITION", "effect": "trade" },
-    { "id": "gw_hold_deeps", "name": "the Hold-Deeps", "cost": 48000, "needs": ["DEEP_MINING"], "when": ["dwarf"], "motive": "AMBITION", "effect": "deeps" },
-    { "id": "gw_skyward_watch", "name": "the Skyward Watch", "cost": 24000, "needs": ["WRITING"], "when": ["calendars"], "motive": "CURIOSITY", "effect": "watch" },
-    { "id": "gw_ossuary", "name": "the Ossuary of Dragons", "cost": 18000, "needs": ["DRAGONBANE"], "when": ["bones"], "motive": "COURAGE", "effect": "bones" }
+    {"id": "gw_great_library", "name": "the Great Library", "cost": 28000, "needs": ["LIBRARIES"], "when": [], "motive": "CURIOSITY", "effect": "records"},
+    {"id": "gw_dragon_gate", "name": "the Dragon-Gate", "cost": 44000, "needs": ["MASONRY", "SIEGE_ENGINES"], "when": ["raided"], "motive": "COURAGE", "effect": "raid_shield"},
+    {"id": "gw_sea_wall", "name": "the Sea Wall", "cost": 36000, "needs": ["MASONRY"], "when": ["coastal"], "motive": "AMBITION", "effect": "flood_shield"},
+    {"id": "gw_forge_temple", "name": "the Forge-Temple", "cost": 32000, "needs": ["MASTER_SMITHING"], "when": [], "motive": "PIETY", "effect": "forge"},
+    {"id": "gw_colossus", "name": "the Colossus", "cost": 40000, "needs": ["BRONZE", "MASONRY"], "when": [], "motive": "PIETY", "effect": "prestige"},
+    {"id": "gw_great_canal", "name": "the Great Canal", "cost": 52000, "needs": ["COINAGE"], "when": ["coastal"], "motive": "AMBITION", "effect": "trade"},
+    {"id": "gw_hold_deeps", "name": "the Hold-Deeps", "cost": 48000, "needs": ["DEEP_MINING"], "when": ["dwarf"], "motive": "AMBITION", "effect": "deeps"},
+    {"id": "gw_skyward_watch", "name": "the Skyward Watch", "cost": 24000, "needs": ["WRITING"], "when": ["calendars"], "motive": "CURIOSITY", "effect": "watch"},
+    {"id": "gw_ossuary", "name": "the Ossuary of Dragons", "cost": 18000, "needs": ["DRAGONBANE"], "when": ["bones"], "motive": "COURAGE", "effect": "bones"},
+    {"id": "gw_academy", "name": "the Academy of Magic", "cost": 30000, "needs": ["WRITING"], "when": ["codex"], "motive": "CURIOSITY", "effect": "academy"}
   ]
 }

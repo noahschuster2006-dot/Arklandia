@@ -1,6 +1,7 @@
 // Great Works (§25): long projects rulers begin from ambition, piety, curiosity or fear. They eat labour
 // for decades or centuries, may be finished by later dynasties or abandoned, and once standing they change
 // the world (`effect` hooks elsewhere in the sim). They fall into ruin with their city.
+import { realmMagic } from "./magic";
 import worksData from "../../data/works.json";
 import { emit } from "../chronicle";
 import { TECH_INDEX } from "../content";
@@ -40,6 +41,7 @@ function eligible(state: SimState, f: Faction, s: Settlement, w: WorkDef): boole
     if (c === "raided" && s.burned < 2 && s.dragonDeaths < 50) return false;
     if (c === "calendars" && !s.calendars.length) return false;
     if (c === "bones" && f.dragonBone < 15) return false;
+    if (c === "codex" && !s.records.some((r) => r.kind === "CODEX" && r.subject !== "FORGE_HATCHING")) return false;
   }
   return true;
 }
@@ -68,7 +70,9 @@ export function worksStep(state: SimState, rng: Rng): void {
     if (!f) continue;
     // labour comes from the whole realm; plague, war and dark years slow it
     const slow = (f.wars.length ? 0.6 : 1) * (s.plague > 0.2 ? 0.5 : 1) * (((state.ext.darkYears as number) ?? 0) > 0 ? 0.4 : 1);
-    p.progress += (4 * Math.sqrt(f.pop) * slow) / w.cost;
+    // Earth mages raise walls and works twice as fast (§21.2)
+    const earth = 1 + Math.min(1, realmMagic(state, f, "EARTH") * 0.1);
+    p.progress += (4 * Math.sqrt(f.pop) * slow * earth) / w.cost;
     if (p.progress >= 1) {
       p.status = "done";
       p.ended = state.year;

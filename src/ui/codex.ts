@@ -26,6 +26,7 @@ const SUBS: Partial<Record<Tab, [CodexTab, string][]>> = {
   peoples: [["peoples", "Peoples"], ["cultures", "Cultures"]],
   dragons: [["dragons", "Dragons"], ["volcanoes", "Volcanoes"]],
   knowledge: [["knowledge", "All arts"], ["realms", "A realm's tree"]],
+  magic: [["magic", "Mages"], ["schools", "Schools & Codices"]],
 };
 const ERA_NAMES = ["", "Stone & bronze", "Iron", "Classical", "Medieval", "Gunpowder", "Industry"];
 const STATE_LABEL: Record<string, string> = { known: "practised", lost: "lost", research: "being studied", open: "within reach", locked: "out of reach" };
@@ -135,7 +136,9 @@ export class CodexPanel {
         const ct = (this.sub[tab] ?? SUBS[tab]?.[0][0] ?? tab) as CodexTab;
         const res = await this.host.codex({ tab: ct, q: this.q[tab] ?? "", show: this.show[tab] ?? (ct === "knowledge" ? "all" : "alive"), sort: this.sort[tab] ?? "size", filter: this.filter, limit: 200 });
         body = this.list(res, ct);
-        if (tab === "magic") body = `<div class="codex-note">Magic is rare: a gift that surfaces in a few bloodlines and is easily lost. The gifted of the world are listed here; schools of magic will appear as they are founded.</div>` + body;
+        if (tab === "magic") body = `<div class="codex-note">${ct === "schools"
+          ? "A gifted mage who studies long enough may write a Codex; with it a town can teach magic to people born without the gift. Codices are records: they are copied, burned, lost in ruins and found again."
+          : "Magic is rare: about one birth in 500,000 is gifted, by luck alone, and the gift is never inherited. What becomes of a gifted child depends on what the local faith makes of magic."}</div>` + body;
       }
       if (tab !== this.tab) return;
       const list = this.pane.querySelector(".codex-list");

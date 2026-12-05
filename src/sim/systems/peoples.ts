@@ -1,6 +1,7 @@
 // Peoples (§9.5–9.7, §10, §12.3): sub-variant drift, hybrids born of calm contact, migration between towns,
 // multi-race tension (emigration, pogroms, breakaway revolts), cultural divergence, the Iron-Slayer exiles of
 // fallen holds, and Seaworm hunting. Also caches each realm's people-derived modifiers for other systems.
+import { realmMagic } from "./magic";
 import { emit, first, grim } from "../chronicle";
 import { HYBRIDS, SPECIES, TECH_INDEX, VARIANTS, variantsOf, type VariantDef } from "../content";
 import { createCulture, placeName } from "../culture";
@@ -545,7 +546,9 @@ export function seawormLoss(state: SimState, f: Faction, port: Settlement): numb
   let sum = 0, n = 0;
   for (const t of grid.within(port.tile, 6)) if (!tiles.land[t]) { sum += tiles.seaworm[t]; n++; }
   const local = n ? sum / n : 0.6;
-  return Math.max(0.04, Math.min(0.85, 0.55 * state.setup.seawormDensity * (0.4 + local) - techSum(f, "seaworm")));
+  // Wind mages speed ships past the deep; Water mages calm the Seaworms (§21.2)
+  const calm = 1 + (realmMagic(state, f, "WIND") + realmMagic(state, f, "WATER")) * 0.1;
+  return Math.max(0.04, Math.min(0.85, 0.55 * state.setup.seawormDensity * (0.4 + local) - techSum(f, "seaworm")) / calm);
 }
 
 // ---- the system ---------------------------------------------------------------------------------------------

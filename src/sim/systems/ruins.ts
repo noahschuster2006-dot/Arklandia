@@ -2,6 +2,7 @@
 // the memory of what it knew, the remains of its Great Works. Ruins sink into the earth over the
 // centuries (harder to find, better kept). Curious neighbours, miners and new settlers dig them up, and
 // later ages rediscover the earlier ones.
+import { realmMagic } from "./magic";
 import { emit } from "../chronicle";
 import type { Rng } from "../rng";
 import type { KRecord, SimState } from "../state";
@@ -83,7 +84,9 @@ export function ruinsStep(state: SimState, rng: Rng): void {
     const ruler = f ? state.characters[f.ruler] : undefined;
     const curiosity = ruler && ruler.died < 0 ? ruler.traits[T.CURIOSITY] : 0.4;
     const miners = f?.tech.known[TECH_INDEX.DEEP_MINING] ? 0.02 : 0;
-    const p = (onSite ? 0.25 : 0.02 + curiosity * 0.04 + miners) * (1 - r.buried * 0.6);
+    // Earth mages feel the old walls under the soil (§21.2)
+    const earth = Math.min(0.1, realmMagic(state, f, "EARTH") * 0.02);
+    const p = (onSite ? 0.25 : 0.02 + curiosity * 0.04 + miners + earth) * (1 - r.buried * 0.6);
     if (!rng.chance(p)) continue;
     excavate(state, r, digger);
   }

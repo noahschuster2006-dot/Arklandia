@@ -1,0 +1,34 @@
+{
+  "_comment": "Magic (GAME_DESIGN.md §21). giftChance = chance per birth (births ≈ birthRate × people per year). ranks = weights for rank 1..5 at awakening. Elements: kin = dragon species whose breath matches (affinity: can calm its raids); color for the UI; verbs flavour the Chronicle. stances = faith magic stance weights by dragon stance; fates = awakening outcome weights by magic stance. Learned mages: aptitude = share of people able to learn one element; train = share of the apt trained per decade (×teacher, ×academy); learnedCap = highest rank a learned mage reaches.",
+  "giftChance": 0.000002,
+  "birthRate": 0.03,
+  "ranks": [0.5, 0.3, 0.12, 0.06, 0.02],
+  "aptitude": 0.0005,
+  "train": 0.25,
+  "teacherMul": 2,
+  "academyMul": 5,
+  "learnedCap": 3,
+  "learnedLoss": 0.15,
+  "elements": [
+    { "id": "FIRE", "name": "Fire", "kin": "MAGMA_WYRM", "color": "#ff7a3c", "verb": "called fire from bare stone" },
+    { "id": "FROST", "name": "Frost", "kin": "FROST_DRAKE", "color": "#a9dcff", "verb": "froze a well solid in summer" },
+    { "id": "STORM", "name": "Storm", "kin": "STORM_DRAKE", "color": "#b39cff", "verb": "brought lightning down on a cloudless day" },
+    { "id": "WIND", "name": "Wind", "kin": "DUNE_DRAGON", "color": "#e8e0b0", "verb": "turned the wind with a word" },
+    { "id": "EARTH", "name": "Earth", "kin": "BOG_HYDRA", "color": "#a3814f", "verb": "split a boulder by looking at it" },
+    { "id": "WATER", "name": "Water", "kin": "", "color": "#3f8fd8", "verb": "drew water up out of dry ground" },
+    { "id": "LIGHT", "name": "Light", "kin": "SUN_DRAGON", "color": "#fff1a0", "verb": "glowed in the dark like a lamp" },
+    { "id": "ASH", "name": "Ash", "kin": "ASH_SERPENT", "color": "#7d7570", "verb": "breathed out a choking smoke" },
+    { "id": "LIFE", "name": "Life", "kin": "", "color": "#6fd27a", "verb": "made a dead tree flower" }
+  ],
+  "stances": {
+    "WORSHIP": { "REVERE": 0.5, "REGULATE": 0.35, "BURN": 0.15 },
+    "SLAY": { "REVERE": 0.15, "REGULATE": 0.4, "BURN": 0.45 },
+    "INDIFFERENT": { "REVERE": 0.3, "REGULATE": 0.45, "BURN": 0.25 },
+    "NONE": { "REVERE": 0.4, "REGULATE": 0.3, "BURN": 0.3 }
+  },
+  "fates": {
+    "REVERE": { "revered": 0.65, "claimed": 0.2, "hidden": 0.1, "sold": 0.05 },
+    "REGULATE": { "claimed": 0.6, "hidden": 0.2, "sold": 0.1, "flees": 0.1 },
+    "BURN": { "killed": 0.6, "flees": 0.2, "hidden": 0.2 }
+  }
+}

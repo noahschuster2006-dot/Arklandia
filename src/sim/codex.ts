@@ -1,5 +1,6 @@
 // The Codex (§33.5): sortable, searchable lists of everything in the world, and a realm's tech tree.
 // Pure views of the sim state, built in the worker on request. No DOM.
+import { ELEMENT_BY_ID, learnedOf } from "./systems/magic";
 import { climateOf } from "./systems/climate";
 import { SPECIES, TECHS, VARIANTS } from "./content";
 import { CF, type SimState, type StatsSample } from "./state";
@@ -9,7 +10,7 @@ import { charRow, type PortraitSeed, type Ref } from "./view";
 import { ruinsOf } from "./systems/ruins";
 import { projectsOf, WORK_BY_ID } from "./systems/works";
 
-export type CodexTab = "works" | "ruins" | "realms" | "settlements" | "peoples" | "cultures" | "faiths" | "houses" | "characters" | "dragons" | "volcanoes" | "knowledge" | "magic";
+export type CodexTab = "works" | "ruins" | "realms" | "settlements" | "peoples" | "cultures" | "faiths" | "houses" | "characters" | "dragons" | "volcanoes" | "knowledge" | "magic" | "schools";
 export type CodexSort = "size" | "year" | "name";
 
 export interface CodexQuery {
@@ -94,6 +95,23 @@ function buildRows(state: SimState, query: CodexQuery): CodexRow[] {
           sub: p.status === "done" ? `stands since Y${p.ended}` : p.status === "building" ? `building since Y${p.started}` : p.status === "ruined" ? `fell with the town, Y${p.ended}` : `abandoned Y${p.ended}`,
         };
       });
+    case "schools": {
+      // every town that keeps a Codex of magic or trains learned mages (§21.4)
+      const learned = learnedOf(state);
+      const out: CodexRow[] = [];
+      for (const s of state.settlements) {
+        const codices = s.records.filter((r) => r.kind === "CODEX" && ELEMENT_BY_ID[r.subject]);
+        const l = Object.entries(learned[s.id] ?? {}).filter(([, n]) => (n ?? 0) >= 1);
+        if (!codices.length && !l.length) continue;
+        const n = Math.round(l.reduce((a, [, x]) => a + (x ?? 0), 0));
+        const first = codices[0] ? ELEMENT_BY_ID[codices[0].subject] : ELEMENT_BY_ID[l[0][0]];
+        out.push({
+          kind: "settlement", id: s.id, name: s.name, alive: s.alive, n, nLabel: "learned mages", year: (state.ext.schools as Record<string, number> | undefined)?.[`${s.id}:${first.id}`] ?? s.founded, color: parseInt(first.color.slice(1), 16),
+          sub: `${codices.length ? `Codex of ${codices.map((r) => `${ELEMENT_BY_ID[r.subject].name}${r.integrity < 0.3 ? " (crumbling)" : ""}`).join(", ")}` : "no Codex"}${l.length ? ` · teaches ${l.map(([el]) => ELEMENT_BY_ID[el].name).join(", ")}` : ""}${s.buildings.includes("gw_academy") ? " · Academy" : ""}${s.alive ? "" : " · in ruins"}`,
+        });
+      }
+      return out;
+    }
     case "ruins":
       return ruinsOf(state).map((r) => ({
         kind: "settlement", id: r.settlement, name: `Ruins of ${r.name ?? state.settlements[r.settlement]?.name ?? "?"}`, alive: !r.found,
@@ -161,7 +179,9 @@ function buildRows(state: SimState, query: CodexQuery): CodexRow[] {
         if (q && !c.name.toLowerCase().includes(q) && !(state.houses[c.house]?.name.toLowerCase().includes(q))) continue;
         const renown = c.deeds.length * 3 + (c.role === "ruler" ? 10 : 0) + (c.flags & CF.RIDER ? 8 : 0) + c.children.length;
         const r = charRow(state, c);
-        out.push({ kind: "character", id: c.id, name: r.label, sub: r.sub, alive: c.died < 0, n: renown, nLabel: "renown", year: c.born });
+        const el = f === "gifted" ? ELEMENT_BY_ID[c.element] : undefined;
+        out.push({ kind: "character", id: c.id, name: r.label, sub: el ? `${el.name} · rank ${c.magicRank} · ${c.flags & CF.LEARNED_MAGE ? "learned" : "gifted"} · ${r.sub}` : r.sub, alive: c.died < 0,
+          n: el ? c.magicRank : renown, nLabel: el ? "rank" : "renown", year: c.born, color: el ? parseInt(el.color.slice(1), 16) : undefined });
       }
       // portraits for the best few only, filled in after sorting by codexList's caller
       return out;

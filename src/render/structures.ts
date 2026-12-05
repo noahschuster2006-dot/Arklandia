@@ -278,6 +278,24 @@ export function drawGreatWork(p: Pen, id: string, x: number, y: number, u: numbe
       }
       break;
     }
+    case "gw_academy": {
+      // a domed hall of learning with a spire that glows with the elements taught there
+      p.rect(x - u * 1.9, y - H(u * 1.4), u * 3.8, H(u * 1.4), stone, st);
+      for (let i = 0; i < 5; i++) p.rect(x - u * 1.6 + i * u * 0.75, y - H(u * 1.1), u * 0.3, H(u * 0.6), 0x2a3550, { color: dark, width: u * 0.02 });
+      if (k >= 1) {
+        p.ellipse(x, y - u * 1.4, u * 1.2, u * 0.9, shade(kit.roofColor, 1.1), st);
+        p.rect(x - u * 0.12, y - u * 3.2, u * 0.24, u * 1.0, stone, st);
+        if (!ruined) {
+          p.circle(x, y - u * 3.4, u * 0.55, 0x9fb8ff, undefined, 0.25);
+          p.circle(x, y - u * 3.4, u * 0.22, 0xe8f0ff, { color: dark, width: u * 0.03 });
+          for (let i = 0; i < 4; i++) {
+            const a = (i / 4) * Math.PI * 2;
+            p.circle(x + Math.cos(a) * u * 0.5, y - u * 3.4 + Math.sin(a) * u * 0.2, u * 0.08, [0xff7a3c, 0xa9dcff, 0x6fd27a, 0xfff1a0][i]);
+          }
+        }
+      }
+      break;
+    }
     default:
       p.rect(x - u, y - H(u * 2), u * 2, H(u * 2), stone, st);
   }

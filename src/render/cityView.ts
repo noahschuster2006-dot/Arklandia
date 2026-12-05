@@ -53,6 +53,8 @@ export class CityView {
   private lights: Sprite[] = [];
   private glows: Sprite[] = [];
   private banners: Sprite[] = [];
+  /** the mage tower's orb: where element motes rise (§21) */
+  private orb: { x: number; y: number; cols: number[] } | null = null;
   private boats: { s: Sprite; x: number; y: number; v: number; phase: number }[] = [];
   private beasts: { s: Sprite; cx: number; cy: number; r: number; a: number; v: number }[] = [];
   private grows: Grow[] = [];
@@ -227,7 +229,7 @@ export class CityView {
   // ---- building the scene ------------------------------------------------------------------------
   private build(info: CityInfo, first: boolean): void {
     const recentBurn = info.events.filter((e) => BURN_TYPES.has(e.type) && e.year >= info.year - 12).length;
-    const key = `${info.era}|${info.walls > 0}|${info.known.join(",")}|${info.lost.join(",")}|${this.houseCount(info)}|${recentBurn}|${info.capital}|${info.factionColor}|${info.dragons.length}|${info.notables.map((n) => n.id).join(",")}|${info.alive}|${info.works.map((w) => `${w.id}${w.done ? "" : Math.round(w.progress * 10)}`).join(",")}`;
+    const key = `${info.era}|${info.walls > 0}|${info.known.join(",")}|${info.lost.join(",")}|${this.houseCount(info)}|${recentBurn}|${info.capital}|${info.factionColor}|${info.dragons.length}|${info.notables.map((n) => n.id).join(",")}|${info.alive}|${info.works.map((w) => `${w.id}${w.done ? "" : Math.round(w.progress * 10)}`).join(",")}|${info.magic.elements.map((e) => e.name).join(",")}`;
     if (key === this.builtKey) return;
     const hadHouses = this.houseDrawn.length;
     this.builtKey = key;
@@ -338,6 +340,20 @@ export class CityView {
       }
     }
 
+    // a mage tower where magic is practised, its orb glowing with the elements known here (§21)
+    this.orb = null;
+    if (info.magic.elements.length) {
+      const cols = info.magic.elements.map((e) => parseInt(e.color.slice(1), 16));
+      const ox = -R * 0.18, oy = -R * 0.07;
+      add(ox, oy, u * 1.2, u * 3.4, `The mage tower (${info.magic.elements.map((e) => e.name).join(", ")})`, (p) => {
+        p.poly([-u * 0.35, 0, -u * 0.22, -u * 2.6, u * 0.22, -u * 2.6, u * 0.35, 0], shade(kit.wallColor, 0.8), { color: 0x2a241e, width: u * 0.04 });
+        p.poly([-u * 0.34, -u * 2.6, 0, -u * 3.3, u * 0.34, -u * 2.6], 0x3a3550, { color: 0x2a241e, width: u * 0.04 });
+        p.circle(0, -u * 3.45, u * 0.18, cols[0], { color: 0x2a241e, width: u * 0.03 });
+        for (let i = 0; i < 3; i++) p.rect(-u * 0.06, -u * (0.6 + i * 0.7), u * 0.12, u * 0.24, 0xffe9a0);
+      });
+      this.orb = { x: ox, y: oy - u * 3.45, cols };
+    }
+
     // Great Works stand just outside the town, where there is room for them (§25)
     const SPOTS: [number, number][] = [[1.25, -0.25], [0.6, -1.05], [1.3, 0.5], [-0.6, -1.05], [-1.25, -0.25], [-1.3, 0.5]];
     let spot = 0;
@@ -371,7 +387,8 @@ export class CityView {
       const x = Math.cos(a) * R * 0.17, y = Math.sin(a) * R * 0.095 + u * 0.2;
       const sp = new Sprite(this.tex.person);
       sp.anchor.set(0.5, 1);
-      sp.tint = c.portrait.role === "ruler" ? 0xf1c75b : 0xf2ead8;
+      const mage = info.magic.mages[c.id];
+      sp.tint = mage ? parseInt(mage.slice(1), 16) : c.portrait.role === "ruler" ? 0xf1c75b : 0xf2ead8;
       sp.scale.set(1.4);
       const holder = new Container();
       holder.addChild(sp);
@@ -669,6 +686,13 @@ export class CityView {
     for (const [k, d] of this.structDrawn) {
       if (["mill", "smelter", "greatforge", "forge", "bigforge", "foundry"].includes(k) && Math.random() < dt * 1.5 * slow && !d.label.startsWith("Ruins"))
         this.spawn("puff", d.x + u * 0.3, d.y - u * 1.6, { vx: u * 0.4, vy: -u * 0.9, life: 4, sc0: 0.6, sc1: 2.2, a0: 0.45, a1: 0, tint: 0x3b3836 });
+    }
+    // motes of the elements drift up from the mage tower
+    if (this.orb && Math.random() < dt * 6 * slow) {
+      const o = this.orb;
+      const tint = o.cols[Math.floor(Math.random() * o.cols.length)];
+      const a = Math.random() * Math.PI * 2;
+      this.spawn("spark", o.x + Math.cos(a) * u * 0.3, o.y + Math.sin(a) * u * 0.2, { vx: Math.cos(a) * u * 0.3, vy: -u * 0.5, life: 2.2, sc0: 1.3, sc1: 0.3, a0: 0.95, a1: 0, tint, flicker: 0.4 });
     }
     if (info.plague && Math.random() < dt * 2) this.spawn("puff", (Math.random() - 0.5) * this.R, (Math.random() - 0.5) * this.R * 0.5, { vx: 3, vy: -2, life: 5, sc0: 1, sc1: 3, a0: 0.3, a1: 0, tint: 0x7c9a3a });
     if (info.darkYears > 0) for (let i = 0; i < dt * 30; i++) this.spawn("flake", (Math.random() - 0.5) * this.R * 3, -this.R * 1.2, { vx: u * 0.4, vy: u * 1.4, life: 7, sc0: 1.5, sc1: 1.5, a0: 0.6, a1: 0, tint: 0x9a948c });

@@ -1,4 +1,5 @@
 // The simulation: owns state and RNG streams and runs the systems in the tick order of §13.
+import { magicStep } from "./systems/magic";
 import { eldersStep } from "./systems/elders";
 import { mountsStep } from "./systems/mounts";
 import { worksStep, worksUpkeep } from "./systems/works";
@@ -200,6 +201,7 @@ registerSystem({ id: "works", order: 115, run: (sim) => {
   worksStep(sim.state, sim.rng("works"));
   worksUpkeep(sim.state);
 } });
+registerSystem({ id: "magic", order: 112, run: (sim) => magicStep(sim.state, sim.rng("magic")) });
 registerSystem({ id: "elders", order: 32, every: 5, run: (sim) => eldersStep(sim.state, sim.rng("elders")) });
 registerSystem({ id: "mounts", order: 116, every: 10, run: (sim) => mountsStep(sim.state, sim.rng("mounts")) });
 registerSystem({ id: "climate", order: 3, run: (sim) => climateStep(sim.state, sim.rng("climate")) });

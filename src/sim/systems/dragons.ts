@@ -1,5 +1,6 @@
 // Dragons and volcanoes (§5, §6, §20 F8/F9, §28): lifecycle, breeding, hunger and provocation raids,
 // Burning Flights, the Dragon Calendar, eruptions and supervolcanoes, succession and wanderers.
+import { townMagic, type ElementId } from "./magic";
 import dragonData from "../../data/dragons.json";
 import { emit, first, grim } from "../chronicle";
 import { CLIMATE } from "./climate";
@@ -604,6 +605,17 @@ export function raid(state: SimState, rng: Rng, d: Dragon, s: Settlement, why: "
   const peopleShare = juvenile ? 0.15 : 1 - sp.herdBias * 0.7;
   // behind a Dragon-Gate (§25) a raid does a third of the harm
   const gate = s.buildings.includes("gw_dragon_gate") ? 0.3 : 1;
+  // a mage kin to the dragon's breath may calm it (§21.2)
+  const kin = townMagic(state, s, sp.element as ElementId);
+  if (kin > 0 && rng.chance(Math.min(0.6, kin * 0.06))) {
+    d.avoid[s.id] = state.year + 20;
+    const mage = state.living.map((x) => state.characters[x]).find((c) => c.settlement === s.id && c.element === sp.element);
+    if (mage || rng.chance(0.2)) {
+      emit(state, { type: "raid_calmed", imp: d.legendary ? 3 : 2, tile: s.tile, dragons: [d.id], settlements: [s.id], chars: mage ? [mage.id] : [],
+        text: `${dragonLabel(state, d)} came down on ${s.name}, and ${mage ? mage.name : "the town's mages"} walked out to meet it, speaking to it in its own fire. It turned away.` });
+    }
+    return 0;
+  }
   const deaths = killPeople(s, Math.min(pop * 0.1, (pop * 0.004 + 4) * str * peopleShare * rng.range(0.4, 1.6) * gate));
   d.kills += deaths;
   d.raids++;
@@ -619,7 +631,7 @@ export function raid(state: SimState, rng: Rng, d: Dragon, s: Settlement, why: "
   const pm = pressureMap(state);
   pm[s.id] = (pm[s.id] ?? 0) + 0.2 * str;
   let burned = false;
-  if (!juvenile && rng.chance(sp.burnChance * str * 0.6)) {
+  if (!juvenile && rng.chance((sp.burnChance * str * 0.6) / (1 + townMagic(state, s, "FROST") * 0.3))) {
     s.burned++;
     burned = true;
     burnRecords(rng, s, 0.15);

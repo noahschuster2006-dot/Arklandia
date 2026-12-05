@@ -1485,6 +1485,212 @@
      "dur": 8
     }
    ]
+  },
+  "gift_awakened": {
+   "cat": "knowledge",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#e8deff"
+    },
+    {
+     "p": "sparkle",
+     "at": "tile",
+     "color": "#b8a4ff",
+     "n": 24,
+     "delay": 0.2
+    },
+    {
+     "p": "glyph",
+     "glyph": "star",
+     "at": "tile",
+     "color": "#b8a4ff",
+     "delay": 0.5
+    },
+    {
+     "p": "crowd",
+     "at": "tile",
+     "kind": "kneel",
+     "n": 6,
+     "delay": 0.8
+    }
+   ]
+  },
+  "witch_child": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "sparkle",
+     "at": "tile",
+     "color": "#b8a4ff",
+     "n": 10
+    },
+    {
+     "p": "crowd",
+     "at": "tile",
+     "kind": "mourn",
+     "n": 8,
+     "delay": 0.6
+    },
+    {
+     "p": "glyph",
+     "glyph": "skull",
+     "at": "tile",
+     "color": "#c9c3ba",
+     "delay": 1.2
+    }
+   ]
+  },
+  "witch_burned": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "fire",
+     "at": "tile",
+     "n": 8
+    },
+    {
+     "p": "crowd",
+     "at": "tile",
+     "kind": "mourn",
+     "n": 8,
+     "delay": 0.5
+    },
+    {
+     "p": "glyph",
+     "glyph": "skull",
+     "at": "tile",
+     "color": "#e5776b",
+     "delay": 1
+    }
+   ]
+  },
+  "codex_written": {
+   "cat": "knowledge",
+   "fx": [
+    {
+     "p": "glyph",
+     "glyph": "book",
+     "at": "tile",
+     "color": "#b8a4ff"
+    },
+    {
+     "p": "sparkle",
+     "at": "tile",
+     "color": "#b8a4ff",
+     "n": 30,
+     "delay": 0.3
+    },
+    {
+     "p": "ring",
+     "at": "tile",
+     "color": "#b8a4ff",
+     "size": 2,
+     "delay": 0.5
+    }
+   ]
+  },
+  "codex_copied": {
+   "cat": "knowledge",
+   "fx": [
+    {
+     "p": "column",
+     "from": "town1",
+     "to": "town0",
+     "n": 3
+    },
+    {
+     "p": "glyph",
+     "glyph": "book",
+     "at": "town0",
+     "color": "#b8a4ff",
+     "delay": 1.5
+    }
+   ]
+  },
+  "magic_school": {
+   "cat": "knowledge",
+   "fx": [
+    {
+     "p": "sparkle",
+     "at": "tile",
+     "color": "#b8a4ff",
+     "n": 40
+    },
+    {
+     "p": "glyph",
+     "glyph": "tower",
+     "at": "tile",
+     "color": "#b8a4ff",
+     "delay": 0.3
+    },
+    {
+     "p": "crowd",
+     "at": "tile",
+     "kind": "cheer",
+     "n": 8,
+     "delay": 0.6
+    }
+   ]
+  },
+  "mage_king": {
+   "cat": "society",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "capital0",
+     "color": "#b8a4ff"
+    },
+    {
+     "p": "shockwave",
+     "at": "capital0",
+     "color": "#b8a4ff",
+     "delay": 0.2
+    },
+    {
+     "p": "glyph",
+     "glyph": "crown",
+     "at": "capital0",
+     "color": "#b8a4ff",
+     "delay": 0.4
+    },
+    {
+     "p": "crowd",
+     "at": "capital0",
+     "kind": "kneel",
+     "n": 10,
+     "delay": 0.7
+    }
+   ]
+  },
+  "raid_calmed": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "mover",
+     "sprite": "dragon",
+     "from": "tile",
+     "to": "tile",
+     "dur": 3,
+     "circle": true,
+     "color": "#ffb36b"
+    },
+    {
+     "p": "sparkle",
+     "at": "tile",
+     "color": "#b8a4ff",
+     "n": 20,
+     "delay": 0.5
+    },
+    {
+     "p": "glyph",
+     "glyph": "dove",
+     "at": "tile",
+     "color": "#e8deff",
+     "delay": 1.2
+    }
+   ]
   }
  }
 }

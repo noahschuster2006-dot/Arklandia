@@ -1,5 +1,6 @@
 // Civilisation (§11, §3.3, §12.3): contact and tech diffusion, relations, wars and sieges, civil war and
 // fracture (the Ashgrove pattern), ocean voyages, and the rediscovery of the Lost Homeland.
+import { magicMilitary } from "./magic";
 import { mountMilitary, mountReach } from "./mounts";
 import { emit, first, grim } from "../chronicle";
 import { SPECIES, TECHS, TECH_INDEX } from "../content";
@@ -165,7 +166,7 @@ function computeStrength(state: SimState, f: Faction): number {
   const g = general(state, f);
   const morale = 0.7 + (g ? g.traits[T.COURAGE] * 0.3 + g.traits[T.LEADERSHIP] * 0.3 : 0.2);
   const riders = ((state.ext.riderPower as Record<number, number>) ?? {})[f.id] ?? 0;
-  return soldiers * tech * armour * morale * peopleMods(state, f).military * mountMilitary(state, f) + riders * 350;
+  return soldiers * tech * armour * morale * peopleMods(state, f).military * mountMilitary(state, f) * magicMilitary(state, f) + riders * 350;
 }
 
 function frontTown(state: SimState, attacker: Faction, defender: Faction): Settlement | null {
