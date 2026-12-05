@@ -192,3 +192,78 @@ export function buildVolcanoIcons(world: World, S: number): GraphicsContext {
   }
   return ctx;
 }
+
+/** Realm fills and borders from the tile→faction ownership array (§14.1 political view). */
+export function buildRealms(world: World, S: number, owner: Int32Array, colorOf: (f: number) => number): GraphicsContext {
+  const { grid } = world;
+  const ctx = new GraphicsContext();
+  const byFaction = new Map<number, number[]>();
+  for (let i = 0; i < grid.count; i++) {
+    const f = owner[i];
+    if (f < 0 || !world.tiles.land[i]) continue;
+    let list = byFaction.get(f);
+    if (!list) byFaction.set(f, (list = []));
+    list.push(i);
+  }
+  for (const [f, tiles] of byFaction) {
+    const color = colorOf(f);
+    for (const i of tiles) {
+      const x = grid.cx[i] * S, y = grid.cy[i] * S;
+      const pts: number[] = [];
+      for (let k = 0; k < 6; k++) {
+        const a = Math.PI / 6 + (k * Math.PI) / 3;
+        pts.push(x + Math.cos(a) * S * 1.02, y + Math.sin(a) * S * 1.02);
+      }
+      ctx.poly(pts, true);
+    }
+    ctx.fill({ color, alpha: 0.28 });
+    // borders: edges to tiles owned by someone else
+    for (const i of tiles) {
+      const x = grid.cx[i], y = grid.cy[i];
+      for (let k = 0; k < 6; k++) {
+        const n = grid.neighbors[i * 6 + k];
+        if (n < 0 || owner[n] === f || !world.tiles.land[n]) continue; // coast is already inked
+        const dx = grid.wrapDx(grid.cx[n] - x);
+        const dy = grid.cy[n] - y;
+        const th = Math.atan2(dy, dx);
+        const a1 = th - Math.PI / 6, a2 = th + Math.PI / 6;
+        ctx.moveTo((x + Math.cos(a1)) * S, (y + Math.sin(a1)) * S).lineTo((x + Math.cos(a2)) * S, (y + Math.sin(a2)) * S);
+      }
+    }
+    ctx.stroke({ width: S * 0.16, color, alpha: 0.95, cap: "round" });
+  }
+  return ctx;
+}
+
+export interface TownMark {
+  tile: number;
+  pop: number;
+  capital: boolean;
+  color: number;
+  walls: number;
+}
+
+export function townRadius(pop: number): number {
+  return 0.16 + Math.min(0.42, Math.log10(Math.max(10, pop)) * 0.075);
+}
+
+/** Settlement markers: discs sized by population, capitals as diamonds with a ring. */
+export function buildTowns(world: World, S: number, towns: TownMark[]): GraphicsContext {
+  const { grid } = world;
+  const ctx = new GraphicsContext();
+  const sorted = [...towns].sort((a, b) => a.pop - b.pop);
+  for (const t of sorted) {
+    const x = grid.cx[t.tile] * S, y = grid.cy[t.tile] * S;
+    const r = townRadius(t.pop) * S;
+    if (t.capital) {
+      const R = r * 1.35;
+      ctx.poly([x, y - R, x + R, y, x, y + R, x - R, y], true)
+        .fill({ color: t.color })
+        .stroke({ width: S * 0.09, color: 0x1a1612 });
+      ctx.circle(x, y, R * 1.45).stroke({ width: S * 0.06, color: 0xf4efe4, alpha: 0.85 });
+    } else {
+      ctx.circle(x, y, r).fill({ color: t.color }).stroke({ width: S * (t.walls > 0 ? 0.1 : 0.07), color: t.walls > 0 ? 0xf4efe4 : 0x1a1612 });
+    }
+  }
+  return ctx;
+}

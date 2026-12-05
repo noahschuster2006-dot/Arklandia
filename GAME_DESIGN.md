@@ -737,7 +737,7 @@ playable in the browser.
 
 M2–M3 alone already reproduce the heart of the video.
 
-**Progress:** M1 World ✅ (seeded 6-continent hex world, biomes, rivers, resources, 80–120 volcanoes in ridges with Burning Flight cycles, smooth clean map with 6 map modes, inspector). Next: M2 Wreck.
+**Progress:** M1 World ✅ (seeded 6-continent hex world, biomes, rivers, resources, 80–120 volcanoes in ridges with Burning Flight cycles, smooth clean map with 6 map modes, inspector). M2 Wreck ✅ (sim core in a Web Worker at ~1,000 years/s; Wreck – Humans start; logistic settlement growth & colonisation; Houses with cadet branches and commoner-raised families; notables scaled to population (F7); records on decaying media; tech maintenance, salvaged tools and loss with reasons; realms & towns on the map; time controls; Chronicle panel; settlement/character/House/realm inspectors). Tuning note: without dragons (M3) and fracture (M4) early tech runs ahead of §17 (gunpowder ~Y750); re-tune after M4 with the batch runner. Next: M3 Dragons.
 
 **Expansion backlog:** Halflings/Gnomes, Merfolk, sapient elder Sun Dragons.
 

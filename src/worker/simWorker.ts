@@ -1,0 +1,108 @@
+// The simulation runs here, off the UI thread (§18). It streams compact frames to the UI.
+/// <reference lib="webworker" />
+import { Simulation } from "../sim/sim";
+import { buildFrame, factionOwnership, inspect } from "../sim/view";
+import type { FromWorker, ToWorker } from "./protocol";
+
+let sim: Simulation | null = null;
+let yps = 0;
+let lastChronicleId = -1;
+let lastOwner: Int32Array | null = null;
+let timer: ReturnType<typeof setTimeout> | null = null;
+let carry = 0;
+let lastTick = 0;
+let lastFrameAt = 0;
+let yearsSinceFrame = 0;
+let rate = 0;
+
+const post = (m: FromWorker, transfer: Transferable[] = []) => (self as unknown as Worker).postMessage(m, transfer);
+
+function sendFrame() {
+  if (!sim) return;
+  const frame = buildFrame(sim.state, lastChronicleId);
+  if (frame.chronicle.length) lastChronicleId = frame.chronicle[frame.chronicle.length - 1].id;
+  const owner = factionOwnership(sim.state);
+  let changed = !lastOwner;
+  if (lastOwner) for (let i = 0; i < owner.length; i++) if (owner[i] !== lastOwner[i]) { changed = true; break; }
+  if (changed) {
+    lastOwner = owner;
+    frame.owner = owner.slice();
+  }
+  const now = performance.now();
+  const dt = (now - lastFrameAt) / 1000;
+  if (dt > 0.2) {
+    rate = yearsSinceFrame / dt;
+    yearsSinceFrame = 0;
+    lastFrameAt = now;
+  }
+  post({ type: "frame", frame, yearsPerSecondActual: rate }, frame.owner ? [frame.owner.buffer] : []);
+}
+
+function loop() {
+  timer = null;
+  if (!sim || yps <= 0) return;
+  const now = performance.now();
+  const budgetEnd = now + 40; // ms of work per slice
+  if (yps === Infinity) {
+    while (performance.now() < budgetEnd && sim.year < sim.state.setup.runLength) {
+      sim.step();
+      yearsSinceFrame++;
+    }
+  } else {
+    carry += ((now - lastTick) / 1000) * yps;
+    carry = Math.min(carry, yps * 0.5 + 1);
+    while (carry >= 1 && performance.now() < budgetEnd && sim.year < sim.state.setup.runLength) {
+      sim.step();
+      carry--;
+      yearsSinceFrame++;
+    }
+  }
+  lastTick = now;
+  sendFrame();
+  if (sim.year >= sim.state.setup.runLength) {
+    yps = 0;
+    return;
+  }
+  timer = setTimeout(loop, yps === Infinity ? 0 : Math.max(16, Math.min(250, 1000 / yps)));
+}
+
+function setSpeed(v: number) {
+  yps = v;
+  carry = 0;
+  lastTick = performance.now();
+  if (timer) clearTimeout(timer);
+  timer = null;
+  if (yps > 0) loop();
+}
+
+self.onmessage = (ev: MessageEvent<ToWorker>) => {
+  const m = ev.data;
+  try {
+    switch (m.type) {
+      case "init":
+        if (timer) clearTimeout(timer);
+        timer = null;
+        yps = 0;
+        sim = new Simulation(m.setup);
+        lastChronicleId = -1;
+        lastOwner = null;
+        post({ type: "ready", year: sim.year });
+        sendFrame();
+        break;
+      case "speed":
+        setSpeed(m.yearsPerSecond);
+        break;
+      case "step":
+        if (!sim) return;
+        for (let i = 0; i < m.years; i++) sim.step();
+        sendFrame();
+        break;
+      case "inspect":
+        if (!sim) return;
+        post({ type: "inspect", reqId: m.reqId, info: inspect(sim.state, m.kind, m.id) });
+        break;
+    }
+  } catch (err) {
+    post({ type: "error", message: err instanceof Error ? `${err.message}\n${err.stack}` : String(err) });
+  }
+};

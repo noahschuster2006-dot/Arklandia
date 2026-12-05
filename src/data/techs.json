@@ -1,0 +1,51 @@
+{
+  "_comment": "Tech tree (GAME_DESIGN.md §9.2-9.4, §8.4, §27). cost = research points for a first discovery (rediscovery with a record is 5x faster). maint = minimum population in the connected network to keep practising it. res = resources the faction must control (any tile in its catchment). food = additive food multiplier. line drives species research bonuses.",
+  "techs": [
+    { "id": "AGRICULTURE", "name": "Agriculture", "era": 1, "prereqs": [], "cost": 60, "maint": 0, "res": ["ARABLE"], "food": 1.0, "line": "farm" },
+    { "id": "HUSBANDRY", "name": "Animal Husbandry", "era": 1, "prereqs": [], "cost": 60, "maint": 0, "res": ["PASTURE"], "food": 0.3, "line": "farm" },
+    { "id": "COPPER", "name": "Copper Working", "era": 1, "prereqs": [], "cost": 120, "maint": 150, "res": ["COPPER_TIN"], "line": "metal" },
+    { "id": "MASONRY", "name": "Masonry", "era": 1, "prereqs": [], "cost": 100, "maint": 120, "res": [], "line": "build", "defense": 0.15 },
+    { "id": "FISHING", "name": "Fishing", "era": 1, "prereqs": [], "cost": 50, "maint": 0, "res": ["FISH"], "food": 0.2, "line": "sea" },
+    { "id": "CLAY_TABLETS", "name": "Clay Tablets", "era": 1, "prereqs": [], "cost": 150, "maint": 30, "res": ["CLAY"], "line": "lore" },
+    { "id": "ORAL_LORE", "name": "Oral Lore", "era": 1, "prereqs": [], "cost": 30, "maint": 0, "res": [], "line": "lore" },
+
+    { "id": "BRONZE", "name": "Bronze Casting", "era": 2, "prereqs": ["COPPER"], "cost": 900, "maint": 700, "res": ["COPPER_TIN"], "line": "metal", "military": 0.2 },
+    { "id": "WRITING", "name": "Writing", "era": 2, "prereqs": ["CLAY_TABLETS"], "cost": 1100, "maint": 60, "res": [], "line": "lore", "research": 0.3 },
+    { "id": "SAILING", "name": "Sailing", "era": 2, "prereqs": ["FISHING"], "cost": 800, "maint": 300, "res": ["TIMBER"], "line": "sea" },
+    { "id": "RIDING", "name": "Horseback Riding", "era": 2, "prereqs": ["HUSBANDRY"], "cost": 900, "maint": 300, "res": ["PASTURE"], "line": "war", "military": 0.15 },
+    { "id": "IRON_WORKING", "name": "Iron Working", "era": 2, "prereqs": ["BRONZE"], "cost": 2600, "maint": 2000, "res": ["IRON", "TIMBER"], "line": "metal", "food": 0.4, "military": 0.3 },
+    { "id": "DEEP_MINING", "name": "Deep Mining", "era": 2, "prereqs": ["MASONRY", "BRONZE"], "cost": 1400, "maint": 800, "res": [], "line": "build" },
+    { "id": "FUNGUS_FARMING", "name": "Fungus Farming", "era": 2, "prereqs": ["DEEP_MINING"], "cost": 1200, "maint": 500, "res": [], "line": "farm", "food": 0.2 },
+
+    { "id": "MASTER_SMITHING", "name": "Master Smithing", "era": 3, "prereqs": ["IRON_WORKING"], "cost": 7000, "maint": 5000, "res": ["IRON"], "line": "metal", "military": 0.3 },
+    { "id": "BALLISTA", "name": "Ballista", "era": 3, "prereqs": ["IRON_WORKING", "MASONRY"], "cost": 6000, "maint": 4000, "res": ["TIMBER"], "line": "war", "dragonDefense": 1 },
+    { "id": "DRAGONBANE", "name": "Dragonbane Craft", "era": 3, "prereqs": ["BALLISTA", "MASTER_SMITHING"], "cost": 9000, "maint": 6000, "res": [], "line": "war", "dragonDefense": 1 },
+    { "id": "OCEAN_HULLS", "name": "Ocean Hulls", "era": 3, "prereqs": ["SAILING", "IRON_WORKING"], "cost": 8000, "maint": 5000, "res": ["TIMBER"], "line": "sea", "seaworm": 0.25 },
+    { "id": "LIBRARIES", "name": "Libraries", "era": 3, "prereqs": ["WRITING"], "cost": 7500, "maint": 4000, "res": [], "line": "lore", "research": 0.3, "archive": 0.7 },
+    { "id": "COINAGE", "name": "Coinage", "era": 3, "prereqs": ["BRONZE", "WRITING"], "cost": 6500, "maint": 4000, "res": ["GOLD_MITHRIL"], "line": "trade", "food": 0.2 },
+    { "id": "SIEGE_ENGINES", "name": "Siege Engines", "era": 3, "prereqs": ["MASTER_SMITHING"], "cost": 8000, "maint": 6000, "res": ["TIMBER"], "line": "war", "military": 0.2 },
+
+    { "id": "GUNPOWDER", "name": "Gunpowder", "era": 4, "prereqs": ["MASTER_SMITHING", "LIBRARIES"], "cost": 26000, "maint": 20000, "res": ["SULFUR"], "line": "powder", "military": 0.4, "dragonDefense": 1 },
+    { "id": "CANNON", "name": "Cannon", "era": 4, "prereqs": ["GUNPOWDER"], "cost": 28000, "maint": 25000, "res": ["IRON", "SULFUR"], "line": "powder", "military": 0.3, "dragonDefense": 2 },
+    { "id": "FIREARMS", "name": "Firearms", "era": 4, "prereqs": ["CANNON"], "cost": 34000, "maint": 30000, "res": ["SULFUR"], "line": "powder", "military": 0.4, "dragonDefense": 1 },
+    { "id": "NAVIGATION", "name": "Navigation", "era": 4, "prereqs": ["OCEAN_HULLS", "LIBRARIES"], "cost": 30000, "maint": 20000, "res": [], "line": "sea", "seaworm": 0.25, "food": 0.2 },
+    { "id": "HARPOON_GUNS", "name": "Harpoon Guns", "era": 4, "prereqs": ["GUNPOWDER", "NAVIGATION"], "cost": 32000, "maint": 25000, "res": [], "line": "sea", "seaworm": 0.2 },
+    { "id": "DRAGON_SCALE_PLATE", "name": "Dragon-Scale Plate", "era": 4, "prereqs": ["MASTER_SMITHING", "DRAGONBANE"], "cost": 24000, "maint": 15000, "res": [], "line": "metal", "military": 0.2 },
+    { "id": "PRINTING", "name": "Printing", "era": 4, "prereqs": ["LIBRARIES", "COINAGE"], "cost": 90000, "maint": 30000, "res": [], "line": "lore", "research": 0.5, "archive": 0.9 },
+    { "id": "UNIVERSITIES", "name": "Universities", "era": 4, "prereqs": ["PRINTING"], "cost": 110000, "maint": 60000, "res": [], "line": "lore", "research": 0.6, "food": 0.3 },
+
+    { "id": "STEAM_ENGINE", "name": "Steam Engine", "era": 5, "prereqs": ["FIREARMS", "UNIVERSITIES"], "cost": 320000, "maint": 250000, "res": ["COAL", "IRON"], "line": "steam", "food": 1.0, "research": 0.3 },
+    { "id": "RAIL", "name": "Rail", "era": 5, "prereqs": ["STEAM_ENGINE"], "cost": 260000, "maint": 400000, "res": ["COAL", "IRON"], "line": "steam", "food": 1.5 },
+    { "id": "IRONCLADS", "name": "Ironclads", "era": 5, "prereqs": ["STEAM_ENGINE", "NAVIGATION"], "cost": 250000, "maint": 300000, "res": ["COAL", "IRON"], "line": "sea", "seaworm": 0.3, "military": 0.3 },
+    { "id": "RIFLED_GUNS", "name": "Rifled Guns", "era": 5, "prereqs": ["FIREARMS", "STEAM_ENGINE"], "cost": 240000, "maint": 300000, "res": ["IRON"], "line": "powder", "military": 0.5, "dragonDefense": 2 },
+    { "id": "INDUSTRIAL_SMELTING", "name": "Industrial Smelting", "era": 5, "prereqs": ["STEAM_ENGINE"], "cost": 280000, "maint": 350000, "res": ["COAL", "IRON"], "line": "metal", "food": 1.5 },
+    { "id": "GREAT_FORGE", "name": "Great Forge", "era": 5, "prereqs": ["INDUSTRIAL_SMELTING"], "cost": 200000, "maint": 200000, "res": ["COAL"], "line": "metal" },
+
+    { "id": "ELECTRICITY", "name": "Electricity", "era": 6, "prereqs": ["STEAM_ENGINE", "UNIVERSITIES"], "cost": 900000, "maint": 1000000, "res": ["COAL"], "line": "lightning", "food": 1.0, "research": 0.5, "optional": true },
+    { "id": "TELEGRAPH", "name": "Telegraph", "era": 6, "prereqs": ["ELECTRICITY"], "cost": 600000, "maint": 1000000, "res": [], "line": "lightning", "optional": true },
+    { "id": "ELECTRIC_LIGHT", "name": "Electric Light", "era": 6, "prereqs": ["ELECTRICITY"], "cost": 700000, "maint": 1000000, "res": [], "line": "lightning", "research": 0.3, "optional": true },
+    { "id": "DYNAMO_WORKS", "name": "Dynamo Works", "era": 6, "prereqs": ["ELECTRICITY", "INDUSTRIAL_SMELTING"], "cost": 800000, "maint": 1500000, "res": ["COAL"], "line": "lightning", "food": 1.0, "optional": true },
+    { "id": "ARC_CANNON", "name": "Arc Cannon", "era": 6, "prereqs": ["DYNAMO_WORKS", "RIFLED_GUNS"], "cost": 900000, "maint": 1500000, "res": [], "line": "lightning", "military": 0.6, "dragonDefense": 3, "optional": true },
+    { "id": "AIRSHIP", "name": "Airship", "era": 6, "prereqs": ["DYNAMO_WORKS"], "cost": 900000, "maint": 1500000, "res": [], "line": "lightning", "seaworm": 1, "optional": true }
+  ]
+}

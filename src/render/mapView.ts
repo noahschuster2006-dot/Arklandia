@@ -14,7 +14,11 @@ import type { World } from "../sim/types";
 import {
   buildFlights,
   buildHexGrid,
+  buildRealms,
   buildRivers,
+  buildTowns,
+  type TownMark,
+  townRadius,
   buildTerritories,
   buildVolcanoIcons,
   chainColor,
@@ -34,6 +38,16 @@ export interface Layers {
   flights: boolean;
   grid: boolean;
   labels: boolean;
+  realms: boolean;
+  towns: boolean;
+}
+
+export interface TownLabel {
+  id: number;
+  tile: number;
+  name: string;
+  pop: number;
+  capital: boolean;
 }
 
 interface Copy {
@@ -45,6 +59,10 @@ interface Copy {
   flights: Graphics;
   glows: Container;
   volcanoes: Graphics;
+  realms: Graphics;
+  towns: Graphics;
+  townLabels: Container;
+  townText: Map<number, Text>;
   labels: Container;
   continentLabels: Text[];
   volcanoLabels: Text[];
@@ -67,7 +85,10 @@ export class MapView {
   private flightCtx: GraphicsContext | null = null;
   private highlightChain = -1;
   private glowTexture!: Texture;
-  layers: Layers = { rivers: true, volcanoes: true, flights: false, grid: false, labels: true };
+  private realmCtx: GraphicsContext | null = null;
+  private townCtx: GraphicsContext | null = null;
+  private townLabelData: TownLabel[] = [];
+  layers: Layers = { rivers: true, volcanoes: true, flights: false, grid: false, labels: true, realms: true, towns: true };
   onHover: (tile: number) => void = () => {};
   onSelect: (tile: number) => void = () => {};
 
@@ -116,6 +137,9 @@ export class MapView {
       const glows = new Container();
       const volcanoes = new Graphics(volcanoCtx);
       const labels = new Container();
+      const realms = new Graphics();
+      const towns = new Graphics();
+      const townLabels = new Container();
       for (const v of world.volcanoes) {
         if (v.state === "EXTINCT") continue;
         const g = new Sprite(this.glowTexture);
@@ -166,16 +190,20 @@ export class MapView {
         labels.addChild(t);
         return t;
       });
-      root.addChild(terrainSprite, territory, rivers, grid, flights, glows, volcanoes, labels);
+      root.addChild(terrainSprite, territory, realms, rivers, grid, flights, glows, volcanoes, towns, townLabels, labels);
       this.worldRoot.addChild(root);
       this.copies.push({
-        root, terrain: terrainSprite, territory, rivers, grid, flights, glows, volcanoes, labels,
-        continentLabels, volcanoLabels,
+        root, terrain: terrainSprite, territory, rivers, grid, flights, glows, volcanoes, realms, towns, townLabels,
+        townText: new Map(), labels, continentLabels, volcanoLabels,
       });
     }
     this.worldRoot.addChild(this.selection, this.hover);
     this.selection.clear();
     this.hover.clear();
+    this.realmCtx?.destroy();
+    this.townCtx?.destroy();
+    this.realmCtx = this.townCtx = null;
+    this.townLabelData = [];
     this.fitWorld();
     this.applyLayers();
   }
@@ -222,6 +250,62 @@ export class MapView {
       c.territory.visible = this.mode === "dragons";
       c.grid.visible = L.grid && this.zoom > 0.55;
       c.labels.visible = L.labels;
+      c.realms.visible = L.realms;
+      c.towns.visible = L.towns;
+      c.townLabels.visible = L.towns && L.labels;
+    }
+    this.updateLabelScale();
+  }
+
+  /** Political overlay from the tile→faction array (redrawn only when ownership changes). */
+  setRealms(owner: Int32Array, colorOf: (f: number) => number): void {
+    const old = this.realmCtx;
+    this.realmCtx = buildRealms(this.world, S, owner, colorOf);
+    for (const c of this.copies) c.realms.context = this.realmCtx;
+    old?.destroy();
+  }
+
+  setTowns(marks: TownMark[], labels: TownLabel[]): void {
+    const old = this.townCtx;
+    this.townCtx = buildTowns(this.world, S, marks);
+    for (const c of this.copies) c.towns.context = this.townCtx;
+    old?.destroy();
+    this.townLabelData = labels;
+    this.syncTownLabels();
+  }
+
+  private syncTownLabels(): void {
+    const g = this.world.grid;
+    const seen = new Set<number>();
+    for (const c of this.copies) {
+      for (const d of this.townLabelData) {
+        seen.add(d.id);
+        let t = c.townText.get(d.id);
+        if (!t) {
+          t = new Text({
+            text: d.name,
+            style: {
+              fontFamily: "Georgia, 'Iowan Old Style', serif",
+              fontSize: 13,
+              fill: 0xfaf6ee,
+              stroke: { color: 0x15120e, width: 3.5, join: "round" },
+            },
+          });
+          t.anchor.set(0.5, 0);
+          c.townText.set(d.id, t);
+          c.townLabels.addChild(t);
+        }
+        if (t.text !== d.name) t.text = d.name;
+        t.x = g.cx[d.tile] * S;
+        t.y = g.cy[d.tile] * S + townRadius(d.pop) * S * (d.capital ? 1.9 : 1.1) + 1;
+        (t as Text & { rank: number }).rank = d.capital ? 1e12 : d.pop;
+      }
+      for (const [id, t] of c.townText) {
+        if (!seen.has(id)) {
+          t.destroy();
+          c.townText.delete(id);
+        }
+      }
     }
     this.updateLabelScale();
   }
@@ -282,6 +366,13 @@ export class MapView {
         t.scale.set(inv);
         t.alpha = z < 0.9 ? 0.9 : Math.max(0, 0.9 - (z - 0.9) * 1.5);
         t.visible = t.alpha > 0.02;
+      }
+      // town labels: capitals always, others as zoom allows (bigger towns first)
+      const minPop = z > 2 ? 0 : z > 1.4 ? 800 : z > 0.9 ? 4000 : 1e12;
+      for (const t of c.townText.values()) {
+        const rank = (t as Text & { rank: number }).rank;
+        t.scale.set(inv * (rank >= 1e12 ? 1.08 : 0.92));
+        t.visible = rank >= minPop;
       }
       for (const t of c.volcanoLabels) {
         t.scale.set(inv);

@@ -1,10 +1,16 @@
-// Arklandia entry point: M1 (world generation and map).
-import { type Layers, MapView } from "./render/mapView";
+// Arklandia entry point: the map (M1) plus the live simulation (M2).
+import { type Layers, MapView, type TownLabel } from "./render/mapView";
+import type { TownMark } from "./render/overlays";
 import type { MapMode } from "./render/palette";
-import { generateWorld } from "./sim/worldgen";
+import type { ChronicleEntry } from "./sim/state";
 import type { World } from "./sim/types";
+import type { FactionView, Frame, Ref, TownView } from "./sim/view";
+import { generateWorld } from "./sim/worldgen";
+import { ChroniclePanel } from "./ui/chronicle";
+import { renderEntity } from "./ui/entityInspector";
 import { renderInspector, tileFlightChains } from "./ui/inspector";
 import { renderLegend } from "./ui/legend";
+import { SimClient } from "./ui/simClient";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -17,6 +23,8 @@ const MODES: [MapMode, string][] = [
   ["dragons", "Dragons"],
 ];
 const LAYERS: [keyof Layers, string][] = [
+  ["realms", "Realms"],
+  ["towns", "Towns"],
   ["rivers", "Rivers"],
   ["volcanoes", "Volcanoes"],
   ["flights", "Flights"],
@@ -25,45 +33,189 @@ const LAYERS: [keyof Layers, string][] = [
 ];
 
 const view = new MapView();
+const sim = new SimClient();
+let chronicle: ChroniclePanel;
 let world: World;
 let mode: MapMode = "biome";
 let flightsByTile = new Map<number, number[]>();
-let selected = -1;
+let speed = 0;
+let lastSpeed = 5;
+let year = 0;
+let towns: TownView[] = [];
+let townByTile = new Map<number, TownView>();
+let factions = new Map<number, FactionView>();
+let lastOwner: Int32Array | null = null;
+
+// inspector state: what is open, and the way back
+type Open = { kind: "tile" | Ref["kind"]; id: number };
+let open: Open | null = null;
+const backStack: Open[] = [];
 
 function setLoading(on: boolean, text = "Shaping the world…") {
   $("loading-text").textContent = text;
   $("loading").classList.toggle("done", !on);
 }
-
-/** Let the browser paint the loading overlay before heavy work. */
 const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 
 async function newWorld(seed: number) {
   setLoading(true);
   await nextFrame();
+  setSpeed(0);
+  // The worker generates the same world from the same seed; the UI keeps its own copy for drawing.
   world = generateWorld({ seed });
   flightsByTile = tileFlightChains(world);
   view.setWorld(world);
   view.setMode(mode);
-  selected = -1;
   view.highlightFlight(-1);
-  renderInspector($("inspector"), world, -1, flightsByTile, (id) => view.chainColorCss(id));
+  lastOwner = null;
+  towns = [];
+  townByTile.clear();
+  factions.clear();
+  chronicle.reset();
+  closeInspector();
   renderLegend($("legend"), mode, world);
-  renderStatus();
   ($("seed") as HTMLInputElement).value = String(seed);
   history.replaceState(null, "", `#seed=${seed}`);
+  sim.init({ seed });
   setLoading(false);
 }
 
-function renderStatus() {
-  const active = world.volcanoes.filter((v) => v.state === "ACTIVE").length;
-  const nextFlight = Math.min(...world.chains.map((c) => c.flight.nextYear));
-  $("status").innerHTML =
-    `<span><b>${world.continents.length}</b> continents</span>` +
-    `<span><b>${world.volcanoes.length}</b> volcanoes (${active} active)</span>` +
-    `<span><b>${world.chains.length}</b> volcanic ridges</span>` +
-    `<span>first Burning Flight: <b>Year ${nextFlight}</b></span>` +
-    `<span class="hint">Drag to pan · scroll to zoom · click a tile to inspect</span>`;
+function onFrame(f: Frame, rate: number) {
+  year = f.year;
+  $("year").textContent = `Year ${f.year.toLocaleString()}`;
+  towns = f.towns;
+  townByTile = new Map(towns.map((t) => [t.tile, t]));
+  factions = new Map(f.factions.map((x) => [x.id, x]));
+  const colorOf = (id: number) => factions.get(id)?.color ?? 0x888888;
+  if (f.owner) {
+    lastOwner = f.owner;
+    view.setRealms(f.owner, colorOf);
+  }
+  const marks: TownMark[] = towns.map((t) => ({ tile: t.tile, pop: t.pop, capital: t.capital, color: colorOf(t.faction), walls: t.walls }));
+  const labels: TownLabel[] = towns.map((t) => ({ id: t.id, tile: t.tile, name: t.name, pop: t.pop, capital: t.capital }));
+  view.setTowns(marks, labels);
+  chronicle.add(f.chronicle);
+  const tot = f.totals;
+  $("stats").innerHTML =
+    `<span><b>${tot.pop.toLocaleString()}</b> people</span>` +
+    `<span><b>${tot.towns}</b> settlements</span>` +
+    `<span><b>${f.factions.length}</b> realm${f.factions.length === 1 ? "" : "s"}</span>` +
+    `<span><b>${tot.houses}</b> Houses</span>` +
+    `<span><b>${tot.notables.toLocaleString()}</b> notables</span>` +
+    (speed > 0 ? `<span class="hint">${Math.round(rate)} yrs/s</span>` : `<span class="hint">Paused · Space to play</span>`);
+  scheduleInspectorRefresh();
+}
+
+// ---- inspector -------------------------------------------------------------------
+
+let refreshAt = 0;
+function scheduleInspectorRefresh() {
+  if (!open || open.kind === "tile") return;
+  const now = performance.now();
+  if (now < refreshAt) return;
+  refreshAt = now + 900;
+  void showEntity(open.kind as Ref["kind"], open.id, false);
+}
+
+async function showEntity(kind: Ref["kind"], id: number, push = true) {
+  if (push && open && !(open.kind === kind && open.id === id)) backStack.push(open);
+  open = { kind, id };
+  const info = await sim.inspect(kind, id);
+  if (!open || open.kind !== kind || open.id !== id) return; // something else was opened meanwhile
+  const el = $("inspector");
+  if (!info) {
+    closeInspector();
+    return;
+  }
+  renderEntity(el, info, backStack.length > 0);
+  if (push) {
+    const tile = info.kind === "settlement" ? info.tile : -1;
+    if (tile >= 0) view.selectTile(tile);
+  }
+}
+
+function showTile(tile: number, push = true) {
+  if (push && open && open.kind !== "tile") backStack.push(open);
+  open = { kind: "tile", id: tile };
+  const vid = world.tiles.volcano[tile];
+  view.highlightFlight(vid >= 0 ? world.volcanoes[vid].chainId : -1);
+  renderInspector($("inspector"), world, tile, flightsByTile, (id) => view.chainColorCss(id));
+  const owner = lastOwner?.[tile] ?? -1;
+  const f = owner >= 0 ? factions.get(owner) : undefined;
+  if (f) {
+    const h = $("inspector").querySelector("h2");
+    h?.insertAdjacentHTML("afterend", `<div class="sub">Held by <a class="ref" data-ref="faction:${f.id}">${f.name}</a></div>`);
+  }
+}
+
+function closeInspector() {
+  open = null;
+  backStack.length = 0;
+  $("inspector").classList.add("hidden");
+  view.selectTile(-1);
+  view.highlightFlight(-1);
+}
+
+function onSelectTile(tile: number) {
+  if (tile < 0) return closeInspector();
+  backStack.length = 0;
+  open = null;
+  const t = townByTile.get(tile);
+  view.highlightFlight(-1);
+  if (t) void showEntity("settlement", t.id);
+  else showTile(tile);
+}
+
+function bindInspector() {
+  const el = $("inspector");
+  el.addEventListener("click", (ev) => {
+    const target = ev.target as HTMLElement;
+    if (target.closest(".close")) return closeInspector();
+    if (target.closest(".back")) {
+      const prev = backStack.pop();
+      if (!prev) return;
+      open = null;
+      if (prev.kind === "tile") showTile(prev.id, false);
+      else void showEntity(prev.kind as Ref["kind"], prev.id, false);
+      return;
+    }
+    const a = target.closest("a.ref") as HTMLElement | null;
+    if (a?.dataset.ref) {
+      const [kind, id] = a.dataset.ref.split(":");
+      void showEntity(kind as Ref["kind"], Number(id));
+      if (kind === "settlement") {
+        const t = towns.find((x) => x.id === Number(id));
+        if (t) view.focusTile(t.tile);
+      }
+    }
+  });
+}
+
+function pickChronicle(e: ChronicleEntry) {
+  if (e.tile >= 0) {
+    view.focusTile(e.tile);
+    view.selectTile(e.tile);
+  }
+  backStack.length = 0;
+  open = null;
+  if (e.chars?.length) void showEntity("character", e.chars[0]);
+  else if (e.settlements?.length) void showEntity("settlement", e.settlements[0]);
+  else if (e.houses?.length) void showEntity("house", e.houses[0]);
+  else if (e.factions?.length) void showEntity("faction", e.factions[0]);
+  else if (e.tile >= 0) onSelectTile(e.tile);
+}
+
+// ---- time -------------------------------------------------------------------------
+
+function setSpeed(v: number) {
+  speed = v;
+  if (v > 0) lastSpeed = v;
+  sim.setSpeed(v);
+  $("play").textContent = v > 0 ? "❚❚" : "▶";
+  $("play").setAttribute("aria-label", v > 0 ? "Pause" : "Play");
+  for (const b of document.querySelectorAll<HTMLButtonElement>("[data-speed]")) {
+    b.setAttribute("aria-pressed", String(Number(b.dataset.speed) === v));
+  }
 }
 
 function buildToolbar() {
@@ -103,6 +255,28 @@ function buildToolbar() {
     if (e.key === "Enter") newWorld(parseSeed(seedInput.value));
   };
   $("random").onclick = () => newWorld(Math.floor(Math.random() * 1_000_000)); // UI only; the sim stays seeded
+
+  $("play").onclick = () => setSpeed(speed > 0 ? 0 : lastSpeed);
+  $("step").onclick = () => {
+    setSpeed(0);
+    sim.step(1);
+  };
+  for (const b of document.querySelectorAll<HTMLButtonElement>("[data-speed]")) {
+    b.onclick = () => setSpeed(Number(b.dataset.speed));
+  }
+  window.addEventListener("keydown", (e) => {
+    if ((e.target as HTMLElement).tagName === "INPUT" || (e.target as HTMLElement).tagName === "SELECT") return;
+    if (e.key === " ") {
+      e.preventDefault();
+      setSpeed(speed > 0 ? 0 : lastSpeed);
+    } else if (e.key === "Escape") closeInspector();
+    else if (e.key === ".") {
+      setSpeed(0);
+      sim.step(1);
+    } else if ("12345".includes(e.key) && e.key.length === 1) {
+      setSpeed([1, 5, 25, 100, Infinity][Number(e.key) - 1]);
+    }
+  });
 }
 
 function parseSeed(s: string): number {
@@ -113,32 +287,23 @@ function parseSeed(s: string): number {
   return h % 1_000_000_000;
 }
 
-function select(tile: number) {
-  selected = tile;
-  const vid = tile >= 0 ? world.tiles.volcano[tile] : -1;
-  view.highlightFlight(vid >= 0 ? world.volcanoes[vid].chainId : -1);
-  renderInspector($("inspector"), world, tile, flightsByTile, (id) => view.chainColorCss(id));
-  const close = $("inspector").querySelector(".close") as HTMLButtonElement | null;
-  if (close) close.onclick = () => {
-    view.selectTile(-1);
-    select(-1);
-  };
-}
-
 async function main() {
   await view.init($("map"));
+  // keep side panels clear of the top bar, however it wraps
+  const tb = $("topbar");
+  new ResizeObserver(() => document.documentElement.style.setProperty("--top", `${tb.offsetTop + tb.offsetHeight}px`)).observe(tb);
+  chronicle = new ChroniclePanel($("chronicle"));
+  chronicle.onPick = pickChronicle;
   buildToolbar();
-  view.onSelect = select;
+  bindInspector();
+  view.onSelect = onSelectTile;
   view.onHover = () => {};
-  window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && selected >= 0) {
-      view.selectTile(-1);
-      select(-1);
-    }
-  });
+  sim.onFrame = onFrame;
   if (import.meta.env.DEV) {
     // Test hook for automated screenshots.
-    Object.assign(window, { __ark: { view, getWorld: () => world, select } });
+    Object.assign(window, {
+      __ark: { view, getWorld: () => world, select: onSelectTile, sim, setSpeed, showEntity, year: () => year, towns: () => towns },
+    });
   }
   const fromHash = /seed=(\d+)/.exec(location.hash);
   await newWorld(fromHash ? Number(fromHash[1]) : 1);

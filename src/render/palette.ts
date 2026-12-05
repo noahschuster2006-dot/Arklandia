@@ -49,8 +49,8 @@ export interface DragonSpeciesInfo {
 export const DRAGON_SPECIES = dragonData.species as DragonSpeciesInfo[];
 export const SPECIES_BY_CLIMATE = new Map(DRAGON_SPECIES.map((s) => [s.climate, s]));
 
-/** Okabe–Ito based categorical palette (colour-blind safe). */
-export const CATEGORICAL = ["#E69F00", "#56B4E9", "#009E73", "#F0E442", "#0072B2", "#D55E00", "#CC79A7", "#9AA0A6"];
+import { CATEGORICAL } from "../sim/palette-shared";
+export { CATEGORICAL };
 
 const SNOW = hex("#eef1f3");
 const DRY = hex("#d3c48e");

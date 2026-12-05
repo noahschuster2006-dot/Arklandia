@@ -15,9 +15,12 @@
         <span class="brand-year" id="year">Year 0</span>
       </div>
       <div class="group" id="modes" role="tablist" aria-label="Map mode"></div>
-      <div class="group" id="layers" aria-label="Layers"></div>
+      <details class="group dropdown" id="layers-menu">
+        <summary>Layers ▾</summary>
+        <div class="menu" id="layers" aria-label="Layers"></div>
+      </details>
       <div class="group seed">
-        <label for="seed">Seed</label>
+        <label for="seed" class="sr">Seed</label>
         <input id="seed" type="text" inputmode="numeric" spellcheck="false" />
         <button id="regen" title="Generate this seed">Go</button>
         <button id="random" class="primary" title="New random world">New world</button>
@@ -26,9 +29,23 @@
 
     <aside id="inspector" class="panel hidden" aria-live="polite"></aside>
 
-    <section id="legend" class="panel"></section>
+    <div id="leftcol">
+      <section id="chronicle" class="panel"></section>
+      <section id="legend" class="panel"></section>
+    </div>
 
-    <footer id="status" class="panel"></footer>
+    <footer id="status" class="panel">
+      <div class="time" role="group" aria-label="Time controls">
+        <button id="play" class="primary" title="Play / pause (Space)">▶</button>
+        <button data-speed="1" title="1 year per second (1)">1×</button>
+        <button data-speed="5" title="5 years per second (2)">5×</button>
+        <button data-speed="25" title="25 years per second (3)">25×</button>
+        <button data-speed="100" title="100 years per second (4)">100×</button>
+        <button data-speed="Infinity" title="As fast as possible (5)">Max</button>
+        <button id="step" title="Advance one year (.)">+1</button>
+      </div>
+      <div id="stats"></div>
+    </footer>
 
     <div id="loading"><div class="spinner"></div><span id="loading-text">Shaping the world…</span></div>
 

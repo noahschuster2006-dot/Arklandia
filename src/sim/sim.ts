@@ -1,0 +1,156 @@
+// The simulation: owns state and RNG streams and runs the systems in the tick order of §13.
+import { compressChronicle } from "./chronicle";
+import { Rng, hashSeed } from "./rng";
+import { DEFAULT_SETUP, type SimSetup, type SimState, type StatsSample } from "./state";
+import { characterActions } from "./systems/actions";
+import { lifeCycle, successions } from "./systems/characters";
+import { factionUpkeep } from "./systems/factions";
+import { decayRecords, spreadRecords, techStep, updateFactionPop } from "./systems/knowledge";
+import { colonise, growSettlements, recomputeCatchments, rollHarvests } from "./systems/settlements";
+import { startWreck, homelandStep } from "./start/wreck";
+import { generateWorld } from "./worldgen";
+import { maxEra, settlementPop } from "./util";
+
+export interface SystemDef {
+  id: string;
+  /** position in the yearly tick (§13); lower runs first */
+  order: number;
+  run: (sim: Simulation) => void;
+  /** run every N years (default 1) */
+  every?: number;
+}
+
+const SYSTEMS: SystemDef[] = [];
+export function registerSystem(s: SystemDef): void {
+  const i = SYSTEMS.findIndex((x) => x.id === s.id);
+  if (i >= 0) SYSTEMS[i] = s;
+  else SYSTEMS.push(s);
+  SYSTEMS.sort((a, b) => a.order - b.order);
+}
+
+export type StartFn = (sim: Simulation) => void;
+const STARTS: Record<string, StartFn> = {
+  WRECK: (sim) => startWreck(sim.state, sim.rng("start")),
+};
+export function registerStart(id: string, fn: StartFn): void {
+  STARTS[id] = fn;
+}
+
+export class Simulation {
+  state: SimState;
+  private rngs = new Map<string, Rng>();
+  private baseSeed: number;
+
+  constructor(setup: Partial<SimSetup> = {}) {
+    const full: SimSetup = { ...DEFAULT_SETUP, ...setup };
+    this.baseSeed = hashSeed("arklandia-sim", full.seed);
+    const world = generateWorld({ seed: full.seed, volcanoDensity: full.volcanoDensity });
+    const N = world.grid.count;
+    this.state = {
+      setup: full,
+      world,
+      year: 0,
+      nextId: { settlement: 0, faction: 0, culture: 0, character: 0, house: 0, chronicle: 0 },
+      settlements: [],
+      factions: [],
+      cultures: [],
+      characters: [],
+      living: [],
+      houses: [],
+      chronicle: [],
+      stats: [],
+      firsts: {},
+      tileOwner: new Int32Array(N).fill(-1),
+      tileSettlement: new Int32Array(N).fill(-1),
+      counters: {},
+      homeland: null,
+      ext: {},
+    };
+    this.state.year = 1;
+    const start = STARTS[full.startMode] ?? STARTS.WRECK;
+    start(this);
+    for (const s of SYSTEMS) if (s.id.startsWith("init:")) s.run(this);
+    recomputeCatchments(this.state);
+    updateFactionPop(this.state);
+    this.sample();
+  }
+
+  /** Named, independent random stream (keeps systems from perturbing each other's rolls). */
+  rng(name: string): Rng {
+    let r = this.rngs.get(name);
+    if (!r) {
+      r = new Rng(hashSeed(this.baseSeed, name));
+      this.rngs.set(name, r);
+    }
+    return r;
+  }
+
+  get year(): number {
+    return this.state.year;
+  }
+
+  step(): void {
+    const s = this.state;
+    s.year++;
+    for (const sys of SYSTEMS) {
+      if (sys.id.startsWith("init:")) continue;
+      if (sys.every && s.year % sys.every !== 0) continue;
+      sys.run(this);
+    }
+  }
+
+  sample(): void {
+    const s = this.state;
+    const pop: Record<string, number> = {};
+    for (const st of s.settlements) {
+      if (!st.alive) continue;
+      for (const g of st.pops) pop[g.species] = (pop[g.species] ?? 0) + g.count;
+    }
+    const dragons = (s.ext.dragonsAlive as number) ?? 0;
+    const sample: StatsSample = {
+      year: s.year,
+      popBySpecies: pop,
+      settlements: s.settlements.filter((x) => x.alive).length,
+      factions: s.factions.filter((f) => f.alive).length,
+      dragons,
+      riders: (s.ext.ridersAlive as number) ?? 0,
+      mages: (s.ext.magesAlive as number) ?? 0,
+      maxEra: Math.max(1, ...s.factions.filter((f) => f.alive).map(maxEra)),
+      houses: s.houses.filter((h) => h.extinct < 0).length,
+      gods: (s.ext.godsAlive as number) ?? 0,
+    };
+    s.stats.push(sample);
+  }
+}
+
+// ---- core systems (M2) ------------------------------------------------------------------
+registerSystem({ id: "harvest", order: 10, run: (sim) => rollHarvests(sim.state, sim.rng("harvest")) });
+registerSystem({ id: "growth", order: 40, run: (sim) => growSettlements(sim.state, sim.rng("growth")) });
+registerSystem({ id: "lifecycle", order: 41, run: (sim) => lifeCycle(sim.state, sim.rng("life")) });
+registerSystem({ id: "actions", order: 50, run: (sim) => characterActions(sim.state, sim.rng("actions")) });
+registerSystem({ id: "records", order: 60, run: (sim) => decayRecords(sim.state) });
+registerSystem({ id: "factionpop", order: 61, run: (sim) => updateFactionPop(sim.state) });
+registerSystem({ id: "tech", order: 62, run: (sim) => techStep(sim.state, sim.rng("tech")) });
+registerSystem({ id: "spreadrecords", order: 63, run: (sim) => spreadRecords(sim.state, sim.rng("records")) });
+registerSystem({
+  id: "colonise",
+  order: 80,
+  run: (sim) =>
+    colonise(sim.state, sim.rng("colonise"), (ns, from) => {
+      // A notable from the mother town leads the colony.
+      const st = sim.state;
+      const cands = st.living.map((id) => st.characters[id]).filter((c) => c.settlement === from.id && st.year - c.born > 16 && c.role !== "ruler");
+      if (cands.length) {
+        const leader = cands[Math.floor(sim.rng("colonise").next() * cands.length)];
+        leader.settlement = ns.id;
+        ns.founderChar = leader.id;
+      }
+    }),
+});
+registerSystem({ id: "factions", order: 110, run: (sim) => factionUpkeep(sim.state) });
+registerSystem({ id: "succession", order: 111, run: (sim) => successions(sim.state, sim.rng("succession")) });
+registerSystem({ id: "homeland", order: 130, run: (sim) => homelandStep(sim.state) });
+registerSystem({ id: "stats", order: 200, every: 10, run: (sim) => sim.sample() });
+registerSystem({ id: "compress", order: 201, every: 100, run: (sim) => compressChronicle(sim.state) });
+
+export { settlementPop };

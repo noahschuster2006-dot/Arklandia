@@ -7,7 +7,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
-    "worldstats": "tsx scripts/worldstats.ts"
+    "worldstats": "tsx scripts/worldstats.ts",
+    "simrun": "tsx scripts/simrun.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

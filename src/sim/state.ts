@@ -1,0 +1,314 @@
+// Simulation state (GAME_DESIGN.md §16). Plain data only (no classes), so it can be cloned for
+// snapshots/rewind and posted between the worker and the UI.
+import type { World } from "./types";
+
+export type SpeciesId = "HUMAN" | "ELF" | "DWARF" | "ORC" | "GOBLIN";
+
+/** Trait indices (§8.2). */
+export const T = {
+  COURAGE: 0,
+  CUNNING: 1,
+  ANIMAL: 2,
+  CURIOSITY: 3,
+  AMBITION: 4,
+  LEADERSHIP: 5,
+  PIETY: 6,
+  EMPATHY: 7,
+} as const;
+export const TRAIT_NAMES = ["Courage", "Cunning", "Animal affinity", "Curiosity", "Ambition", "Leadership", "Piety", "Empathy"];
+export type Traits = number[]; // length 8, each 0..1
+
+export type Medium = "ORAL" | "TALLY" | "CLAY" | "RUNE" | "SCROLL" | "PRINT" | "ELVEN";
+export type RecordKind = "TECH" | "CALENDAR" | "SCRIPTURE" | "HISTORY" | "CODEX";
+
+export interface KRecord {
+  kind: RecordKind;
+  /** tech id, chain id (calendar), faith id, element (codex)… */
+  subject: string;
+  medium: Medium;
+  /** 0..1; unreadable below 0.25 */
+  integrity: number;
+  created: number;
+  copied: number;
+  /** For calendars: the believed period/phase (may be garbled). */
+  period?: number;
+  phase?: number;
+}
+
+export interface PopGroup {
+  species: SpeciesId;
+  variant: string;
+  culture: number;
+  count: number;
+  traits: Traits;
+  /** 0 surface, 1..3 underground layers */
+  layer: number;
+  /** generations spent in variant-qualifying conditions (§6.4) */
+  exposure: Record<string, number>;
+}
+
+export interface Settlement {
+  id: number;
+  name: string;
+  nameHistory: { name: string; year: number }[];
+  tile: number;
+  founded: number;
+  faction: number;
+  culture: number;
+  pops: PopGroup[];
+  /** stored food, in years of consumption */
+  food: number;
+  wealth: number;
+  /** fortification level 0..5 */
+  walls: number;
+  buildings: string[];
+  records: KRecord[];
+  catchment: number[];
+  K: number;
+  alive: boolean;
+  fell: number;
+  fellCause: string;
+  peakPop: number;
+  /** times buildings were burned by dragons (§20 F8) */
+  burned: number;
+  dragonDeaths: number;
+  founderChar: number;
+  /** years since a Burning Flight was recorded, per chain id → list of observed years */
+  flightObservations: Record<number, number[]>;
+  /** chain ids whose calendar this settlement knows */
+  calendars: number[];
+  tension: number;
+  plague: number;
+  holySite: number;
+}
+
+export interface TechState {
+  /** 1 = practised */
+  known: number[];
+  /** years the maintenance requirement has failed */
+  failYears: number[];
+  /** years of salvaged tools left (keeps a tech alive without maintenance) */
+  toolStock: number[];
+  /** research progress per tech */
+  progress: number[];
+  /** -1 or a tech index */
+  target: number;
+  /** ever practised (for "lost" vs "never known") */
+  everKnown: number[];
+}
+
+export interface Faction {
+  id: number;
+  name: string;
+  culture: number;
+  species: SpeciesId;
+  capital: number;
+  ruler: number;
+  rulingHouse: number;
+  government: string;
+  founded: number;
+  alive: boolean;
+  fell: number;
+  color: number;
+  tech: TechState;
+  relations: Record<number, number>;
+  wars: number[];
+  /** parent faction for breakaways */
+  parent: number;
+  pop: number;
+  stability: number;
+  militaryStrength: number;
+  dynasties: { house: number; from: number }[];
+  isHomeland: boolean;
+  faith: number;
+  dragonScale: number;
+  dragonBone: number;
+}
+
+export interface Culture {
+  id: number;
+  name: string;
+  species: SpeciesId;
+  parent: number;
+  founded: number;
+  /** phoneme sets (mutated by name drift) */
+  voice: { onsets: string[]; vowels: string[]; codas: string[]; placeSuffixes: string[]; houseStyle: string };
+  soundChanges: number;
+  archetype: string;
+  doctrine: string;
+  /** years without contact with the parent culture network */
+  isolation: number;
+  pantheon: number;
+}
+
+export interface Character {
+  id: number;
+  name: string;
+  house: number;
+  species: SpeciesId;
+  variant: string;
+  culture: number;
+  sex: 0 | 1; // 0 female, 1 male
+  born: number;
+  died: number; // -1 alive
+  deathCause: string;
+  father: number;
+  mother: number;
+  spouse: number;
+  children: number[];
+  traits: Traits;
+  role: string;
+  settlement: number;
+  faction: number;
+  titles: string[];
+  deeds: number[];
+  /** bit flags, see CF */
+  flags: number;
+  element: string;
+  magicRank: number;
+  dragon: number;
+  questKind: string;
+  questTarget: number;
+  /** god id for demigods / divine favour */
+  patronGod: number;
+}
+
+export const CF = {
+  CHAMPION: 1,
+  PROPHET: 2,
+  SAINT: 4,
+  GIFTED: 8,
+  LEARNED_MAGE: 16,
+  RIDER: 32,
+  CURSED: 64,
+  BLESSED: 128,
+  FOUNDER: 256,
+  DEMIGOD: 512,
+  WATCHED: 1024,
+  HIDDEN_GIFT: 2048,
+  AVATAR: 4096,
+} as const;
+
+export interface House {
+  id: number;
+  name: string;
+  founder: number;
+  founded: number;
+  isFounding: boolean;
+  seat: number;
+  members: number[];
+  living: number;
+  extinct: number; // -1 if alive
+  isBloodline: boolean;
+  culture: number;
+  species: SpeciesId;
+  deeds: number[];
+  blessed: number;
+  cursed: number;
+  /** house this one branched from (cadet branch), -1 if none */
+  parentHouse?: number;
+}
+
+export interface ChronicleEntry {
+  id: number;
+  year: number;
+  type: string;
+  /** 1..5 (§20 F6) */
+  imp: number;
+  text: string;
+  tile: number;
+  chars?: number[];
+  settlements?: number[];
+  houses?: number[];
+  factions?: number[];
+  dragons?: number[];
+  volcanoes?: number[];
+  gods?: number[];
+  deaths?: number;
+  /** story thread key for the Legends page */
+  thread?: string;
+}
+
+export interface StatsSample {
+  year: number;
+  popBySpecies: Record<string, number>;
+  settlements: number;
+  factions: number;
+  dragons: number;
+  riders: number;
+  mages: number;
+  maxEra: number;
+  houses: number;
+  gods: number;
+}
+
+export interface SimSetup {
+  seed: number;
+  startMode: string;
+  founders: SpeciesId | "MIXED";
+  natives: boolean;
+  divinity: "TRUE_GOD" | "FALSE_IDOLS" | "MIXED";
+  sandbox: boolean;
+  runLength: number;
+  eraSix: boolean;
+  dragonAbundance: number;
+  seawormDensity: number;
+  volcanoDensity: number;
+  chronicleIntensity: "UNFLINCHING" | "RESTRAINED";
+  wager: { kind: string; value: string | number; confidence: number }[];
+}
+
+export const DEFAULT_SETUP: SimSetup = {
+  seed: 1,
+  startMode: "WRECK",
+  founders: "HUMAN",
+  natives: true,
+  divinity: "TRUE_GOD",
+  sandbox: false,
+  runLength: 10000,
+  eraSix: false,
+  dragonAbundance: 1,
+  seawormDensity: 1,
+  volcanoDensity: 1,
+  chronicleIntensity: "UNFLINCHING",
+  wager: [],
+};
+
+export interface SimState {
+  setup: SimSetup;
+  world: World;
+  year: number;
+  nextId: { settlement: number; faction: number; culture: number; character: number; house: number; chronicle: number };
+  settlements: Settlement[];
+  factions: Faction[];
+  cultures: Culture[];
+  characters: Character[];
+  /** ids of living characters */
+  living: number[];
+  houses: House[];
+  chronicle: ChronicleEntry[];
+  stats: StatsSample[];
+  /** "first of" milestones → chronicle id (§15.2) */
+  firsts: Record<string, number>;
+  /** tile → settlement id (or -1) owning the catchment */
+  tileOwner: Int32Array;
+  /** tile → settlement id located on it */
+  tileSettlement: Int32Array;
+  counters: Record<string, number>;
+  homeland: HomelandState | null;
+  /** generic per-system extension slots, filled by later milestones */
+  ext: Record<string, unknown>;
+}
+
+export interface HomelandState {
+  name: string;
+  continent: number;
+  tile: number;
+  species: SpeciesId;
+  pop: number;
+  collapsed: number;
+  collapseCause: string;
+  discovered: number;
+  techs: string[];
+  survivors: number;
+}
