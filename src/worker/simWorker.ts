@@ -14,12 +14,14 @@ let lastTick = 0;
 let lastFrameAt = 0;
 let yearsSinceFrame = 0;
 let rate = 0;
+let lastFrameYear = -1;
 
 const post = (m: FromWorker, transfer: Transferable[] = []) => (self as unknown as Worker).postMessage(m, transfer);
 
 function sendFrame() {
   if (!sim) return;
-  const frame = buildFrame(sim.state, lastChronicleId);
+  const frame = buildFrame(sim.state, lastChronicleId, lastFrameYear);
+  lastFrameYear = sim.state.year;
   if (frame.chronicle.length) lastChronicleId = frame.chronicle[frame.chronicle.length - 1].id;
   const owner = factionOwnership(sim.state);
   let changed = !lastOwner;
@@ -86,6 +88,7 @@ self.onmessage = (ev: MessageEvent<ToWorker>) => {
         sim = new Simulation(m.setup);
         lastChronicleId = -1;
         lastOwner = null;
+        lastFrameYear = -1;
         post({ type: "ready", year: sim.year });
         sendFrame();
         break;

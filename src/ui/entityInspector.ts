@@ -1,6 +1,6 @@
 // Inspectors for settlements, characters, Houses and factions (§14.2, §2.5 Divine Ledger cards).
 import type { ChronicleEntry } from "../sim/state";
-import type { CharRow, CharacterInfo, FactionInfo, HouseInfo, InspectInfo, Ref, SettlementInfo } from "../sim/view";
+import type { CharRow, CharacterInfo, DragonInfo, DragonRow, FactionInfo, HouseInfo, InspectInfo, Ref, SettlementInfo, VolcanoInfo } from "../sim/view";
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const row = (k: string, v: string) => `<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`;
@@ -111,12 +111,67 @@ function faction(i: FactionInfo) {
   );
 }
 
-export function renderEntity(el: HTMLElement, info: InspectInfo, back: boolean): void {
+function dragonList(rows: DragonRow[], empty: string) {
+  if (!rows.length) return `<div class="note">${empty}</div>`;
+  return `<ul class="people">${rows.map((r) => `<li><span><span class="swatch" style="background:${r.color}"></span>${link(r)}</span><span class="sub">${esc(r.sub)}</span></li>`).join("")}</ul>`;
+}
+
+const STATE_NOTE: Record<string, string> = {
+  ACTIVE: "Hot enough to hatch eggs.",
+  DORMANT: "Cooling. Eggs will not hatch here, and dragons drift away.",
+  EXTINCT: "Cold. No dragon can breed here unless it wakes.",
+  ERUPTING: "Erupting!",
+};
+
+function volcano(i: VolcanoInfo, year: number) {
+  const st = i.state.charAt(0) + i.state.slice(1).toLowerCase();
+  const inYears = i.nextFlight - year;
+  const cals = i.calendars.length
+    ? `<ul class="people">${i.calendars.map((c) => `<li>${link(c)}<span class="sub">${c.age} yrs old · ${c.correct ? "right" : "<b class='bad'>wrong</b>"}</span></li>`).join("")}</ul>`
+    : `<div class="note">No one has worked out when these dragons fly.</div>`;
+  return (
+    header("Volcano", i.name, `${st} · lair of the <span class="swatch" style="background:${i.color}"></span>${esc(i.species)}`) +
+    row("Heat", `${Math.round(i.heat * 100)}%`) +
+    `<div class="bar"><span style="width:${Math.round(i.heat * 100)}%;background:#ff7a2a"></span></div>` +
+    row("Lair size", `${i.sizeTier} adult${i.sizeTier > 1 ? "s" : ""}`) +
+    row("Burning Flight", `every ${i.period} years`) +
+    row("Next flight", `Year ${i.nextFlight}${inYears >= 0 ? ` (in ${inYears})` : ""}`) +
+    (i.ridge.length ? row("Flies with", i.ridge.map((r) => link(r)).join(", ")) : "") +
+    `<div class="note">${STATE_NOTE[i.state] ?? ""}</div>` +
+    `<h3>Dragons (${i.residents.length})</h3>${dragonList(i.residents, "The lair is empty.")}` +
+    (i.eggs.length ? `<h3>Eggs</h3><div class="chips">${i.eggs.map((e) => `<span class="chip">laid Y${e.laid} · hatches ~Y${e.hatchAt}</span>`).join("")}</div>` : "") +
+    `<h3>Calendars of this flight</h3>${cals}` +
+    `<h3>History</h3>${eventList(i.events)}`
+  );
+}
+
+function dragon(i: DragonInfo) {
+  const alive = i.died < 0;
+  const life = alive ? `${i.age} years old · ${i.stage}` : `Y${i.born}–Y${i.died}, ${esc(i.deathCause)}`;
+  return (
+    `<div class="faction-band" style="background:${i.color}"></div>` +
+    header(i.legendary ? "Legendary dragon" : "Dragon", i.name, `${esc(i.species)} · ${esc(i.sex)} · ${life}`) +
+    (i.personality ? row("Temper", esc(i.personality)) : "") +
+    row("Breath", esc(i.element.toLowerCase())) +
+    row("Lair", i.lair ? link(i.lair) : i.wandering ? "wandering" : "—") +
+    (i.mother ? row("Mother", link(i.mother)) : "") +
+    row("Raids", i.raids.toLocaleString()) +
+    row("People killed", i.kills.toLocaleString()) +
+    (i.wounds ? row("Scars", "▮".repeat(Math.min(8, i.wounds))) : "") +
+    (i.killedBy ? row("Slain by", link(i.killedBy)) : "") +
+    (i.grudges.length ? `<h3>Remembers, and hates</h3><div class="chips">${i.grudges.map((g) => link(g)).join(" ")}</div>` : "") +
+    `<h3>Deeds</h3>${eventList(i.events)}`
+  );
+}
+
+export function renderEntity(el: HTMLElement, info: InspectInfo, back: boolean, year = 0): void {
   el.classList.remove("hidden");
   const body =
     info.kind === "settlement" ? settlement(info) :
     info.kind === "character" ? character(info) :
-    info.kind === "house" ? house(info) : faction(info);
+    info.kind === "house" ? house(info) :
+    info.kind === "volcano" ? volcano(info, year) :
+    info.kind === "dragon" ? dragon(info) : faction(info);
   const scroll = el.scrollTop;
   el.innerHTML = (back ? `<button class="back" title="Back">‹ Back</button>` : "") + body;
   el.scrollTop = scroll;

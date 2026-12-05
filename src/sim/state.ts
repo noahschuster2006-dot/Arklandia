@@ -278,7 +278,7 @@ export interface SimState {
   setup: SimSetup;
   world: World;
   year: number;
-  nextId: { settlement: number; faction: number; culture: number; character: number; house: number; chronicle: number };
+  nextId: { settlement: number; faction: number; culture: number; character: number; house: number; chronicle: number; egg: number };
   settlements: Settlement[];
   factions: Faction[];
   cultures: Culture[];
@@ -296,8 +296,73 @@ export interface SimState {
   tileSettlement: Int32Array;
   counters: Record<string, number>;
   homeland: HomelandState | null;
+  dragons: Dragon[];
+  /** ids of living dragons */
+  livingDragons: number[];
+  eggs: Egg[];
+  dragonStats: DragonStats;
   /** generic per-system extension slots, filled by later milestones */
   ext: Record<string, unknown>;
+}
+
+// ---- Dragons (§6) ----------------------------------------------------------------------
+export type DragonSpeciesId = "MAGMA_WYRM" | "FROST_DRAKE" | "SUN_DRAGON" | "ASH_SERPENT" | "STORM_DRAKE" | "DUNE_DRAGON" | "BOG_HYDRA";
+
+export interface Dragon {
+  id: number;
+  name: string;
+  epithet: string;
+  species: DragonSpeciesId;
+  sex: 0 | 1;
+  born: number;
+  died: number;
+  deathCause: string;
+  /** faction that killed it, -1 if none */
+  killedBy: number;
+  mother: number;
+  /** volcano id; -1 = wandering or non-volcanic lair */
+  lair: number;
+  /** tile of the current lair (or where it wanders) */
+  tile: number;
+  hunger: number;
+  nextRaid: number;
+  kills: number;
+  raids: number;
+  wounds: number;
+  /** settlement id → year until which it avoids that place (danger memory) */
+  avoid: Record<number, number>;
+  /** settlement id → year until which it seeks vengeance there */
+  grudge: Record<number, number>;
+  legendary: boolean;
+  personality: string;
+  /** bonded rider (character id), -1 if none (M5) */
+  rider: number;
+  /** settlement holding it in captivity / forge-hatched there (M5), -1 wild */
+  tamedAt: number;
+}
+
+export interface Egg {
+  id: number;
+  species: DragonSpeciesId;
+  mother: number;
+  /** volcano it lies in; -1 if stolen */
+  volcano: number;
+  /** settlement holding a stolen egg */
+  heldBy: number;
+  laid: number;
+  hatchAt: number;
+}
+
+export interface DragonStats {
+  hatched: number;
+  killed: number;
+  killedBySpecies: Record<string, number>;
+  hatchedBySpecies: Record<string, number>;
+  flights: number;
+  flightDeaths: number;
+  raidDeaths: number;
+  eruptions: number;
+  supervolcanoes: number;
 }
 
 export interface HomelandState {

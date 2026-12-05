@@ -1,12 +1,201 @@
 {
-  "_comment": "The seven dragon species (GAME_DESIGN.md §6.2), keyed by the volcano climate they live in.",
-  "species": [
-    { "id": "MAGMA_WYRM", "name": "Magma Wyrm", "climate": "TROPICAL", "color": "#ff6a2b", "element": "FIRE" },
-    { "id": "FROST_DRAKE", "name": "Frost Drake", "climate": "ARCTIC", "color": "#8fd3ff", "element": "FROST" },
-    { "id": "SUN_DRAGON", "name": "Sun Dragon", "climate": "PEAK", "color": "#ffd75e", "element": "LIGHT" },
-    { "id": "ASH_SERPENT", "name": "Ash Serpent", "climate": "TEMPERATE", "color": "#a39a94", "element": "ASH" },
-    { "id": "STORM_DRAKE", "name": "Storm Drake", "climate": "COASTAL", "color": "#7b8cff", "element": "STORM" },
-    { "id": "DUNE_DRAGON", "name": "Dune Dragon", "climate": "DESERT", "color": "#e3a94f", "element": "WIND" },
-    { "id": "BOG_HYDRA", "name": "Bog Hydra", "climate": "SWAMP", "color": "#7fbf6a", "element": "EARTH" }
-  ]
+ "_comment": "The seven dragon species (GAME_DESIGN.md \u00a76.2), keyed by the volcano climate they live in. raidEvery = years between hunger raids; strength scales raid deaths; rangeMod adjusts hunting radius; herdBias = share of a raid spent on herds (food) instead of people; burnChance = chance a raid burns buildings; plague = plague seeded by raids (Ash Serpent); desert = chance a raid desertifies a tile (Dune Dragon); regen = chance to shrug off a killing blow (Bog Hydra); sea = raids sea lanes; cunning drives Sun Dragon intelligence.",
+ "species": [
+  {
+   "id": "MAGMA_WYRM",
+   "name": "Magma Wyrm",
+   "climate": "TROPICAL",
+   "color": "#ff6a2b",
+   "element": "FIRE",
+   "raidEvery": [
+    4,
+    8
+   ],
+   "strength": 1.4,
+   "rangeMod": -1,
+   "herdBias": 0.2,
+   "burnChance": 0.7,
+   "plague": 0,
+   "desert": 0,
+   "regen": 0,
+   "sea": 0,
+   "lifespan": 950,
+   "cunning": 0.4,
+   "epithets": [
+    "the Molten",
+    "Cinderjaw",
+    "the Red Ruin",
+    "Slag-Mother",
+    "the Kiln"
+   ]
+  },
+  {
+   "id": "FROST_DRAKE",
+   "name": "Frost Drake",
+   "climate": "ARCTIC",
+   "color": "#8fd3ff",
+   "element": "FROST",
+   "raidEvery": [
+    5,
+    10
+   ],
+   "strength": 1.0,
+   "rangeMod": 0,
+   "herdBias": 0.7,
+   "burnChance": 0.1,
+   "plague": 0,
+   "desert": 0,
+   "regen": 0,
+   "sea": 0,
+   "lifespan": 1000,
+   "cunning": 0.5,
+   "epithets": [
+    "the White Hunger",
+    "Rimefang",
+    "the Long Winter",
+    "Frostmaw",
+    "the Pale"
+   ]
+  },
+  {
+   "id": "SUN_DRAGON",
+   "name": "Sun Dragon",
+   "climate": "PEAK",
+   "color": "#ffd75e",
+   "element": "LIGHT",
+   "raidEvery": [
+    7,
+    12
+   ],
+   "strength": 1.2,
+   "rangeMod": 1,
+   "herdBias": 0.3,
+   "burnChance": 0.5,
+   "plague": 0,
+   "desert": 0,
+   "regen": 0,
+   "sea": 0,
+   "lifespan": 1400,
+   "cunning": 0.95,
+   "epithets": [
+    "the Golden",
+    "Dawnbringer",
+    "the High Eye",
+    "Kingsbane",
+    "the Cold Patience"
+   ]
+  },
+  {
+   "id": "ASH_SERPENT",
+   "name": "Ash Serpent",
+   "climate": "TEMPERATE",
+   "color": "#a39a94",
+   "element": "ASH",
+   "raidEvery": [
+    4,
+    9
+   ],
+   "strength": 0.9,
+   "rangeMod": 0,
+   "herdBias": 0.3,
+   "burnChance": 0.4,
+   "plague": 0.25,
+   "desert": 0,
+   "regen": 0,
+   "sea": 0,
+   "lifespan": 900,
+   "cunning": 0.6,
+   "epithets": [
+    "the Ash Queen",
+    "Smokecoil",
+    "the Grey Choke",
+    "Lungrot",
+    "the Veil"
+   ]
+  },
+  {
+   "id": "STORM_DRAKE",
+   "name": "Storm Drake",
+   "climate": "COASTAL",
+   "color": "#7b8cff",
+   "element": "STORM",
+   "raidEvery": [
+    3,
+    7
+   ],
+   "strength": 0.9,
+   "rangeMod": 1,
+   "herdBias": 0.3,
+   "burnChance": 0.35,
+   "plague": 0,
+   "desert": 0,
+   "regen": 0,
+   "sea": 1,
+   "lifespan": 850,
+   "cunning": 0.6,
+   "epithets": [
+    "the Thunderer",
+    "Shipbreaker",
+    "Stormcrown",
+    "the Bright Wrath",
+    "Gale-Rider"
+   ]
+  },
+  {
+   "id": "DUNE_DRAGON",
+   "name": "Dune Dragon",
+   "climate": "DESERT",
+   "color": "#e3a94f",
+   "element": "WIND",
+   "raidEvery": [
+    5,
+    10
+   ],
+   "strength": 1.0,
+   "rangeMod": 1,
+   "herdBias": 0.5,
+   "burnChance": 0.3,
+   "plague": 0,
+   "desert": 0.08,
+   "regen": 0,
+   "sea": 0,
+   "lifespan": 950,
+   "cunning": 0.55,
+   "epithets": [
+    "the Sandstorm",
+    "Dunewalker",
+    "the Thirst",
+    "the Scouring",
+    "Glassmaker"
+   ]
+  },
+  {
+   "id": "BOG_HYDRA",
+   "name": "Bog Hydra",
+   "climate": "SWAMP",
+   "color": "#7fbf6a",
+   "element": "EARTH",
+   "raidEvery": [
+    6,
+    11
+   ],
+   "strength": 1.1,
+   "rangeMod": -1,
+   "herdBias": 0.5,
+   "burnChance": 0.1,
+   "plague": 0.1,
+   "desert": 0,
+   "regen": 0.5,
+   "sea": 0,
+   "lifespan": 1100,
+   "cunning": 0.35,
+   "epithets": [
+    "the Many-Throated",
+    "Mirecoil",
+    "the Rot",
+    "Bonebiter",
+    "the Undying"
+   ]
+  }
+ ]
 }

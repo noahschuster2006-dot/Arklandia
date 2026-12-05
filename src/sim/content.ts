@@ -73,7 +73,7 @@ export const LINE_BONUS: Record<SpeciesId, Record<string, number>> = {
 /** Tunable global constants (§17 balance). Kept in one place for the batch tuner. */
 export const TUNING = {
   /** people per land tile at food multiplier 1, before biome and fertility */
-  KBASE: 260,
+  KBASE: 130,
   RESEARCH_SCALE: 0.16,
   MAINT_FAIL_YEARS: 10,
   NOTABLE_CAP: 6000,

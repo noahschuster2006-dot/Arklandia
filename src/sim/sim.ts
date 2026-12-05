@@ -6,6 +6,7 @@ import { characterActions } from "./systems/actions";
 import { lifeCycle, successions } from "./systems/characters";
 import { factionUpkeep } from "./systems/factions";
 import { decayRecords, spreadRecords, techStep, updateFactionPop } from "./systems/knowledge";
+import { burningFlights, calendarStep, dragonLife, dragonRaids, initDragons, volcanoStep } from "./systems/dragons";
 import { colonise, growSettlements, recomputeCatchments, rollHarvests } from "./systems/settlements";
 import { startWreck, homelandStep } from "./start/wreck";
 import { generateWorld } from "./worldgen";
@@ -50,7 +51,7 @@ export class Simulation {
       setup: full,
       world,
       year: 0,
-      nextId: { settlement: 0, faction: 0, culture: 0, character: 0, house: 0, chronicle: 0 },
+      nextId: { settlement: 0, faction: 0, culture: 0, character: 0, house: 0, chronicle: 0, egg: 0 },
       settlements: [],
       factions: [],
       cultures: [],
@@ -64,6 +65,10 @@ export class Simulation {
       tileSettlement: new Int32Array(N).fill(-1),
       counters: {},
       homeland: null,
+      dragons: [],
+      livingDragons: [],
+      eggs: [],
+      dragonStats: { hatched: 0, killed: 0, killedBySpecies: {}, hatchedBySpecies: {}, flights: 0, flightDeaths: 0, raidDeaths: 0, eruptions: 0, supervolcanoes: 0 },
       ext: {},
     };
     this.state.year = 1;
@@ -124,6 +129,12 @@ export class Simulation {
 }
 
 // ---- core systems (M2) ------------------------------------------------------------------
+registerSystem({ id: "init:dragons", order: 0, run: (sim) => initDragons(sim.state, sim.rng("dragons-init")) });
+registerSystem({ id: "volcanoes", order: 5, run: (sim) => volcanoStep(sim.state, sim.rng("volcanoes")) });
+registerSystem({ id: "dragonlife", order: 20, run: (sim) => dragonLife(sim.state, sim.rng("dragons")) });
+registerSystem({ id: "flights", order: 30, run: (sim) => burningFlights(sim.state, sim.rng("flights")) });
+registerSystem({ id: "raids", order: 31, run: (sim) => dragonRaids(sim.state, sim.rng("raids")) });
+registerSystem({ id: "calendar", order: 64, run: (sim) => calendarStep(sim.state, sim.rng("calendar")) });
 registerSystem({ id: "harvest", order: 10, run: (sim) => rollHarvests(sim.state, sim.rng("harvest")) });
 registerSystem({ id: "growth", order: 40, run: (sim) => growSettlements(sim.state, sim.rng("growth")) });
 registerSystem({ id: "lifecycle", order: 41, run: (sim) => lifeCycle(sim.state, sim.rng("life")) });

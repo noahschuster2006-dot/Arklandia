@@ -130,7 +130,8 @@ function harvestFactor(state: SimState, rng: Rng, s: Settlement): number {
   const dark = (state.ext.darkYears as number) ?? 0;
   const regional = (state.ext.harvest as Record<number, number>)?.[state.world.tiles.continent[s.tile]] ?? 1;
   const local = 0.92 + rng.next() * 0.16;
-  return regional * local * (dark > 0 ? 0.45 : 1);
+  const ash = (state.ext.ash as Record<number, number>)?.[s.id] ?? 0;
+  return regional * local * (dark > 0 ? 0.45 : 1) * (ash > state.year ? 0.6 : 1);
 }
 
 export function rollHarvests(state: SimState, rng: Rng): void {
@@ -237,7 +238,7 @@ export function findColonySite(state: SimState, rng: Rng, from: Settlement, spec
         }
         if (tooClose) continue;
         const danger = pressure ? pressure[n] : 0;
-        const score = potential * (1 - Math.min(0.95, danger)) * (tiles.riverFlow[n] > 0 ? 1.3 : 1) / (1 + d * 0.12) * (0.8 + rng.next() * 0.4);
+        const score = potential * (1 - Math.min(0.97, danger * 0.97)) * (tiles.riverFlow[n] > 0 ? 1.3 : 1) / (1 + d * 0.12) * (0.8 + rng.next() * 0.4);
         if (score > bestScore) {
           bestScore = score;
           best = n;

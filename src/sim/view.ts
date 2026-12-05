@@ -4,6 +4,8 @@ import type { Character, ChronicleEntry, Faction, House, Settlement, SimState, S
 import { CF, TRAIT_NAMES } from "./state";
 import { MEDIUM_NAMES, READABLE, recordTitle } from "./systems/knowledge";
 import { maxEra, settlementPop } from "./util";
+import { AGE, DRAGON_SPECIES, dragonLabel, stageOf } from "./systems/dragons";
+import type { Dragon } from "./state";
 
 export interface TownView {
   id: number;
@@ -38,9 +40,14 @@ export interface Frame {
   chronicle: ChronicleEntry[];
   stats: StatsSample | null;
   totals: { pop: number; notables: number; houses: number; towns: number };
+  volcanoes: { state: string; heat: number; n: number; nextFlight: number; period: number }[];
+  /** Burning Flights since the previous frame */
+  flights: { chain: number; year: number; n: number }[];
+  dragons: { alive: number; hatched: number; killed: number; eggs: number };
+  darkYears: number;
 }
 
-export function buildFrame(state: SimState, sinceChronicleId: number): Frame {
+export function buildFrame(state: SimState, sinceChronicleId: number, sinceYear = -1): Frame {
   const towns: TownView[] = [];
   let pop = 0;
   for (const s of state.settlements) {
@@ -73,6 +80,13 @@ export function buildFrame(state: SimState, sinceChronicleId: number): Frame {
       houses: state.houses.filter((h) => h.extinct < 0).length,
       towns: towns.length,
     },
+    volcanoes: state.world.volcanoes.map((v) => {
+      const fl = state.world.chains[v.chainId]?.flight;
+      return { state: v.state, heat: v.heat, n: v.residents.length, nextFlight: fl?.nextYear ?? 0, period: fl?.period ?? 0 };
+    }),
+    flights: ((state.ext.recentFlights as Frame["flights"]) ?? []).filter((f) => f.year > sinceYear),
+    dragons: { alive: state.livingDragons.length, hatched: state.dragonStats.hatched, killed: state.dragonStats.killed, eggs: state.eggs.length },
+    darkYears: (state.ext.darkYears as number) ?? 0,
   };
 }
 
@@ -94,7 +108,7 @@ function factionView(state: SimState, f: Faction, towns: TownView[]): FactionVie
 // ---- inspector payloads -------------------------------------------------------------
 
 export interface Ref {
-  kind: "character" | "house" | "settlement" | "faction";
+  kind: "character" | "house" | "settlement" | "faction" | "volcano" | "dragon";
   id: number;
   label: string;
 }
@@ -194,7 +208,58 @@ export interface FactionInfo {
   dynasties: { house: Ref; from: number }[];
 }
 
-export type InspectInfo = SettlementInfo | CharacterInfo | HouseInfo | FactionInfo;
+export interface DragonRow extends Ref {
+  sub: string;
+  color: string;
+}
+
+export interface VolcanoInfo {
+  kind: "volcano";
+  id: number;
+  name: string;
+  tile: number;
+  state: string;
+  heat: number;
+  sizeTier: number;
+  climate: string;
+  species: string;
+  color: string;
+  ridge: Ref[];
+  period: number;
+  nextFlight: number;
+  residents: DragonRow[];
+  eggs: { laid: number; hatchAt: number }[];
+  calendars: (Ref & { age: number; correct: boolean })[];
+  events: ChronicleEntry[];
+}
+
+export interface DragonInfo {
+  kind: "dragon";
+  id: number;
+  name: string;
+  species: string;
+  color: string;
+  element: string;
+  sex: string;
+  born: number;
+  died: number;
+  age: number;
+  stage: string;
+  deathCause: string;
+  killedBy: Ref | null;
+  lair: Ref | null;
+  wandering: boolean;
+  mother: Ref | null;
+  kills: number;
+  raids: number;
+  wounds: number;
+  legendary: boolean;
+  personality: string;
+  grudges: Ref[];
+  events: ChronicleEntry[];
+}
+
+export type InspectInfo = SettlementInfo | CharacterInfo | HouseInfo | FactionInfo | VolcanoInfo | DragonInfo;
 
 const charRef = (state: SimState, id: number): Ref | null => {
   const c = state.characters[id];
@@ -239,6 +304,10 @@ function eventsAbout(state: SimState, key: "settlements" | "chars" | "houses" | 
 
 export function inspect(state: SimState, kind: Ref["kind"], id: number): InspectInfo | null {
   switch (kind) {
+    case "volcano":
+      return volcanoInfo(state, id);
+    case "dragon":
+      return dragonInfo(state, id);
     case "settlement": {
       const s = state.settlements[id];
       if (!s) return null;
@@ -316,6 +385,70 @@ export function inspect(state: SimState, kind: Ref["kind"], id: number): Inspect
   }
   return null;
 }
+
+function dragonRow(state: SimState, d: Dragon): DragonRow {
+  const sp = DRAGON_SPECIES[d.species];
+  const a = (d.died >= 0 ? d.died : state.year) - d.born;
+  const label = d.name ? (d.epithet ? `${d.name} ${d.epithet}` : d.name) : `${stageOf(d, state.year)} ${sp.name}`;
+  const sub = d.died >= 0 ? `d. Y${d.died}` : `${a} · ${d.sex === 0 ? "♀" : "♂"} · ${stageOf(d, state.year)}`;
+  return { kind: "dragon", id: d.id, label, sub, color: sp.color };
+}
+
+function volcanoInfo(state: SimState, id: number): VolcanoInfo | null {
+  const v = state.world.volcanoes[id];
+  if (!v) return null;
+  const chain = state.world.chains[v.chainId];
+  const spId = Object.values(DRAGON_SPECIES).find((x) => x.climate === v.climate);
+  const calendars: VolcanoInfo["calendars"] = [];
+  for (const s of state.settlements) {
+    if (!s.alive) continue;
+    const r = s.records.find((x) => x.kind === "CALENDAR" && x.subject === String(v.chainId) && x.integrity >= READABLE);
+    if (!r || r.period === undefined || r.phase === undefined) continue;
+    const off = (((chain.flight.nextYear - r.phase) % r.period) + r.period) % r.period;
+    calendars.push({ kind: "settlement", id: s.id, label: s.name, age: state.year - r.created, correct: off <= 1 || off >= r.period - 1 });
+  }
+  const residents = v.residents.map((x) => state.dragons[x]).filter((d) => d.died < 0)
+    .sort((a, b) => a.born - b.born).map((d) => dragonRow(state, d));
+  const events: ChronicleEntry[] = [];
+  for (let i = state.chronicle.length - 1; i >= 0 && events.length < 12; i--) {
+    const e = state.chronicle[i];
+    if (e.volcanoes?.includes(id)) events.push(e);
+  }
+  return {
+    kind: "volcano", id, name: v.name, tile: v.tile, state: v.state, heat: v.heat, sizeTier: v.sizeTier, climate: v.climate,
+    species: spId?.name ?? "—", color: spId?.color ?? "#888",
+    ridge: chain.volcanoes.filter((x) => x !== id).map((x) => ({ kind: "volcano" as const, id: x, label: state.world.volcanoes[x].name })),
+    period: chain.flight.period, nextFlight: chain.flight.nextYear, residents,
+    eggs: state.eggs.filter((e) => e.volcano === id).map((e) => ({ laid: e.laid, hatchAt: e.hatchAt })),
+    calendars: calendars.slice(0, 30), events,
+  };
+}
+
+function dragonInfo(state: SimState, id: number): DragonInfo | null {
+  const d = state.dragons[id];
+  if (!d) return null;
+  const sp = DRAGON_SPECIES[d.species];
+  const a = (d.died >= 0 ? d.died : state.year) - d.born;
+  const lairV = d.lair >= 0 ? state.world.volcanoes[d.lair] : null;
+  const events: ChronicleEntry[] = [];
+  for (let i = state.chronicle.length - 1; i >= 0 && events.length < 20; i--) {
+    const e = state.chronicle[i];
+    if (e.dragons?.includes(id)) events.push(e);
+  }
+  const mother = state.dragons[d.mother];
+  return {
+    kind: "dragon", id, name: d.name ? dragonLabel(state, d) : `An unnamed ${sp.name.toLowerCase()}`, species: sp.name, color: sp.color,
+    element: sp.element, sex: d.sex === 0 ? "Female" : "Male", born: d.born, died: d.died, age: a,
+    stage: d.died >= 0 ? "Dead" : stageOf(d, state.year), deathCause: d.deathCause,
+    killedBy: d.killedBy >= 0 ? factionRef(state, d.killedBy) : null,
+    lair: lairV ? { kind: "volcano", id: lairV.id, label: lairV.name } : null, wandering: d.lair < 0 && d.died < 0,
+    mother: mother ? dragonRow(state, mother) : null, kills: d.kills, raids: d.raids, wounds: d.wounds,
+    legendary: d.legendary, personality: d.personality,
+    grudges: Object.entries(d.grudge).filter(([, y]) => y > state.year).map(([sid]) => townRef(state, Number(sid))!).filter(Boolean),
+    events,
+  };
+}
+export { AGE };
 
 const ROLE_ORDER = ["ruler", "rider", "general", "priest", "scribe", "smith", "steward", "merchant", "explorer", "hunter"];
 function roleRank(c: Character): number {

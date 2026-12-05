@@ -131,7 +131,7 @@ export function recordTitle(state: SimState, r: KRecord): string {
     case "SCRIPTURE":
       return (state.ext.scriptureNames as Record<string, string>)?.[r.subject] ?? "the holy text";
     case "CALENDAR":
-      return `the calendar of the ${r.subject} flights`;
+      return `the calendar of the ${state.world.volcanoes[state.world.chains[Number(r.subject)]?.volcanoes[0]]?.name ?? r.subject} flights`;
     case "HISTORY":
       return "the old histories";
     case "CODEX":

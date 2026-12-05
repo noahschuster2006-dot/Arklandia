@@ -186,3 +186,4 @@ ul.records li.faded { opacity: 0.45; text-decoration: line-through; }
   box-shadow: 0 8px 30px rgba(0,0,0,0.45); z-index: 20;
 }
 .dropdown .menu button { text-align: left; }
+b.bad, .warn { color: #ff9a85; }

@@ -12,6 +12,7 @@ import {
 } from "pixi.js";
 import type { World } from "../sim/types";
 import {
+  buildFlightFlash,
   buildFlights,
   buildHexGrid,
   buildRealms,
@@ -85,6 +86,8 @@ export class MapView {
   private flightCtx: GraphicsContext | null = null;
   private highlightChain = -1;
   private glowTexture!: Texture;
+  private flashes: { gfx: Graphics[]; ctx: GraphicsContext; start: number }[] = [];
+  private now = 0;
   private realmCtx: GraphicsContext | null = null;
   private townCtx: GraphicsContext | null = null;
   private townLabelData: TownLabel[] = [];
@@ -202,6 +205,8 @@ export class MapView {
     this.hover.clear();
     this.realmCtx?.destroy();
     this.townCtx?.destroy();
+    for (const f of this.flashes) f.ctx.destroy();
+    this.flashes = [];
     this.realmCtx = this.townCtx = null;
     this.townLabelData = [];
     this.fitWorld();
@@ -255,6 +260,19 @@ export class MapView {
       c.townLabels.visible = L.towns && L.labels;
     }
     this.updateLabelScale();
+  }
+
+  /** Show a Burning Flight sweeping its loop for a few seconds. */
+  flashFlight(chainId: number, dragons: number): void {
+    if (!this.world || this.flashes.length > 12) return;
+    const ctx = buildFlightFlash(this.world, S, chainId, dragons);
+    const gfx = this.copies.map((c) => {
+      const g = new Graphics(ctx);
+      g.blendMode = "add";
+      c.root.addChildAt(g, c.root.getChildIndex(c.towns));
+      return g;
+    });
+    this.flashes.push({ gfx, ctx, start: this.now });
   }
 
   /** Political overlay from the tile→faction array (redrawn only when ownership changes). */
@@ -489,6 +507,19 @@ export class MapView {
 
   private animate(timeMs: number): void {
     const t = timeMs / 1000;
+    this.now = t;
+    for (let i = this.flashes.length - 1; i >= 0; i--) {
+      const f = this.flashes[i];
+      const k = (t - f.start) / 3.5;
+      if (k >= 1) {
+        for (const g of f.gfx) g.destroy();
+        f.ctx.destroy();
+        this.flashes.splice(i, 1);
+        continue;
+      }
+      const a = k < 0.15 ? k / 0.15 : (1 - k) / 0.85;
+      for (const g of f.gfx) g.alpha = a * (0.85 + 0.15 * Math.sin(t * 14));
+    }
     for (const c of this.copies) {
       if (!c.glows.visible) continue;
       for (const child of c.glows.children) {

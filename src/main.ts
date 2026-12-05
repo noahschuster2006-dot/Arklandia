@@ -95,6 +95,15 @@ function onFrame(f: Frame, rate: number) {
   const labels: TownLabel[] = towns.map((t) => ({ id: t.id, tile: t.tile, name: t.name, pop: t.pop, capital: t.capital }));
   view.setTowns(marks, labels);
   chronicle.add(f.chronicle);
+  f.volcanoes.forEach((v, i) => {
+    const wv = world.volcanoes[i];
+    wv.state = v.state as typeof wv.state;
+    wv.heat = v.heat;
+    const ch = world.chains[wv.chainId];
+    ch.flight.nextYear = v.nextFlight;
+    ch.flight.period = v.period;
+  });
+  for (const fl of f.flights) view.flashFlight(fl.chain, fl.n);
   const tot = f.totals;
   $("stats").innerHTML =
     `<span><b>${tot.pop.toLocaleString()}</b> people</span>` +
@@ -102,6 +111,8 @@ function onFrame(f: Frame, rate: number) {
     `<span><b>${f.factions.length}</b> realm${f.factions.length === 1 ? "" : "s"}</span>` +
     `<span><b>${tot.houses}</b> Houses</span>` +
     `<span><b>${tot.notables.toLocaleString()}</b> notables</span>` +
+    `<span><b>${f.dragons.alive}</b> dragons</span>` +
+    (f.darkYears > 0 ? `<span class="warn">Dark years: ${f.darkYears}</span>` : "") +
     (speed > 0 ? `<span class="hint">${Math.round(rate)} yrs/s</span>` : `<span class="hint">Paused · Space to play</span>`);
   scheduleInspectorRefresh();
 }
@@ -127,10 +138,11 @@ async function showEntity(kind: Ref["kind"], id: number, push = true) {
     closeInspector();
     return;
   }
-  renderEntity(el, info, backStack.length > 0);
+  renderEntity(el, info, backStack.length > 0, year);
   if (push) {
-    const tile = info.kind === "settlement" ? info.tile : -1;
+    const tile = info.kind === "settlement" || info.kind === "volcano" ? info.tile : -1;
     if (tile >= 0) view.selectTile(tile);
+    view.highlightFlight(info.kind === "volcano" ? world.volcanoes[info.id].chainId : -1);
   }
 }
 
@@ -162,7 +174,9 @@ function onSelectTile(tile: number) {
   open = null;
   const t = townByTile.get(tile);
   view.highlightFlight(-1);
+  const vid = world.tiles.volcano[tile];
   if (t) void showEntity("settlement", t.id);
+  else if (vid >= 0 && world.volcanoes[vid].tile === tile) void showEntity("volcano", vid);
   else showTile(tile);
 }
 

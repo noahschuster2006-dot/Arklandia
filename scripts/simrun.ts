@@ -22,7 +22,7 @@ for (let y = 0; y < years; y++) {
     const pop = s.settlements.filter((x) => x.alive).reduce((a, x) => a + settlementPop(x), 0);
     const f = s.factions.filter((x) => x.alive);
     const techs = f.map((x) => TECHS.filter((t) => x.tech.known[t.index]).map((t) => t.id).join(","));
-    console.log(`  -- Y${s.year}: pop ${Math.round(pop)} towns ${s.settlements.filter((x) => x.alive).length} factions ${f.length} notables ${s.living.length} houses ${s.houses.filter((h) => h.extinct < 0).length} | ${techs[0]?.slice(0, 160)}`);
+    console.log(`  -- Y${s.year}: pop ${Math.round(pop)} towns ${s.settlements.filter((x) => x.alive).length} factions ${f.length} notables ${s.living.length} dragons ${s.livingDragons.length} eggs ${s.eggs.length} hatched ${s.dragonStats.hatched} killed ${s.dragonStats.killed} houses ${s.houses.filter((h) => h.extinct < 0).length} | ${techs[0]?.slice(0, 160)}`);
   }
 }
 const dt = performance.now() - t1;

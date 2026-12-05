@@ -267,3 +267,15 @@ export function buildTowns(world: World, S: number, towns: TownMark[]): Graphics
   }
   return ctx;
 }
+
+/** A Burning Flight in progress: a broad fiery band along the loop (animated by the view). */
+export function buildFlightFlash(world: World, S: number, chainId: number, dragons: number): GraphicsContext {
+  const ctx = new GraphicsContext();
+  const chain = world.chains[chainId];
+  const pts = closedSpline(chain.flight.path).map((v) => v * S);
+  const w = Math.min(1.6, 0.45 + dragons * 0.05) * S;
+  ctx.poly(pts, true).stroke({ width: w * 2.2, color: 0xff3d00, alpha: 0.22, join: "round" });
+  ctx.poly(pts, true).stroke({ width: w, color: 0xff7a1a, alpha: 0.75, join: "round" });
+  ctx.poly(pts, true).stroke({ width: w * 0.3, color: 0xffe08a, alpha: 0.9, join: "round" });
+  return ctx;
+}
