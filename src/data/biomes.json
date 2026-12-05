@@ -1,0 +1,16 @@
+{
+  "_comment": "Biome definitions (GAME_DESIGN.md §4.2). Colours are base tints for the clean map style. Order matches the Biome enum.",
+  "biomes": [
+    { "id": "OCEAN", "name": "Ocean", "color": "#24405c", "baseCapacity": 0 },
+    { "id": "COAST", "name": "Coast", "color": "#b8bd86", "baseCapacity": 1.1 },
+    { "id": "PLAINS", "name": "Plains", "color": "#a7b56b", "baseCapacity": 1.0 },
+    { "id": "FOREST", "name": "Forest", "color": "#6a9452", "baseCapacity": 0.7 },
+    { "id": "DEEP_FOREST", "name": "Deep Forest", "color": "#41703f", "baseCapacity": 0.45 },
+    { "id": "HILLS", "name": "Hills", "color": "#a3a072", "baseCapacity": 0.6 },
+    { "id": "HIGH_MOUNTAINS", "name": "High Mountains", "color": "#8d867a", "baseCapacity": 0.15 },
+    { "id": "VOLCANIC_CALDERA", "name": "Volcanic Caldera", "color": "#4d3b35", "baseCapacity": 0.05 },
+    { "id": "TUNDRA", "name": "Tundra", "color": "#b9c3b6", "baseCapacity": 0.2 },
+    { "id": "DESERT", "name": "Desert", "color": "#dcc48f", "baseCapacity": 0.15 },
+    { "id": "SWAMP", "name": "Swamp", "color": "#62775a", "baseCapacity": 0.4 }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "arklandia",
+  "version": "0.1.0",
+  "description": "Arklandia: a 10,000-year world history simulator",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "typecheck": "tsc --noEmit",
+    "worldstats": "tsx scripts/worldstats.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "5.9",
+    "vite": "^8.4.1"
+  },
+  "dependencies": {
+    "pixi.js": "^8.23.0"
+  },
+  "private": true,
+  "type": "module"
+}

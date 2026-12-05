@@ -1,0 +1,194 @@
+// Vector overlays shared across the three wrap copies via GraphicsContext (§14.1).
+import { GraphicsContext } from "pixi.js";
+import { SQRT3 } from "../sim/hex";
+import type { World } from "../sim/types";
+import { CATEGORICAL, SPECIES_BY_CLIMATE } from "./palette";
+
+/** Rivers as smoothed polylines, widening downstream. */
+export function buildRivers(world: World, S: number): GraphicsContext {
+  const { grid, tiles } = world;
+  const ctx = new GraphicsContext();
+  const N = grid.count;
+  const isRiver = (i: number) => i >= 0 && tiles.land[i] === 1 && tiles.riverFlow[i] > 0;
+  const hasUpstream = new Uint8Array(N);
+  for (let i = 0; i < N; i++) {
+    if (isRiver(i) && tiles.downstream[i] >= 0) hasUpstream[tiles.downstream[i]] = 1;
+  }
+  const drawn = new Uint8Array(N);
+  for (let s = 0; s < N; s++) {
+    if (!isRiver(s) || hasUpstream[s]) continue; // start at sources
+    const pts: number[] = [];
+    const flows: number[] = [];
+    let i = s;
+    let x = grid.cx[i], y = grid.cy[i];
+    pts.push(x, y);
+    flows.push(tiles.riverFlow[i]);
+    for (let guard = 0; guard < 400; guard++) {
+      const d = tiles.downstream[i];
+      if (d < 0) break;
+      x += grid.wrapDx(grid.cx[d] - grid.cx[i]);
+      y = grid.cy[d];
+      if (!tiles.land[d]) {
+        // run into the sea: stop just past the shore
+        const px = pts[pts.length - 2], py = pts[pts.length - 1];
+        pts.push(px + (x - px) * 0.6, py + (y - py) * 0.6);
+        flows.push(flows[flows.length - 1]);
+        break;
+      }
+      pts.push(x, y);
+      flows.push(tiles.riverFlow[d] || tiles.riverFlow[i]);
+      if (drawn[d]) break; // joined an existing river
+      drawn[d] = 1;
+      i = d;
+    }
+    drawn[s] = 1;
+    if (pts.length < 4) continue;
+    // Chaikin smoothing (2 passes), keeping endpoints.
+    let P = pts, F = flows;
+    for (let pass = 0; pass < 2; pass++) {
+      const nP: number[] = [P[0], P[1]];
+      const nF: number[] = [F[0]];
+      for (let k = 0; k < P.length / 2 - 1; k++) {
+        const ax = P[k * 2], ay = P[k * 2 + 1], bx = P[k * 2 + 2], by = P[k * 2 + 3];
+        nP.push(ax * 0.75 + bx * 0.25, ay * 0.75 + by * 0.25, ax * 0.25 + bx * 0.75, ay * 0.25 + by * 0.75);
+        nF.push(F[k], F[k + 1]);
+      }
+      nP.push(P[P.length - 2], P[P.length - 1]);
+      nF.push(F[F.length - 1]);
+      P = nP;
+      F = nF;
+    }
+    for (let k = 0; k < P.length / 2 - 1; k++) {
+      const w = Math.min(0.32, 0.07 + Math.sqrt(F[k]) * 0.035) * S;
+      ctx.moveTo(P[k * 2] * S, P[k * 2 + 1] * S).lineTo(P[k * 2 + 2] * S, P[k * 2 + 3] * S);
+      ctx.stroke({ width: w, color: 0x3d6f95, cap: "round", alpha: 0.95 });
+    }
+  }
+  return ctx;
+}
+
+export function buildHexGrid(world: World, S: number): GraphicsContext {
+  const { grid } = world;
+  const ctx = new GraphicsContext();
+  for (let i = 0; i < grid.count; i++) {
+    const x = grid.cx[i] * S, y = grid.cy[i] * S;
+    const pts: number[] = [];
+    for (let k = 0; k < 6; k++) {
+      const a = Math.PI / 6 + (k * Math.PI) / 3;
+      pts.push(x + Math.cos(a) * S, y + Math.sin(a) * S);
+    }
+    ctx.poly(pts, true);
+  }
+  ctx.stroke({ width: 0.6, color: 0x111111, alpha: 0.18 });
+  return ctx;
+}
+
+export function hexOutline(ctx: GraphicsContext, x: number, y: number, S: number, color: number, width: number) {
+  const pts: number[] = [];
+  for (let k = 0; k < 6; k++) {
+    const a = Math.PI / 6 + (k * Math.PI) / 3;
+    pts.push(x + Math.cos(a) * S, y + Math.sin(a) * S);
+  }
+  ctx.poly(pts, true).stroke({ width, color, alpha: 0.95 });
+}
+
+/** Catmull-Rom closed curve sampled into points. */
+export function closedSpline(path: number[], samplesPerSeg = 10): number[] {
+  const n = path.length / 2;
+  const out: number[] = [];
+  const P = (k: number) => [path[((k + n) % n) * 2], path[((k + n) % n) * 2 + 1]];
+  for (let k = 0; k < n; k++) {
+    const [x0, y0] = P(k - 1), [x1, y1] = P(k), [x2, y2] = P(k + 1), [x3, y3] = P(k + 2);
+    for (let s = 0; s < samplesPerSeg; s++) {
+      const t = s / samplesPerSeg, t2 = t * t, t3 = t2 * t;
+      out.push(
+        0.5 * (2 * x1 + (-x0 + x2) * t + (2 * x0 - 5 * x1 + 4 * x2 - x3) * t2 + (-x0 + 3 * x1 - 3 * x2 + x3) * t3),
+        0.5 * (2 * y1 + (-y0 + y2) * t + (2 * y0 - 5 * y1 + 4 * y2 - y3) * t2 + (-y0 + 3 * y1 - 3 * y2 + y3) * t3),
+      );
+    }
+  }
+  return out;
+}
+
+export function chainColor(chainId: number): number {
+  return parseInt(CATEGORICAL[chainId % 7].slice(1), 16);
+}
+
+function dashedLoop(ctx: GraphicsContext, pts: number[], S: number, dash: number, gap: number, style: object) {
+  const n = pts.length / 2;
+  let carry = 0;
+  let on = true;
+  for (let k = 0; k < n; k++) {
+    let ax = pts[k * 2] * S, ay = pts[k * 2 + 1] * S;
+    const bx = pts[((k + 1) % n) * 2] * S, by = pts[((k + 1) % n) * 2 + 1] * S;
+    let segLen = Math.hypot(bx - ax, by - ay);
+    while (segLen > 0) {
+      const need = (on ? dash : gap) - carry;
+      const step = Math.min(need, segLen);
+      const t = step / segLen;
+      const nx = ax + (bx - ax) * t, ny = ay + (by - ay) * t;
+      if (on) ctx.moveTo(ax, ay).lineTo(nx, ny);
+      segLen -= step;
+      carry += step;
+      ax = nx;
+      ay = ny;
+      if (carry >= (on ? dash : gap) - 1e-6) {
+        carry = 0;
+        on = !on;
+      }
+    }
+  }
+  ctx.stroke(style);
+}
+
+/** All Burning Flight paths as dashed loops (§6.4). */
+export function buildFlights(world: World, S: number, highlightChain = -1): GraphicsContext {
+  const ctx = new GraphicsContext();
+  for (const chain of world.chains) {
+    const live = chain.volcanoes.some((v) => world.volcanoes[v].state !== "EXTINCT");
+    const pts = closedSpline(chain.flight.path);
+    const hi = chain.id === highlightChain;
+    dashedLoop(ctx, pts, S, S * 0.55, S * 0.35, {
+      width: (hi ? 0.22 : 0.11) * S,
+      color: chainColor(chain.id),
+      alpha: hi ? 1 : live ? 0.6 : 0.22,
+      cap: "round",
+    });
+  }
+  return ctx;
+}
+
+/** Dragon territory discs for the "dragons" map mode (adult radius 3, elder 4: §6.1). */
+export function buildTerritories(world: World, S: number): GraphicsContext {
+  const ctx = new GraphicsContext();
+  for (const v of world.volcanoes) {
+    if (v.state === "EXTINCT") continue;
+    const sp = SPECIES_BY_CLIMATE.get(v.climate)!;
+    const color = parseInt(sp.color.slice(1), 16);
+    const r = (2 + v.sizeTier * 0.5) * SQRT3 * S;
+    const x = world.grid.cx[v.tile] * S, y = world.grid.cy[v.tile] * S;
+    ctx.circle(x, y, r).fill({ color, alpha: 0.13 }).stroke({ width: 0.08 * S, color, alpha: 0.55 });
+  }
+  return ctx;
+}
+
+/** Volcano cones: dark cone with a crater whose glow depends on heat. */
+export function buildVolcanoIcons(world: World, S: number): GraphicsContext {
+  const ctx = new GraphicsContext();
+  for (const v of world.volcanoes) {
+    const x = world.grid.cx[v.tile] * S, y = world.grid.cy[v.tile] * S;
+    const w = S * (0.45 + v.sizeTier * 0.1);
+    const h = w * 1.05;
+    const crater = w * 0.32;
+    ctx.poly([x - w, y + h * 0.45, x - crater, y - h * 0.55, x + crater, y - h * 0.55, x + w, y + h * 0.45], true)
+      .fill({ color: v.state === "EXTINCT" ? 0x6a6560 : 0x3a2c27 })
+      .stroke({ width: S * 0.07, color: 0x1c1512, alpha: 0.9 });
+    ctx.poly([x - w * 0.15, y + h * 0.45, x - crater * 0.6, y - h * 0.5, x - crater, y - h * 0.55, x - w, y + h * 0.45], true)
+      .fill({ color: 0xffffff, alpha: 0.08 });
+    if (v.state !== "EXTINCT") {
+      const hot = v.state === "ACTIVE" ? 0xff7a2a : 0xb0522a;
+      ctx.ellipse(x, y - h * 0.55, crater, crater * 0.38).fill({ color: hot, alpha: 0.6 + v.heat * 0.4 });
+    }
+  }
+  return ctx;
+}

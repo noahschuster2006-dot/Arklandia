@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Arklandia</title>
+    <link rel="stylesheet" href="/src/ui/style.css" />
+  </head>
+  <body>
+    <div id="map"></div>
+
+    <header id="topbar">
+      <div class="brand">
+        <span class="brand-title">ARKLANDIA</span>
+        <span class="brand-year" id="year">Year 0</span>
+      </div>
+      <div class="group" id="modes" role="tablist" aria-label="Map mode"></div>
+      <div class="group" id="layers" aria-label="Layers"></div>
+      <div class="group seed">
+        <label for="seed">Seed</label>
+        <input id="seed" type="text" inputmode="numeric" spellcheck="false" />
+        <button id="regen" title="Generate this seed">Go</button>
+        <button id="random" class="primary" title="New random world">New world</button>
+      </div>
+    </header>
+
+    <aside id="inspector" class="panel hidden" aria-live="polite"></aside>
+
+    <section id="legend" class="panel"></section>
+
+    <footer id="status" class="panel"></footer>
+
+    <div id="loading"><div class="spinner"></div><span id="loading-text">Shaping the world…</span></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

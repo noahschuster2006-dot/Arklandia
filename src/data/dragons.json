@@ -1,0 +1,12 @@
+{
+  "_comment": "The seven dragon species (GAME_DESIGN.md §6.2), keyed by the volcano climate they live in.",
+  "species": [
+    { "id": "MAGMA_WYRM", "name": "Magma Wyrm", "climate": "TROPICAL", "color": "#ff6a2b", "element": "FIRE" },
+    { "id": "FROST_DRAKE", "name": "Frost Drake", "climate": "ARCTIC", "color": "#8fd3ff", "element": "FROST" },
+    { "id": "SUN_DRAGON", "name": "Sun Dragon", "climate": "PEAK", "color": "#ffd75e", "element": "LIGHT" },
+    { "id": "ASH_SERPENT", "name": "Ash Serpent", "climate": "TEMPERATE", "color": "#a39a94", "element": "ASH" },
+    { "id": "STORM_DRAKE", "name": "Storm Drake", "climate": "COASTAL", "color": "#7b8cff", "element": "STORM" },
+    { "id": "DUNE_DRAGON", "name": "Dune Dragon", "climate": "DESERT", "color": "#e3a94f", "element": "WIND" },
+    { "id": "BOG_HYDRA", "name": "Bog Hydra", "climate": "SWAMP", "color": "#7fbf6a", "element": "EARTH" }
+  ]
+}

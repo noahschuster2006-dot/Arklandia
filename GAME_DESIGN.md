@@ -1,0 +1,934 @@
+# ARKLANDIA — World Simulation Design Document (v0.5)
+
+> A 10,000-year living-world history simulator. Volcano-bound dragons, five sapient peoples
+> with sub-variants, named families whose traits drive their choices, and fragile knowledge that can be
+> found, lost, and found again. You pick how the world begins, place your bet, and watch history unfold.
+
+**v0.5 changes:** title is Arklandia; rare elemental magic (§21); frank, grim chronicle tone (§22); every
+recommended fix (§20) and addition (§23–§31) approved and specified.
+**v0.3 changes:** reconciled with the video transcript, and added Start Modes (§3), including a founding story
+for each race.
+
+---
+
+## 0. Priority rules
+1. **Your edits win:** dragons live at volcanoes (no planetary River of Dragons), plus Elves, Dwarves,
+   Orcs/Goblinoids, and their sub-variants.
+2. **Otherwise the video's rules and quirks apply.** §1 lists every element of the video and where it lives
+   in this design.
+3. Where I took liberties, the text says so.
+
+---
+
+## 1. Video canon checklist
+
+| Video element | In this design |
+|---|---|
+| 10,000-year run, year-by-year ticks | §2, §17. 1 tick = 1 year, 10,000 years by default. |
+| Starts with **100 shipwrecked humans**, iron tools, and a chest of books | **"The Wreck"** start mode (§3.2), which now exists in a version for each race. |
+| Ship destroyed by a **giant seaworm** | Seaworms (§10) rule the open ocean and wreck the founders in Wreck mode. |
+| Fleeing a **collapsing empire** (Garin) | **The Lost Homeland** (§3.3): a simulated parent civilisation across the sea that collapses. |
+| Homeland **secretly wiped out by plague** | The Homeland's collapse is simulated off-screen and only revealed when someone crosses back. |
+| Leader **copies books onto clay tablets** | Knowledge media (§9.3): books decay unless copied. Copying is a character action. |
+| **Holy text** (Hearth Book) warning of "burning years" | Founding scripture generated from the founders' memories of dragons (§12.1). Prophecies are real, encoded dragon-cycle data. |
+| **Iron runs out by Year 34**; population too small to smelt, so **back to copper** | **Tech maintenance thresholds** (§9.2): every tech needs a minimum population and resources. Founders *start* above their sustainable level. |
+| Dragon "river" of 313 dragons every **60 years** | **Replaced** by volcano-local **Burning Flights** (§6.4): each volcano's brood makes a periodic mass flight on a fixed cycle. |
+| **Scribe Lucy Bray finds the 60-year pattern** in records, builds a calendar that **saves the town** | **Dragon Calendar discovery** (§6.5). A curious scribe with enough records discovers a volcano's cycle. Calendars allow evacuation and are kept or lost like any knowledge. |
+| Town grows to 15k, **civil war splits it**; a potter's descendants found **Ashgrove** near dragon mountains | Faction fracture (§11.1) led by named families. Breakaway factions seek new land, often near volcanoes. |
+| **Centuries of failed egg-hatching** at home hearths | Egg theft happens long before anyone knows how to hatch. Eggs die in ordinary hearths (§7.1). |
+| **Fay J buries an egg in a forge** in Year 927, and it hatches | **Forge-Hatching is a discovery made by one person** (§7.1), not a tech you research. |
+| **Pride** bonds with Fay and then **her descendants for generations** | Bonded dragons are named and long-lived, and they inherit along the bloodline (§7.2). |
+| **Gunpowder (Y1156)** used in civil wars first, then against dragons | Tech is used where the AI's needs are. Wars come first because they are more common (§9). |
+| **Crossing back to the Old Land** (Y1228): ruins, **recovered lost books**, 98 survivors | Homeland ruins hold **lost book caches** that restore techs, plus a relic population (§3.3). |
+| Riders **fly at the head of the migration to steer it** away from their cities | **Flight Leading** (§6.6): riders can take the lead of a Burning Flight and redirect it. |
+| **Religious schisms and aerial wars** over control of the river | Faiths split on Flight Leading (§12.1). Factions fight over who controls each volcano's flights (§6.6). |
+| **Y1970: first ridden dragon shot down** by firearms | World milestones (§15.2): "first of" events are recorded in the Chronicle. |
+| **Y2914 super-eruption**, 6 dark years, plus plague kills **~30%** | Supervolcano events and volcanic winters (§5.3) stack with disease (§12.2). |
+| **Printing not until Y4031, steam Y6842, steam lost and rediscovered** | Slow, fragile tech pacing (§9.4). Wars and plagues stall it. Techs can be lost. |
+| **Queen Tilda Vain weaponizes an 8,000-year-old calendar**: steers 240 dragons onto enemy cities, kills 63,000 | **Flight Weaponization** (§6.6): with a calendar and riders, a faction can aim a Burning Flight at enemies. |
+| **70M humans on 6 continents** by Y10,000 | Balance target (§17), scaled per start mode. |
+| **15 founding family lines, all die out**; 17 riders still active | Founding Houses are tracked from Year 1, and their extinction is tracked (§8). |
+| **Hopestrand never burned**, grows to 466k | Per-settlement records (§15.3), e.g. "never burned" and peak population. |
+| **~21,000 dragons hatched, ~6,000 killed, ~400 alive, all 7 species survive** | Dragon balance targets (§17). |
+| **8 traits per character** (courage, cunning, animal affinity…) that **dictate decisions** | Named characters with 8 traits drive actions (§8). |
+| Creator's **bet**: humans wipe out dragons within 3,000 years | **The Wager** (§2.2): you place a prediction at the start, and the game scores it. |
+
+---
+
+## 2. Pitch & Player Role
+
+**Core fantasy:** *"Choose how the world begins, make your bet, then watch ten thousand years of families,
+discoveries, wars, and dragons turn into history."*
+
+### 2.1 Role: God (decided)
+- The world runs by itself: 1 tick = 1 year, speeds from paused to max (≥ 85 years/sec). You are its god.
+  You can **watch**, **inspect** anything, read the **Chronicle**, and **intervene** with god powers (§2.3).
+- The Chronicle names people ("In Year 927, Fay of House J, aged 20, buried a stolen egg in the coals of her
+  uncle's forge…"). Your interventions are recorded as **acts of a god**, and the peoples react to them (§2.4).
+- **Seeded and deterministic:** the same seed, settings, and interventions (replayed by year) always give the
+  same history.
+- **Faction Mode** (playing as one people) is a separate game mode on the same sim (§2.5).
+
+### 2.2 The Wager (new; from the video's bet)
+Before the run, pick one or more predictions, each with a confidence level:
+- "Dragons will be extinct by Year ___"
+- "The first dragon rider appears by Year ___"
+- "Species ___ will be the most numerous at Year 10,000"
+- "The founding city will / will not be burned"
+- "Steam power will appear by Year ___"
+- "Race ___ will go extinct"
+
+At the end, the game scores the Wager and shows the Chronicle entries that proved you right or wrong.
+
+**Two leaderboards:** a **Pure Watch** wager (no god powers used) is scored as a prediction. A **Divine Hand**
+wager (powers used) becomes a **Prophecy**: you try to make it come true, and it is scored on how much
+power you spent and how subtle you were.
+
+### 2.3 God powers
+Grouped into tiers. Each costs **Divine Favor** (§2.4). Sandbox mode has unlimited favor and no
+cooldowns.
+
+| Tier | Powers |
+|---|---|
+| **Whispers** (cheap, subtle) | **Inspire** a character (+curiosity, which can trigger a discovery roll). **Dream** (plant a prophecy into a faith's scripture). **Nudge** a trait ±0.1 on a character or House. **Reveal** a hidden lost book cache to a nearby explorer. |
+| **Blessings & curses** | Bountiful harvest or blight on a region. Calm or rouse the seas (Seaworm density). Grant or end fertility. Heal or start a plague. Preserve a library from decay. Make a dragon egg hatch (or fail). |
+| **Wonders** | Wake or quiet a volcano. Shift a Burning Flight's path. Summon a wandering dragon. Lightning-smite a character, army, or dragon. Part the seas for one voyage. |
+| **Cataclysms** (expensive) | Eruption. Supervolcano dark years. Earthquake (ruins a city, exposes ore). Great flood. Meteor (new crater lake, iron/mithril deposit). |
+| **Creation** | Place a people (any race and variant, 10–500 people). Raise or sink land. Change a biome. Create a volcano or a dragon of any species. Create a relic (an artefact that grants a tech or calendar). |
+
+### 2.4 Divine Favor & belief (makes the god role matter)
+- Favor is generated by **worship**. Visible miracles (any non-Whisper power seen by a people) can found a
+  **cult of the player-god**, or be absorbed into existing faiths as "the Hand". More believers give more
+  Favor per year.
+- Peoples **interpret** acts: a miracle-saved city becomes devout, and a smitten one may turn **apostate** or
+  embrace a dragon cult instead. Faiths can declare you benevolent, wrathful, or false, which affects how much
+  Favor you get from them.
+- Whispers are almost invisible (little belief, little Favor cost), so you can play a quiet, hidden god or a
+  loud, worshipped one.
+- If you are forgotten (no believers), you are left with only Whispers.
+
+### 2.5 Faction Mode (separate mode)
+- Choose a start mode and **one people or faction** to lead. You control the decisions its ruler would make
+  (expand, war, research focus, hunts, egg thefts, flight leading). The rest of the world is AI, using the
+  same character-action system.
+- Rulers still die and successions still happen: you play **the dynasty, then whoever replaces it**. If your
+  faction collapses, you continue as its largest successor state.
+- God powers are disabled (or limited to Whispers in a "Chosen People" variant).
+- This is built **after** the god game (milestone M10), on top of the same sim.
+
+---
+
+## 3. Start Modes
+
+A start mode sets the map, which peoples exist, where and how many, their starting tech and knowledge, the
+dragon population, and any scripted backstory (such as the Lost Homeland). After Year 1 **no scripts run**:
+everything that follows is emergent.
+
+### 3.1 Setup screen
+1. Pick a **Start Mode** (below).
+2. Toggle which **peoples** exist (each mode has defaults).
+3. Set **world size**, **volcano density**, **dragon abundance**, **Seaworm density**, **run length**
+   (1k–10k years), and the seed.
+4. Place your **Wager**.
+
+### 3.2 THE WRECK (the video's mode, one version per race)
+A small founding group from a doomed homeland is wrecked by a seaworm on an unknown shore. They carry
+advanced tools they can't sustain, and records they must preserve. Everyone else on the new continent (if
+enabled) is native and at an earlier tech level.
+
+Pick the **founding race**. Each has its own homeland, cargo, trap, and opportunity:
+
+| Founders | Count | Homeland & why they fled | Cargo | Early trap | Early hope |
+|---|---|---|---|---|---|
+| **Humans** (the video) | 100, in 15 families | A collapsing human empire | Iron tools, a chest of books, a holy text | Iron lost within about 35 years (too few to smelt). Books decay. | Fastest growth. A curious scribe can find the dragon calendar. |
+| **Dwarves** | 60, in 8 clans | A mountain hold that dug too deep and woke a volcano | Steel tools, rune-tablets (durable, low decay), a sealed **dragon egg** | No mountain at the landing site, and slow growth. One bad raid ends them. | Iron survives longer (smithing culture). The egg plus a forge means a possible **early rider**. |
+| **Elves** | 40, in 5 houses | A sundered elven realm, fled after a civil war | A library of 200 books (near-zero decay in elven hands) | Lowest birth rate. Extinction risk from any disaster in the first 300 years. | Never lose knowledge. Founders live 500 years, so the first generation *remembers* the homeland, and can still be alive when it is rediscovered. |
+| **Orcs** | 150, in 6 war-bands | A horde broken by dragons, driven to the sea | Iron weapons, trophies, no books | No writing: knowledge passes only orally (high loss). Fractures early. | Explosive growth. High courage, so early dragon-hunting gives scales and bone. |
+| **Goblins** | 200, in 10 warrens | Fleeing a collapse underground | Junk-tech: crude black powder, tunnelling picks | Lowest leadership. Constant infighting. | Gunpowder is *partially* known from the start and rediscovered quickly once sulfur is found. |
+| **Mixed** | 100 (60 Human, 20 Dwarf, 15 Elf, 5 Orc) | A multi-race port city falling to war | Iron, books, rune-tablets | Ethnic tension within the camp from day one. | Diversity bonus to research. Early hybrids. |
+
+**Natives** (optional per race): the other peoples start as scattered Era I tribes on the founders'
+continent and others. Toggle them off for the pure, video-faithful "alone in the world" run.
+
+### 3.3 The Lost Homeland (part of every Wreck)
+- The homeland is a **real place on another continent**: a large civilisation simulated cheaply in the
+  background (population, techs, and an event roll each year).
+- It **collapses within the first ~200 years** (plague, dragons, eruption, or war, rolled and recorded). The
+  founders don't know until someone crosses the ocean.
+- Its ruins hold **book caches** (lost techs) and **relic survivors** (a small population of the same race,
+  often with a diverged culture). Rediscovery is a major Chronicle beat and a big tech jump. That is the
+  video's Year 1228 moment.
+
+### 3.4 Other start modes
+
+**Basic / balanced modes**
+| Mode | Setup | What it's good for |
+|---|---|---|
+| **Hundred of Each** | 100 of each enabled race, each placed on its best-fit biome on a *different* region or continent, all Era I | The fairest race-vs-race comparison |
+| **Shared Cradle** | 100 of each race on **one** continent, close together | Early contact, hybrids, and wars. The fastest drama. |
+| **Isolated Continents** | One race per continent, Seaworms at maximum | Long independent development, then a contact shock in the Age of Exploration |
+| **Blank Slate** | No peoples. 1–4 "god seeds" placed by hand during the run | Pure sandbox |
+
+**Fantasy-trope modes** (inspired by common genre setups, not by any specific franchise)
+| Mode | Setup | Story it tends to produce |
+|---|---|---|
+| **The Elder Age** | Ancient elven realms cover the forests at Era III with full libraries. Young humans and dwarves at Era I. Elves have a fertility decline (r × 0.6). | A fading elder race handing knowledge to the young ones (or hoarding it) |
+| **Under the Mountain** | Great dwarf holds under every big mountain range at Era III. Dragons abundant. Several holds start next to active volcanoes. | Dwarf–dragon wars. A hold falls and Iron-Slayer exiles wander, the "reclaim the hold" arc. |
+| **The Great Horde** | One huge orc/goblin horde on one continent. Fractured human kingdoms and elf enclaves around it. | Horde expansion, frontier hybrids, Orc-Man empires |
+| **Age of Dragons** | Dragon abundance ×3, every volcano full, eruptions frequent. Small peoples everywhere. | Survival against dragons, early calendars, cults that worship dragons |
+| **Twilight of Dragons** | Few dragons (about 60), most of them elders. Peoples start at Era III with gunpowder in sight. | A race to bond the last dragons vs. the first extinctions |
+| **Dragonlords** | One human (or chosen race) empire starts with **3 rider bloodlines** and 5 bonded dragons, surrounded by rivals | The rise and inevitable fall of a dragon-rider empire |
+| **The Fall** | One world-spanning multi-race empire at Era III that collapses in Year 1 (plague and civil war). Survivors are scattered across all continents. | Dark ages, lost knowledge, many successor kingdoms rediscovering the past |
+| **The Long Night** | Begins with a supervolcano winter (10 years). Everyone at Era II with halved populations. | A brutal early survival filter |
+
+Every mode is a data file (§16), so you can add more modes later without touching code.
+
+---
+
+## 4. World Geography
+
+### 4.1 Map
+- **Hex grid**, about 6,000 hexes by default, wrapping east–west. **6 continents** generated from plate seeds,
+  each with a climate bias, so all 7 dragon species have homes.
+- Ocean depth: shallow / open / abyssal (Seaworm habitat).
+
+### 4.2 Node properties
+| Field | Values |
+|---|---|
+| `biome` | `OCEAN, COAST, PLAINS, FOREST, DEEP_FOREST, HILLS, HIGH_MOUNTAINS, VOLCANIC_CALDERA, TUNDRA, DESERT, SWAMP` |
+| `elevation`, `temperature`, `rainfall` | 0–1. Drive biome and dragon climate. |
+| `river` | Food, trade, and early-city magnet |
+| `underground` | 0–3 depth layers under hills, mountains, and calderas. Dwarf/Goblin holds live here, shielded from surface raids. |
+| `resources` | `TIMBER, ARABLE, PASTURE, FISH, COPPER_TIN, IRON, COAL, SULFUR, GOLD_MITHRIL, OBSIDIAN, CLAY` |
+| `volcano_id` | Caldera and slope ring |
+| `fertility` 0–2, `scorch` 0–1 | Scorch from dragon fire decays over about 20 years. Volcanic ash enriches soil. |
+
+`SULFUR` sits mostly near volcanoes, so gunpowder pulls peoples toward dragons. `CLAY` enables tablets.
+
+### 4.3 Carrying capacity
+`K = base[biome] × river × fertility × (1 − scorch) × species_affinity × tech_food_mult`
+
+---
+
+## 5. Volcanoes
+
+### 5.1 Placement & properties
+- About **80–120 volcanoes** per world, clustered in chains along plate boundaries. This count is needed to
+  reach the video's roughly 400 living dragons with 1–4 adults per volcano. Some continents are fiery, some
+  almost safe.
+- Fields: `name`, `size_tier` 1–4 (= maximum resident **adult** dragons), `state` (`EXTINCT / DORMANT /
+  ACTIVE / ERUPTING`), `heat` (eggs only hatch at ≥ 0.4), `climate_zone`, `hoard`, and its **flight cycle**
+  (§6.4).
+
+### 5.2 Eruptions
+- Active volcanoes erupt about every 150–400 years. Dormant ones re-awaken about every 500–1,500 years.
+- An eruption causes 30–90% losses in the caldera and slope ring, then ash for about 10 years, then +30%
+  fertility for about 200 years. Every resident dragon gets a hunger spike.
+- A re-awakened volcano becomes a vacancy for wandering dragons.
+
+### 5.3 Supervolcano events (from the video, Y2914)
+- About 1 per 3,000 years worldwide (more in Age of Dragons and The Long Night).
+- **Dark years: 3–8 years** of global harvest failure (−40–70% food everywhere). Famine drives
+  migration, wars, and plague (dense, starving cities are plague-prone).
+- The Chronicle names the event, and **scriptures absorb it** ("the Year the Sun Died").
+
+---
+
+## 6. Dragons
+
+### 6.1 Territory
+- Hunting radius per adult dragon: young adult 2, adult 3, elder 4 hexes. The volcano only caps how many
+  dragons it holds.
+- **Dragon pressure** on settlements reduces growth and raises militarisation.
+
+### 6.2 The seven species
+| Species | Climate / lair | Breath & style | Notes |
+|---|---|---|---|
+| **Magma Wyrm** | Tropical calderas | Molten spit; burns crops and timber | Huge glider. Strongest raider, short range. |
+| **Frost Drake** | Arctic volcanoes | Freezing breath; kills herds | Raids in winter. |
+| **Sun Dragon** | Highest peaks | Radiant fire | At most 1 per continent. Longest-lived and smartest. Easiest to bond with, deadliest to steal from. |
+| **Ash Serpent** | Temperate active volcanoes | Choking smoke | Its raids start plague outbreaks. |
+| **Storm Drake** | Coastal/island volcanoes | Lightning; sinks ships | Fastest. Raids sea lanes. Enemy of Seaworms. |
+| **Dune Dragon** | Desert volcanoes | Scorching wind | Its raids spread desert (biome shift). |
+| **Bog Hydra** | Swamp-margin mud calderas | Acid | Regenerates wounds. Hard to kill without fire or gunpowder. |
+
+> The video has 7 species but the transcript doesn't name them. These are my own, and easy to rename.
+
+### 6.3 Lifecycle & hunger
+| Stage | Age | Notes |
+|---|---|---|
+| Egg | Incubates 5–15 yrs | Needs lair heat ≥ 0.4 **or a forge** |
+| Hatchling | 0–20 | Theft window |
+| Juvenile | 20–80 | Raids herds at radius 1 |
+| Young adult | 80–200 | Full raider. Challenges for lairs. |
+| Adult | 200–600 | |
+| Elder | 600–1,000+ | Named, collects titles |
+
+- **Clutches** are frequent enough to meet the video's numbers (about 21,000 hatched over 10,000 years), but
+  **hatchling and juvenile mortality is very high** (about 85% die young from starvation, rivals, and
+  lair fights). Only the strong reach adulthood, which keeps the living population around 400.
+- **Hunger raids:** each dragon raids its best target every 3–10 years (varies by species).
+- **Provocation raids:** settling within 1 hex of the caldera, hunts, egg thefts, a slain kin dragon, or an
+  eruption.
+- **Danger memory:** a dragon that was badly wounded by a settlement avoids it for about 50 years.
+
+### 6.4 Burning Flights (the volcano-local replacement for the River)
+> *Liberty taken:* this keeps the video's best quirk (a predictable, catastrophic, steerable mass flight)
+> while honouring your no-river rule. Nothing migrates across the planet. Each volcano has its own flight,
+> and its dragons always come home.
+
+- Each volcano (or chain of volcanoes on one ridge, which synchronise) has a **flight cycle period** of
+  **40–90 years**, fixed at world generation, with ±1 year of jitter.
+- On a Burning Year, **every resident dragon plus all juveniles** fly together along a **flight path**: a
+  loop through the volcano's territory, extended by about 50% beyond the normal hunting radius. Everything
+  under the path gets scorched. Settlements under the path take raid damage each.
+- A chain of 6 volcanoes flying together produces a 20–40 dragon flight. In Age of Dragons mode, flights of
+  100+ are possible. That is the local echo of the video's 313-dragon river.
+- **Natives remember:** Burning Years inspire scripture ("burning years when the sky fills with fire") long
+  before anyone does the maths.
+
+### 6.5 The Dragon Calendar (Lucy Bray's discovery)
+- Each settlement's **records** log raid years (only if it has writing, or oral lore with heavy loss).
+- Every year, each **scribe-type character** (high curiosity, literate) in a settlement with **≥ 3 recorded
+  Burning Years** from one volcano rolls to discover that volcano's cycle. The chance scales with curiosity
+  and the number of records.
+- **Effect:** the settlement and its faction predict that volcano's flights. Evacuation plus storing food in
+  caves or underground cuts losses by 70–90%. This is how the founding city can **"never burn"**.
+- A calendar is **knowledge**: it spreads via trade, can be lost in collapses, and is copied or decays like
+  books (§9.3). An old calendar can be **thousands of years old** and still work (cycles are fixed). The
+  Chronicle tracks its age.
+
+### 6.6 Flight Leading & Weaponization
+- **Leading:** a faction with a calendar and **≥ 1 bonded dragon of the same species** (or any rider whose
+  leadership plus courage is high enough) can send riders to **fly at the head of a Burning Flight** and bend
+  its path, away from its own cities.
+- **Contest:** if several factions' riders try to lead one flight, there is an **aerial battle** first.
+  Riders die, dragons die, and the winner steers.
+- **Weaponization:** a ruler with high ambition, low empathy (via cunning and ambition), and the means may
+  instead **aim** the flight at enemy cities. That is the Tilda Vain move: very high casualties, a major
+  Chronicle event, and lasting hatred.
+- **Religious consequences:** each faith takes a stance on leading (*Sacrilege*, *Duty*, or *Divine Right*).
+  Factions split into schisms and holy wars over who controls the flights (§12.1).
+
+### 6.7 Territorial succession & wanderers
+- When an alpha dies, residents and nearby wanderers fight for the lair. Losers are displaced and wander up
+  to about 30 hexes looking for a vacant or dormant volcano with the right climate, raiding along the way.
+- With nowhere to go, a dragon makes a **non-volcanic lair** (no eggs, no flight).
+
+### 6.8 Hunting economy
+- Hunter outposts sit at the edge of a hunting radius (needs Ballista or Dragonbane Craft).
+- **Yields:** Dragon Scale (armour), Dragon Bone (siege, prestige), Dragon Blood (Elf/Dark Elf lore,
+  alchemy), and Hoards.
+- **Risk:** retaliation raids, succession fights that spread displaced dragons, and anger at the next Burning
+  Flight (it targets the hunters' settlements first).
+- **Survival floor (to match the video):** remote and harsh lairs, Sun Dragon intelligence, hidden clutches,
+  and elder toughness make extinction possible but rare, especially for whole species.
+
+---
+
+## 7. Dragon Riders
+
+### 7.1 Discovering forge-hatching (Fay J's moment)
+- **Egg theft starts early.** Any faction with high courage or cunning near a volcano steals eggs
+  (prestige, curiosity, cults).
+- Stolen eggs **die** in hearths, homes, and temples. Each failed attempt is logged and adds to a
+  **"failed attempts"** counter, which drives later discovery.
+- Each year a character who has a stolen egg **and** access to a **forge** (Iron Working or better, or a
+  smith family) rolls to try the forge, with a chance based on curiosity, animal_affinity, and how many
+  failures the culture remembers. Success founds a **Rider Bloodline** named after the character's house.
+  The discovery then **spreads as knowledge**, and can be lost.
+- **Race twists:** Deep/Forge Dwarves try forges first, so they discover it fastest. Dark Elves can bond
+  hatchlings stolen from **lair heat** without a forge (a riskier bond). Orcs can't sustain forge heat
+  without Iron, so they discover it late.
+
+### 7.2 Bonding & bloodlines
+- A hatched dragon bonds with its hatcher, becomes rideable after about 15 years, and gets a **name**.
+- When the rider dies, the dragon **re-bonds with a descendant**: the chance is the descendant's
+  animal_affinity, and the bond can pass through many generations (one dragon can serve 10+ riders). If no
+  heir bonds, the dragon goes **feral** and flies to a volcano, often raiding its former house first.
+- **Captive breeding:** bonded pairs breed at 10% of the wild rate, and need a Great Forge or lair access.
+  Most bloodlines rest on 1–3 dragons and are fragile.
+- **Rider wars:** succession crises with dragon houses kill riders and dragons fast.
+- **Riders cross oceans:** dragons ignore Seaworms, so riders are often the first back to the Homeland
+  (§3.3).
+- **Anti-rider milestone:** the first ridden dragon shot down by firearms is a tracked world first.
+
+---
+
+## 8. Characters, Families & Lineages (from the video)
+
+### 8.1 Who is simulated individually
+Simulating every person isn't feasible for 70M people, so:
+- **Notable characters** are fully simulated: founders, house heads and heirs, rulers, riders, scribes,
+  smiths, generals, priests, inventors. Target about 2,000–6,000 alive at once.
+- **Everyone else** lives in PopulationGroups (§9.1), with trait **averages** that notable characters
+  are born from.
+
+### 8.2 The 8 traits
+Every character has 8 traits in [0,1]. Each is inherited as the average of the parents plus mutation, nudged by
+the population average.
+| Trait | Drives |
+|---|---|
+| **Courage** (video) | Egg thefts, hunts, holding a city during raids, army morale |
+| **Cunning** (video) | Egg-theft success, schemes, espionage, Flight Weaponization |
+| **Animal Affinity** (video) | Bonding, re-bonding, cavalry, herding |
+| **Curiosity** | Discoveries (calendar, forge-hatching, inventions), exploration voyages |
+| **Ambition** | Civil wars, breakaways, conquest |
+| **Leadership** | Faction cohesion, founding settlements, winning succession |
+| **Piety** | Copying holy texts, founding faiths and schisms, zealotry |
+| **Empathy** | Mercy, alliances, accepting refugees and mixed cities. Low empathy plus high ambition makes tyrants. |
+
+> The video says 8 traits and names 3. The other 5 are my picks, chosen so each feeds a real decision.
+
+### 8.3 Decisions & discoveries
+- Each year a character can take **one action** from a weighted menu, filtered by role and circumstances:
+  copy books, study records, attempt a discovery, steal an egg, try a forge, hunt, rebel, found a
+  settlement, lead a voyage, marry for alliance, lead a flight. **Traits are the weights.**
+- **Discoveries come from people:** most techs and all calendar and forge-hatching discoveries are rolled by
+  specific characters, so the Chronicle can say "Lucy Bray", not "Hopestrand researched Calendars".
+
+### 8.4 Houses
+- Each family is a **House** with a name, a founder, a member tree, its seat, and its deeds.
+- **Founding Houses** (the starting families) are specially tracked: when they die out, and how long each one
+  lasted. That is the video's ending stat.
+- Marriage links houses (alliances, inheritance). Rider bloodlines are Houses with dragons.
+
+---
+
+## 9. Peoples, Populations & Knowledge
+
+### 9.1 Population model
+```
+growth = r × count × (1 − node_pop / K_species) × food × (1 − dragon_pressure × fear) × health
+```
+PopulationGroup = (species, variant, culture, settlement, layer, count, trait averages).
+
+### 9.2 Tech maintenance (the Year 34 iron collapse)
+Each tech has a **maintenance requirement**: a minimum population in the connected trade network, plus
+resources. Below it for **10 years**, the tech is **lost** (it reverts to the previous level), even if the
+knowledge is in a book. **The book lets you get it back fast** once population recovers.
+Examples: Iron Working needs 2,000 people + IRON + TIMBER. Gunpowder needs 20,000 + SULFUR. Steam needs
+250,000 + COAL + IRON.
+
+### 9.3 Knowledge media & preservation
+Knowledge (techs, calendars, scripture, histories) lives in **records** at settlements:
+| Medium | Decay/year | Needs |
+|---|---|---|
+| Oral lore | 2% (and garbles calendars) | Nothing |
+| Clay tablets | 0.2% | CLAY, a scribe |
+| Rune-stone (Dwarf) | 0.05% | Masonry |
+| Scrolls/books | 1% unless recopied | Writing + parchment/paper |
+| Printed books | 0.1%, with many copies | Printing |
+| Elven library | ~0% | Elven librarians alive |
+
+- **Copying** (a character action) resets decay and can move records to a better medium. Burning,
+  sacking, and abandonment destroy records. **Lost book caches** stay in ruins until found.
+- **Rediscovery** of something lost is faster than first discovery (×5 when a record exists, ×2 if only
+  legends mention it).
+
+### 9.4 Tech tree & pacing (slowed to match the video)
+| Era | Techs | Human first-appearance target (Wreck mode) |
+|---|---|---|
+| I. Copper | Agriculture, Husbandry, Copper, Masonry, Fishing, Clay Tablets, Oral Lore | Start / regained |
+| II. Bronze & Iron | Bronze, Writing, Sailing, Riding, **Iron Working**, Deep Mining, Fungus Farming | Iron regained ~Y200–600 |
+| III. Steel & Lore | Master Smithing, Ballista, Dragonbane Craft, Ocean Hulls, Libraries, Coinage, Siege Engines | ~Y600–1,500 |
+| IV. Powder & Print | **Gunpowder** (~Y1,000–2,000), Cannon, Firearms, Navigation, Harpoon Guns, Dragon-Scale Plate, **Printing** (~Y3,000–5,000), Universities | |
+| V. Steam | **Steam Engine** (~Y5,000–8,000, may be lost), Rail, Ironclads, Rifled Guns, Industrial Smelting, Great Forge | |
+| VI. Lightning (optional, §27) | Electricity, Telegraph, Electric Light, Dynamo Works, Arc Cannon, Airship | ~Y7,500+ if enabled |
+
+Forge-hatching and Dragon Calendars are **discoveries** (§6.5, §7.1), not tree techs.
+
+**Race research profiles:** Mountain Dwarves are about 1,000–2,000 years ahead on the metal, powder, and
+steam lines. Goblins get early ramshackle gunpowder (10% misfire). Elves are fast on Writing, Libraries, and
+Printing and **never lose** them. Humans are best at **adopting** others' tech (+50% diffusion). Orcs are
+slow to write but fast on war tech.
+
+**What stalls tech:** wars, plagues, dark years, and dragon burnings. They kill characters (the inventors)
+and records. This is what makes the video's ~6,800-year wait for steam emerge naturally.
+
+### 9.5 Species table
+| Species | r | Lifespan | Gen | Best biomes | Plague resist |
+|---|---|---|---|---|---|
+| Human | 0.022 | 60–80 | 25 | All open biomes | Low |
+| Elf | 0.004 | 400–700 | 120 | Forest, deep forest, coast | Very high |
+| Dwarf | 0.009 | 200–300 | 70 | Mountains, hills, underground | Medium |
+| Orc | 0.028 | 40–55 | 16 | Harsh biomes | Medium |
+| Goblin | 0.035 | 30–45 | 12 | Swamp, caverns, underground | Medium |
+
+Humans adapt best (no biome penalty, best diffusion). Orcs and Goblins breed fastest.
+
+### 9.6 Sub-variants (drift after N generations in qualifying conditions)
+- **Half-Elves (v1):** a hybrid like Orc-Men. They spawn after ≥ 80 cumulative years of calm Human–Elf contact.
+  r = 0.010, lifespan 150–250, high empathy and leadership drift, +diplomacy. Often envoys, translators, and
+  founders of mixed cities. Neither parent culture fully accepts them, so they carry a tension penalty in
+  strongly single-race cities.
+- **Elves:** High Elf (forest/coast with a library; lore never lost, diplomacy), Wood Elf (deep forest;
+  guerrilla, refuses industry), Dark Elf (caldera or underground; cunning, beast-taming without a forge,
+  raiding), Sea Elf (coast and sea trade; **Seaworm-immune ships**, early ocean trade).
+- **Dwarves:** Mountain (holds, early metal/powder/steam), Hill (surface trade, food), Deep/Forge
+  (beneath active volcanoes; heat-resistant, obsidian and scale armour, the best forge-hatchers, constant
+  war with dragons), Iron-Slayer exiles (spawned when a hold falls; mercenaries who try to retake it).
+- **Orcs/Goblinoids:** Orc (shock, expansion, fracture), Goblin (tunnels, ramshackle powder), **Orc-Man**
+  (hybrid; builds empires instead of fracturing), **Hobgoblin/War-Orc** (caste shift at high leadership plus
+  Iron; disciplined), **Ogre-Kin** (rare mountain variant; living siege engines, wrestle juvenile dragons).
+- **Humans:** no physical variants. **Cultural divergence** instead: isolated for >300 years produces a
+  new culture with its own name pool, architecture, faith, and doctrine (horse archers, pike-and-shot,
+  navies…). The same rule applies to all races, scaled by generation length.
+- **Orc-Man hybrids:** spawn after ≥ 50 cumulative years of calm Human–Orc contact. War pauses the counter.
+
+### 9.7 Multi-race settlements
+Several PopulationGroups per settlement. **Tension** depends on empathy, faith, ruling group, and food.
+High tension leads to emigration, pogroms, or breakaway revolts. Mixed cities get a research and trade bonus.
+
+---
+
+## 10. Seaworms & the Ocean
+- Each open-ocean hex has a `seaworm_density`. Crossings roll for ship loss. **This is what wrecks the
+  founders** and keeps continents apart for centuries.
+- Loss is reduced by Ocean Hulls, Navigation, Harpoon Guns, and Ironclads. Sea Elves are immune. **Dragon
+  riders fly over the danger.**
+- **Age of Exploration** = the first regular ocean crossings (video: about Y1228 with riders and explorers).
+- Late-game Seaworm hunting gives Worm Oil and lowers density. Storm Drakes and Seaworms fight.
+
+---
+
+## 11. Factions, War & Diplomacy
+
+### 11.1 Factions
+- A polity of settlements, ruled by a House. Governments: Camp → Chiefdom → Kingdom → Empire / Republic /
+  Hold-Council / Horde / Theocracy.
+- **Civil war and fracture:** driven by size, distance, tension, succession crises, ambitious House heads,
+  and faith schisms. Breakaway factions found new cities (the Ashgrove pattern).
+
+### 11.2 Diplomacy
+- Relations −1..+1 come from borders, trade, faith, a species prejudice matrix, and grudges (Dwarf grudges
+  never decay). A **shared dragon threat** unites neighbours. **Flight Weaponization** creates hatred that
+  lasts for centuries.
+
+### 11.3 Combat
+`strength = soldiers × tech × armour(scale stock) × doctrine_vs_terrain × morale(courage) × variant × riders`
+Underground holds get ×3 defence unless the attacker tunnels (Goblins) or has Cannon. **Aerial battles**
+between riders are resolved before ground battles. Firearms and cannon can bring down riders.
+
+---
+
+## 12. Faith, Disease, Migration, Trade
+
+### 12.1 Faith
+- Each founding group carries a **scripture** generated from its history. In Wreck modes it includes
+  garbled dragon-cycle warnings (the Hearth Book's "burning years").
+- Faiths take a **dragon stance** (Worship / Slay / Indifferent) and a **Flight-Leading stance**
+  (Sacrilege / Duty / Divine Right). They spread by trade and piety, and **schism** on major events
+  (first rider, first weaponized flight, supervolcano).
+
+### 12.2 Disease
+Plagues start in dense, poor, or starving cities, spread along trade, and are scaled by species resistance.
+They can be **secret** to the player's focus (the Homeland's plague is only revealed on rediscovery).
+Combined with dark years, plague can kill about 30% of a species.
+
+### 12.3 Migration & trade
+Overcrowding, famine, dragons, and war send migrants to the best reachable node. Trade routes carry wealth,
+tech, faith, records, and disease.
+
+---
+
+## 13. Tick order (1 year)
+1. Climate, volcano states, eruptions, dark years
+2. Dragon ageing, breeding, incubation, mortality
+3. **Burning Flights** (with leading and contests), hunger and provocation raids, succession, wanderers
+4. Population growth, character births, deaths, and marriages
+5. Character actions (copy, study, steal, forge, hunt, rebel, voyage, lead…)
+6. Discoveries, research, diffusion, **maintenance checks and tech loss**, record decay
+7. Variant drift, hybrids, cultural divergence
+8. Migration, colonisation, ocean crossings
+9. Economy and trade
+10. Diplomacy, wars, sieges, aerial battles
+11. Faction fracture, succession
+12. Disease and faith spread, schisms
+13. Homeland background sim (Wreck modes)
+14. Climate drift (every 10 yrs), ruins decay, name drift (every generation), Great Works construction
+15. Magic: gifted births, awakenings, teaching, mage actions (§21)
+16. Chronicle, Legends scoring, achievements, milestones, stats, music state
+
+---
+
+## 14. Presentation (clean & detailed)
+
+### 14.1 Visual direction
+- **Clean:** flat, crisp vector shapes, a restrained palette, no texture noise, readable at every zoom.
+  **Detailed:** layered information that appears as you zoom in.
+- **Terrain:** hex cells rendered as a smooth **continuous landscape** (blended biome colours with soft
+  hillshade from elevation), not visible hex tiles. A hex outline appears only on hover or selection.
+  Coastlines get a thin ink line and a shallow-water halo. Rivers are smooth tapered splines.
+- **Zoom levels (LOD):**
+  1. **World:** continents, political colour washes, volcano glows, major cities as dots.
+  2. **Region:** settlement icons (by race architecture), roads, trade routes, dragon territory rings,
+     flight paths, army markers.
+  3. **Local:** settlement detail (buildings that grow with population, walls, forges, libraries,
+     underground hold cut-away view), named characters' seats, individual dragons.
+- **Living details:** volcano heat glow and smoke, animated Burning Flights (a swarm along the path with
+  scorch left behind), dragons circling lairs, ships, Seaworm wakes, seasons on tundra and forest, ash
+  layers after eruptions, ruins that stay visible for centuries.
+- **Icon language:** one consistent icon set (settlements per race and era, dragons per species, techs,
+  god powers), monochrome line icons with colour coding only where it carries meaning.
+- **UI:** dark, minimal panels with a clear sans-serif for data and a serif for the Chronicle and character
+  names (a "history book" feel). Colour-blind-safe palettes for every map mode.
+
+### 14.2 Screens & panels
+- **Map** modes: biome, political, species, culture, faith, tech era, dragon territory and **flight paths**
+  (countdown to each volcano's next Burning Year), knowledge (where records are), **belief in you**.
+- **Timeline** with speed controls, pause-on-event filters, and a **history scrubber** (snapshots every
+  100 years, so you can rewind).
+- **Inspectors:** node, settlement, faction, **House (family tree)**, **character (traits and deeds)**,
+  dragon (riders over time, kills, lineage), volcano.
+- **God bar:** power palette, Divine Favor meter, targeting overlays.
+- **Chronicle:** a named-entity history log with importance levels and era summaries. Exportable.
+- **Follow mode:** pin a House, dragon, or city, and the camera and feed follow it across centuries.
+- **End-of-run report** (§15.3), the video's finale as a screen.
+
+---
+
+## 15. Records & Milestones
+
+### 15.1 Tracked statistics
+Population by species and variant over time. Dragons alive, hatched, and killed (and by whom). Techs
+gained, lost, and regained. Riders active. Houses alive. Wars. Plague deaths.
+
+### 15.2 World firsts
+First city to reach 10k/100k. First calendar. First egg theft. First forge-hatching. First rider. First ocean
+crossing. Homeland rediscovered. First gunpowder. First dragon slain by gun. **First ridden dragon shot
+down.** First weaponized flight. Printing. Steam. Each species' last dragon.
+
+### 15.3 End-of-run report
+Population by species. Founding Houses and when each died out. Riders active. Dragons hatched, killed, and
+alive by species. The founding city's fate ("never burned", peak population). Deadliest events. Longest
+dynasty. **Wager results.**
+
+---
+
+## 16. Data model (TypeScript-flavoured)
+```ts
+type Species = "HUMAN" | "ELF" | "DWARF" | "ORC" | "GOBLIN";
+type Traits = { courage; cunning; animal_affinity; curiosity; ambition; leadership; piety; empathy: number };
+
+interface Character { id; name; houseId; species; variant; cultureId; born; died?: number;
+  sex; parents: [number, number] | null; spouse?: number; traits: Traits;
+  role: "RULER"|"HEIR"|"SCRIBE"|"SMITH"|"RIDER"|"PRIEST"|"GENERAL"|"EXPLORER"|"COMMONER";
+  settlementId; dragonId?: number; deeds: number[] /* chronicle ids */ }
+
+interface House { id; name; founderId; isFounding: boolean; seat; members: number[];
+  isBloodline: boolean; extinctYear?: number }
+
+interface PopulationGroup { id; species; variant; cultureId; settlementId; layer: 0|1|2|3;
+  count; traitMean: Traits; variantExposure: Record<string, number>; hybridContact: Record<number, number> }
+
+interface Record_ { id; kind: "TECH"|"CALENDAR"|"SCRIPTURE"|"HISTORY"; subject: string;
+  medium: "ORAL"|"CLAY"|"RUNE"|"SCROLL"|"PRINT"|"ELVEN"; integrity: number; settlementId; createdYear }
+
+interface Volcano { id; name; nodeId; sizeTier: 1|2|3|4; state; heat; climate;
+  residents: number[]; eggs: Egg[]; hoard; flight: { period; nextYear; path: number[]; chainId? } }
+
+interface Dragon { id; name?; species; age; sex; hp; hunger; volcanoId: number | null;
+  bond?: { houseId; riderId; ridersHistory: number[] }; dangerMemory: Record<number, number>;
+  kills; titles: string[]; parents: [number, number] | null }
+
+interface Mage { characterId; element: Element; rank: 1|2|3|4|5; kind: "GIFTED"|"LEARNED";
+  awakenedYear; known: boolean; status: "HIDDEN"|"FREE"|"SERVING"|"ENSLAVED"|"HUNTED"; teacherId?: number }
+type Element = "FIRE"|"FROST"|"STORM"|"WIND"|"EARTH"|"WATER"|"LIGHT"|"ASH"|"LIFE";
+
+interface Ruin { id; nodeId; fromSettlementId; fellYear; cause; caches: number[] /* record ids */;
+  relics: number[]; greatWorks: number[]; buried: number /* 0..1, rises over time */ }
+interface GreatWork { id; type; name; settlementId; builtYear; ruinedYear?: number; effects }
+
+interface StartMode { id; name; description; mapOverrides; peoples: PeopleSpawn[];
+  dragons: { abundance; elderShare }; homeland?: HomelandSpec; scriptedYear1?: Event[] }
+```
+Start modes, species, variants, techs, dragon species, and event text templates are **data files (JSON)**, so
+everything can be tuned and added without code changes.
+
+---
+
+## 17. Balance targets (Wreck – Humans, 10,000 years, default world)
+Matching the video:
+- Humans reach **~50–100M** across all 6 continents.
+- **All founding Houses extinct** by Y10,000 (most by Y5,000).
+- **~10–25 active riders** at the end. 1–5 rider "golden ages" over the run.
+- Dragons: **~15–30k hatched, ~4–8k killed by peoples, ~300–500 alive, all 7 species surviving in ≥ 70%
+  of seeds.**
+- Iron lost within the first 100 years in ≥ 80% of seeds. Calendar discovered by about Y100–400.
+  Forge-hatching about Y500–1,500. Gunpowder about Y1,000–2,000. Homeland rediscovered about Y800–1,800.
+  Printing about Y3,000–5,000. Steam about Y5,000–8,000, and lost at least once in ≥ 30% of seeds.
+- At least one supervolcano dark age, and at least one weaponized flight, in ≥ 50% of seeds.
+- The founding city is never burned in roughly 20–40% of seeds (rare and special, as in the video).
+
+**Other modes:** each start mode gets its own target sheet (e.g. Hundred of Each: no race extinct before
+Y1,000 in ≥ 90% of seeds; Twilight of Dragons: dragons extinct in 30–60% of seeds).
+A **headless batch runner** plays 100 seeds per mode and reports against these sheets.
+
+**Performance:** a full 10,000-year run in **≤ 2 minutes** at max speed in the browser (≥ 85 years/sec).
+
+---
+
+## 18. Build plan
+**Platform (decided): TypeScript + WebGL (PixiJS v8)**, packaged as a **desktop app via Tauri** and also
+playable in the browser.
+- WebGL with a custom terrain shader gives the clean, crisp, zoomable 2D look in §14 at 60 fps. That is
+  the same quality ceiling as Godot or Unity for a 2D map game.
+- The **sim core** runs in a Web Worker (the UI never stutters) and headless in Node for the 100-seed batch
+  tuner. If profiling shows it is needed, hot loops move to Rust → WASM.
+- I can build, run, screenshot, and test all of it from this environment. That matters more for final
+  quality than a theoretical engine advantage.
+
+| Milestone | Contents |
+|---|---|
+| M1 World | Seeded hex map, continents, biomes, rivers, resources, volcanoes and flight paths, rendering |
+| M2 Wreck | Wreck – Humans mode: population, settlements, Houses and characters, records, tech maintenance and loss |
+| M3 Dragons | Lifecycle, raids, Burning Flights, Dragon Calendar, succession and wanderers |
+| M4 Civilisation | Factions, fracture, war, diplomacy, tech tree and diffusion, Homeland background sim |
+| M5 Riders | Egg theft, forge-hatching discovery, bloodlines, flight leading and weaponization, aerial battles |
+| M6 Peoples | Elves, Dwarves, Orcs, Goblins, variants, hybrids, cultures, faith, disease, Seaworms |
+| M7 Modes | Every start mode, the setup screen, the Wager |
+| M8 Story | Chronicle, firsts, end-of-run report, inspectors, graphs, follow mode |
+| M7b World-over-time | Climate drift, ruins & archaeology, Great Works, name drift, mounts, legendary dragons |
+| M7c Magic | Gifted births, elements, mage actions, teaching and codices, faith stances on magic |
+| M8b God | God powers, Divine Favor, belief, Prophecy scoring, history scrubber |
+| M9 Tune | Batch runner, balance passes per mode |
+| M9b Polish | Legends page, achievements, adaptive music, save/load/share codes, mod folder, tutorial |
+| M10 Faction Mode | Player-controlled faction on the same sim |
+
+M2–M3 alone already reproduce the heart of the video.
+
+**Progress:** M1 World ✅ (seeded 6-continent hex world, biomes, rivers, resources, 80–120 volcanoes in ridges with Burning Flight cycles, smooth clean map with 6 map modes, inspector). Next: M2 Wreck.
+
+**Expansion backlog:** Halflings/Gnomes, Merfolk, sapient elder Sun Dragons.
+
+---
+
+## 19. Decisions log
+| Topic | Decision |
+|---|---|
+| River of Dragons | Removed. Replaced by volcano-local **Burning Flights** (approved). |
+| Dragon species | Keep the 7 original species in §6.2. |
+| Player role | **God with god powers**. Faction Mode is a separate mode. |
+| Platform | TypeScript + WebGL (PixiJS), desktop via Tauri, also runs in the browser. |
+| Look | Clean and detailed (§14.1). |
+| Title | **Arklandia** |
+| Magic | Very rare gifted births (1 in 500,000), random element, teachable once discovered (§21) |
+| Tone | Frank and realistic, including atrocities (§22) |
+| Fixes & additions | All approved (§20, §23–§31) |
+
+---
+
+## 20. Approved fixes (these override earlier sections where they conflict)
+| # | Fix |
+|---|---|
+| F1 | **Founder vigor:** any population under 500 gets r × 3, tapering linearly to × 1 at 2,000. It applies to every race, which keeps the Elf and Dwarf Wrecks viable. |
+| F2 | **Inbreeding pressure:** a marriage between characters who share an ancestor within 3 generations gives the child doubled trait-mutation noise and −30% fertility for the couple. Founding Houses are pushed to marry out, into natives or other Houses, which feeds hybrids and mixed Houses. |
+| F3 | **Shaman lore and Tally Stones:** Orcs (and any non-writing culture) keep oral calendars through long-memory shamans (2% decay, plus a chance the period is garbled by ±1–3 years). Tally Stones are an Era I medium (0.5% decay) that holds calendars and counts but not techs. |
+| F4 | **Holds are not dragon-proof:** underground holds need surface farms, pastures, and timber, which raids and flights hit. A dragon can **besiege a gate**, sitting on it for 1–5 years, which starves the hold unless it has Fungus Farming. |
+| F5 | **Goblin brakes:** warren factions have a small max size (low leadership), fracture often, feud among themselves, and take +50% plague lethality from density. |
+| F6 | **Chronicle compression:** each event gets an importance score of 1–5. Levels 4–5 are kept forever, and levels 1–3 are merged into era summaries after 500 years. |
+| F7 | **Notable cap:** at most about 6,000 living notable characters. Notability is earned (role, deeds, House rank, **being gifted**) and lost through obscurity. |
+| F8 | **Burned vs. bled:** evacuation saves people, not buildings, granaries, or records. Settlements track "never burned" and "never lost a life to dragons" separately. |
+| F9 | **Eruption resets:** an eruption shifts its volcano's flight cycle (new phase, period ±0–10 yrs). Old calendars quietly become wrong until a scribe re-derives them, and towns that trust a broken calendar get caught. |
+| F10 | **Per-mode targets:** every start mode has its own balance sheet in the batch tuner, plus an optional era-speed multiplier. |
+
+---
+
+## 21. Magic
+
+### 21.1 The Gift
+- **Chance:** each birth has a **1 in 500,000** chance of being **Gifted**. The chance is the same for every
+  race and only luck decides it. It is **not inherited**, so mage dynasties and breeding programs fail (but
+  rulers try anyway, see §22).
+- **Births are counted from PopulationGroups**, so even unnamed commoners can be gifted. A gifted child
+  instantly becomes a notable character (F7).
+- **What this means in practice:** a 100-person Wreck sees its first gift after thousands of years, if ever.
+  A 10M-person world gets roughly one per year, and the 70M endgame several per year. Over a 10,000-year
+  Human Wreck, expect roughly **800–2,000 gifted births in total**. Magic stays rare, late, and precious, and
+  most early-history players never see it.
+- **Element:** drawn uniformly at random from the 9 elements below.
+- **Awakening:** the gift shows itself between ages 6 and 16, usually by accident. What happens next is a roll
+  on the local faith's magic stance (§21.5) and the family's traits: **hidden** (the family conceals it),
+  **revered**, **claimed** by a ruler, **sold**, **killed** (the infanticide and witch-drowning of §22),
+  or **flees**.
+- **Rank 1–5:** raw power is rolled at awakening (most are 1–2, rank 5 is about 1 in 50). It grows +1 with
+  training or great deeds, up to the rolled cap + 1.
+- **Gifted lifespans** are their race's normal lifespan. The rare rank 5 lives ×1.5.
+
+### 21.2 The nine elements (tied to the world)
+Seven elements mirror the seven dragon species, and two come from the land and sea. A mage has **affinity**
+with its matching dragon species: +bond chance, resistance to that breath, and a small chance to calm a
+raid or redirect one dragon of a Burning Flight.
+
+| Element | Dragon kin | Sim effects |
+|---|---|---|
+| **Fire** | Magma Wyrm | War power (rank × 3% army). Can **hatch eggs without a forge**, which makes an early rider possible. Clears forest for farms. Smelting bonus (can keep Iron alive below the maintenance threshold). |
+| **Frost** | Frost Drake | Preserves food (−50% famine deaths locally). Freezes rivers for armies. Shields against fire raids. |
+| **Storm** | Storm Drake | Sinks fleets. Shatters sieges. Lightning can bring down riders. |
+| **Wind** | Dune Dragon | Ships cross oceans faster with fewer Seaworm losses. Can carry plague away or bring it. Drives sandstorms. |
+| **Earth** | Bog Hydra | Mining and holds (+ore, +underground depth). Walls and Great Works build ×2 faster. Can cause **earthquakes** and **find ruins**. |
+| **Water** | (Seaworms) | Irrigation (+fertility). Floods. Can **calm or call Seaworms** around a ship or a coast. |
+| **Light** | Sun Dragon | Healing of wounds. Morale. Lifts ash dark years locally (+harvest during volcanic winters). Reveals hidden people and things. |
+| **Ash** | Ash Serpent | Plague and curses. Choking smoke in battle. Resists eruptions. The most feared and most hunted element. |
+| **Life** | — (forests) | Healing of plague (−lethality locally). Harvest boosts. **Animal bonding** (mounts, and +dragon bond chance for anyone it teaches). |
+
+### 21.3 What mages do (character actions)
+Mages use the normal action system (§8.3), weighted by their traits: serve a ruler (war, harvest, building),
+heal, hide, wander, hunt dragons, try to bond a dragon, found a sect, seize power (**mage-kings**,
+magocracies), take revenge on hunters, or **study the gift**, which leads to teaching (§21.4). Mages can be
+killed in battle, by assassins, by dragons, or by mobs. Famous mages get Chronicle threads and Legends entries.
+
+### 21.4 Learning magic (teachable once discovered)
+Born gifts are pure luck, but peoples can eventually learn to **train** magic:
+1. **Codification:** a gifted mage who chooses to **study the gift** (high curiosity) and lives long enough
+   (≥ 20 years of study) rolls to write a **Codex** of their element. A Codex is a **record** (§9.3): it can be
+   copied, stolen, burned, lost in ruins, and rediscovered. Elves and long-lived races codify far more often.
+2. **Willingness:** the mage must **want** to teach (high empathy or ambition), and their culture must allow
+   it (faith stance not *Burn*). Mages who were hunted rarely teach outsiders. Dark Elf and tyrant mages
+   teach only kin or slaves.
+3. **Ability:** a settlement with a Codex can train **Learned mages** from ordinary people with
+   **aptitude** (about 1 in 2,000 people have aptitude in a given element, so a Codex unlocks far more mages
+   than births do). It needs a teacher or a Codex plus an **Academy** (a Great Work, §25) for large-scale
+   training.
+4. **Limits:** Learned mages cap at **rank 3** and only in the Codex's element. A gifted mage can learn a
+   second element from a Codex (rare and prized).
+5. **Spread:** Codices spread like tech (trade, conquest, theft, and translation, which needs a shared or
+   learned language). An era of **schools of magic** can emerge, and collapse with the libraries that held
+   them.
+6. **Dragon Blood:** a hunted resource (§6.8) that acts as a **reagent**: +1 rank for a mage's next great
+   act, or +training speed. This ties magic to the hunting economy.
+
+### 21.5 Faith stances on magic
+Each faith takes a stance alongside its dragon stance: **Revere** (mages become priests and saints),
+**Regulate** (mages are licensed, branded, and conscripted), or **Burn** (witch hunts, which kill most
+gifted children at awakening). A visible god miracle (§2.4) pushes faiths toward Revere ("the god's
+chosen"). Disasters blamed on Ash or Storm mages push faiths toward Burn. Stances can **schism**.
+
+### 21.6 God powers and magic
+New powers: **Kindle a Gift** (Wonder tier: make a specific child gifted, with an element you choose),
+**Reveal a Codex** (Whisper tier), **Snuff a Gift** (Blessing/Curse tier). Gifts made by a god count as
+miracles for Divine Favor and belief.
+
+---
+
+## 22. Tone & Content
+- The Chronicle is written as a **frank, unflinching historian**. It records what realistic history (and a
+  world with dragons and magic) would contain: massacres, sacks of cities, mass burnings by dragons,
+  executions, torture of captured riders, slavery and slave raids, **witch hunts and drownings of gifted
+  children**, **mage-breeding programs** and the cruelty around them, human sacrifice to dragons and
+  volcanoes, famine cannibalism, plague pits, mutilation of prisoners, poisonings, kinslaying, genocide
+  of rival races, and weaponized Burning Flights.
+- **Style:** factual, specific, and named ("In 8303 Queen Tilda Vain turned the flight of the Ashen Maw on
+  Longwick; 63,000 burned, and the survivors were sold to the salt mines of Fenthorp"). It does not glorify
+  and it does not linger in gratuitous detail. **Sexual violence is never depicted.**
+- **Chronicle intensity** setting: *Unflinching* (default, everything named), or *Restrained* (atrocities
+  summarised, e.g. "a massacre occurred"), for players who want it.
+- Atrocities have **systemic consequences**: centuries-long grudges, refugee waves, faith schisms,
+  rebellions, curse-legends in name drift ("the Burned Shore"), and Legends entries.
+
+---
+
+## 23. Climate over millennia
+- A slow **global temperature curve**: random-walk cycles of 2,000–4,000 years with ±0.05 amplitude, plus
+  volcanic-winter dips. It is updated every 10 years, and biomes are re-evaluated every 50 years.
+- **Effects:** tundra and ice advance and retreat. Deserts spread in warm and dry eras (and from Dune Dragon
+  raids). Forests shift. **Sea level** follows the temperature: coastal hexes flood (cities become drowned
+  ruins), and land bridges open in ice ages (migration routes between continents).
+- **Dragons follow climate:** volcano climate zones shift, so Frost Drakes push south in ice ages and Magma
+  Wyrms and Dune Dragons spread in warm eras. A volcano whose climate no longer fits its species slowly
+  loses breeding success, which drives succession wars and wanderers.
+
+## 24. Ruins & Archaeology
+- **Every fallen settlement leaves a Ruin** with whatever survived: record caches (books, codices,
+  calendars), relics, Great Works remnants, dragon bones, and hoards. Ruins get more **buried** over time
+  (harder to find, but better preserved).
+- **Finding ruins:** explorers, curious characters, Earth mages, miners, and new settlers dig, with a chance
+  based on curiosity and Earth magic. Finds give techs, codices, lost histories (which can correct
+  garbled scripture), and prestige.
+- The Lost Homeland (§3.3) is the biggest ruin of a Wreck. Every civilisation's collapse now creates more
+  of them, so **later eras rediscover the earlier ones**.
+- Map: a ruins layer, and a hover shows "what they knew".
+
+## 25. Great Works
+- Long projects (20–200 years) that rulers start based on ambition, piety, or fear. They consume wealth and
+  labour, and can be finished by later dynasties or abandoned.
+- **Types:** Great Library (records never decay while it stands), Academy of Magic (§21.4), Sea Wall (stops
+  sea-level flooding and Storm Drake raids), **Dragon-Gate** (a fortified mountain pass: −70% raid damage
+  behind it), Forge-Temple (+forge-hatching, +smithing), Colossus (faith and prestige), Great Canal
+  (trade), Hold-Deeps (adds a 4th underground layer), Skyward Watch (calendar observatory: auto-detects
+  flight-cycle shifts, F9), Ossuary of Dragons (prestige, dragon-bone stock).
+- Great Works **become ruins** when their city falls, keep partial effects as ruins, and are major Legends
+  material.
+
+## 26. Name drift
+- Every culture has a **phoneme set and sound-change rules** (e.g. drop the initial H, simplify consonant
+  clusters, shift vowels, add a suffix).
+- **Each generation (every ~25 years for Humans)** there is a small chance that one sound-change rule fires
+  for that culture. It applies to that culture's place names, House names, and new personal names. Elves
+  drift about 5× slower.
+- Example: Hopestrand → Hopstrand → Opstran → Ostra. The Chronicle and inspectors show the **name history**
+  ("Ostra, once Hopestrand").
+- Cultural divergence forks the rule set, so neighbours drift apart ("Ostra" vs. "Hobströn").
+- **Events can rename places:** conquest, atrocity ("the Burned Shore"), or a Great Work.
+
+## 27. Era VI: Lightning (optional, off by default)
+Electricity, Telegraph (calendar warnings spread instantly), Electric Light, Dynamo Works, Arc Cannon
+(dragon-killing, which raises extinction risk sharply), Airships (dragon-free ocean crossing, and the first
+non-dragon aerial warfare). It requires Steam plus COAL plus a large network population (1M). Storm mages
+speed its discovery.
+
+## 28. Legendary elder dragons
+- At age 800 (or after 25 kills, or a famous deed), a dragon becomes **Legendary**: a generated name if it
+  has none, an **epithet** ("the Ash Queen", "Kingsbane", "the Cold Patience"), and a **personality**:
+  - **Greedy:** targets wealth, hoards grow, draws treasure-hunters.
+  - **Wrathful:** provocation radius +2, never forgets an attacker's faction.
+  - **Patient:** raids rarely but leads every Burning Flight and is hard to steer.
+  - **Curious:** sometimes spares settlements, seeks mages and riders, more often accepts a rider late in life.
+  - **Territorial:** fights every rival dragon, expands its lair claim to neighbouring volcanoes.
+- Legendary dragons can become **gods of dragon cults** (Worship faiths, §12.1), receive sacrifices (§22),
+  and have their own Chronicle threads and Legends entries.
+
+## 29. Mounts & beasts
+| Mount | Who | Biome | Effect |
+|---|---|---|---|
+| **Horses** | Humans, Orc-Men, Half-Elves | Plains, steppe | Cavalry doctrines (horse archers, knights). Faster migration and conquest. |
+| **War-wolves** | Goblins, Orcs | Forest, swamp, tundra | Raiding cavalry. Night attacks. |
+| **Great elk** | Wood Elves, Boreal Clans | Deep forest, tundra | Guerrilla mobility. Forest supply. |
+| **Cave lizards** | Dark Elves, Deep Dwarves | Underground, caldera | Tunnel cavalry. Heat-resistant. |
+| **Mountain rams** | Mountain and Hill Dwarves | Hills, mountains | Pass fighting. Pack trains for trade. |
+| **Mammoths** | Ogre-Kin, Frost-climate cultures (in ice ages) | Tundra | Living siege engines. |
+
+Domestication is an Era I–II tech, gated by the biome's wild herds and the population's animal_affinity.
+Riding cultures gain animal_affinity over generations, which feeds back into dragon bonding.
+
+## 30. Story & Meta features
+- **Legends page:** an auto-curated **top 50 stories** of the run. Each story is a chain of linked Chronicle
+  events (a rider bloodline's rise and fall, a Great Work's life, a legendary dragon, a gifted child's fate),
+  scored by importance, casualties, duration, firsts, and reversals. Each entry gets a title, a short
+  narrative, the named people, a **map snapshot** from its peak moment, and "jump to this year".
+- **Achievements:** dozens, split across god mode, watch mode, and faction mode. For example: "Never
+  Burned" (founding city untouched for 10k years), "Dragonless World", "Steam before Y3,000", "The Last
+  House", "A Thousand Gifts", "Witch-Free" (no gifted child killed in 5,000 years), "The Quiet God" (win a
+  prophecy using only Whispers), "Ostra" (watch a founding city's name drift 3 times).
+- **Save, load & share:** a save is **seed + settings + start mode + mod list + intervention log**, so it
+  is tiny. It can be **shared as a short code** (compressed and base-32) that replays the identical history.
+  Full state snapshots every 100 years give fast loading and the rewind scrubber. Sim versions are stamped
+  in the code so old codes stay valid.
+- **Mod support:** every race, variant, element, dragon species, mount, tech, Great Work, god power, start
+  mode, achievement, and Chronicle text template is a JSON or data file in a **mods folder**, with load order
+  and validation. Mods can add new content and override values (scripting hooks are a later option).
+  Shared world codes list the required mods.
+
+## 31. Audio & Tutorial
+- **Adaptive music:** layered stems chosen by **era** (Copper: drums, flutes, voices → Steam: brass,
+  strings, percussion of machinery) and **region and culture**, with live layers for **state**: peace, war
+  (war drums), plague (sparse, low), dark years (drone), Burning Year approaching (a low build that crescendos
+  as the flight launches), magic awakening (a distinct chime per element), and dragon-rider events (a heroic
+  motif per bloodline). The music follows the camera's focus.
+- **Ambient sound:** sea, wind, volcano rumble, city crowd density, wing-beats on flights.
+- **Tutorial (500 years):** a guided **Wreck – Humans** run on a fixed seed that follows the video's story:
+  the seaworm wreck, copying books onto clay, losing iron, the first Burning Year, a scribe's calendar,
+  the first civil war split, and a first stolen egg failing in a hearth. It teaches the map modes, inspectors,
+  Chronicle, Legends, and each god power tier along the way, and ends with "now play the rest yourself"
+  (continue the same world freely).

@@ -1,0 +1,427 @@
+// The map: terrain texture + overlays, three side-by-side copies for east–west wrap,
+// a pan/zoom camera, hover and selection.
+import {
+  Application,
+  CanvasSource,
+  Container,
+  Graphics,
+  GraphicsContext,
+  Sprite,
+  Text,
+  Texture,
+} from "pixi.js";
+import type { World } from "../sim/types";
+import {
+  buildFlights,
+  buildHexGrid,
+  buildRivers,
+  buildTerritories,
+  buildVolcanoIcons,
+  chainColor,
+  hexOutline,
+} from "./overlays";
+import type { MapMode } from "./palette";
+import { buildTerrainCanvas } from "./terrainTexture";
+
+/** Texture pixels per map unit (hex circumradius). */
+export const S = 16;
+/** Beyond this the terrain texture softens; local detail comes in later milestones. */
+const MAX_ZOOM = 2.6;
+
+export interface Layers {
+  rivers: boolean;
+  volcanoes: boolean;
+  flights: boolean;
+  grid: boolean;
+  labels: boolean;
+}
+
+interface Copy {
+  root: Container;
+  terrain: Sprite;
+  territory: Graphics;
+  rivers: Graphics;
+  grid: Graphics;
+  flights: Graphics;
+  glows: Container;
+  volcanoes: Graphics;
+  labels: Container;
+  continentLabels: Text[];
+  volcanoLabels: Text[];
+}
+
+export class MapView {
+  private app = new Application();
+  private worldRoot = new Container();
+  private copies: Copy[] = [];
+  private hover = new Graphics();
+  private selection = new Graphics();
+  private textures = new Map<MapMode, Texture>();
+  private world!: World;
+  private mode: MapMode = "biome";
+  private widthPx = 0;
+  private heightPx = 0;
+  private camX = 0;
+  private camY = 0;
+  private zoom = 1;
+  private flightCtx: GraphicsContext | null = null;
+  private highlightChain = -1;
+  private glowTexture!: Texture;
+  layers: Layers = { rivers: true, volcanoes: true, flights: false, grid: false, labels: true };
+  onHover: (tile: number) => void = () => {};
+  onSelect: (tile: number) => void = () => {};
+
+  async init(host: HTMLElement): Promise<void> {
+    await this.app.init({
+      resizeTo: host,
+      background: "#101418",
+      antialias: true,
+      resolution: Math.min(2, window.devicePixelRatio || 1),
+      autoDensity: true,
+    });
+    host.appendChild(this.app.canvas);
+    this.app.stage.addChild(this.worldRoot);
+    this.glowTexture = makeGlowTexture();
+    this.bindInput();
+    this.app.ticker.add((t) => this.animate(t.lastTime));
+    window.addEventListener("resize", () => this.applyCamera());
+  }
+
+  setWorld(world: World): void {
+    this.world = world;
+    for (const t of this.textures.values()) t.destroy(true);
+    this.textures.clear();
+    for (const c of this.copies) c.root.destroy({ children: true });
+    this.copies = [];
+    this.worldRoot.removeChildren();
+
+    const terrain = this.textureFor(this.mode);
+    this.widthPx = terrain.width;
+    this.heightPx = terrain.height;
+
+    const riverCtx = buildRivers(world, S);
+    const gridCtx = buildHexGrid(world, S);
+    this.flightCtx = buildFlights(world, S, this.highlightChain);
+    const territoryCtx = buildTerritories(world, S);
+    const volcanoCtx = buildVolcanoIcons(world, S);
+
+    for (let k = -1; k <= 1; k++) {
+      const root = new Container();
+      root.x = k * this.widthPx;
+      const terrainSprite = new Sprite(terrain);
+      const territory = new Graphics(territoryCtx);
+      const rivers = new Graphics(riverCtx);
+      const grid = new Graphics(gridCtx);
+      const flights = new Graphics(this.flightCtx);
+      const glows = new Container();
+      const volcanoes = new Graphics(volcanoCtx);
+      const labels = new Container();
+      for (const v of world.volcanoes) {
+        if (v.state === "EXTINCT") continue;
+        const g = new Sprite(this.glowTexture);
+        g.anchor.set(0.5);
+        g.x = world.grid.cx[v.tile] * S;
+        g.y = world.grid.cy[v.tile] * S - S * 0.4;
+        g.blendMode = "add";
+        g.tint = v.state === "ACTIVE" ? 0xff8a3a : 0xc0602a;
+        const size = S * (1.6 + v.sizeTier * 0.5) * (0.6 + v.heat * 0.6);
+        g.width = g.height = size * 2;
+        g.alpha = 0.35 + v.heat * 0.4;
+        (g as Sprite & { baseAlpha: number; phase: number }).baseAlpha = g.alpha;
+        (g as Sprite & { baseAlpha: number; phase: number }).phase = v.id * 1.7;
+        glows.addChild(g);
+      }
+      const continentLabels = world.continents.map((c) => {
+        const t = new Text({
+          text: c.name.toUpperCase(),
+          style: {
+            fontFamily: "Georgia, 'Iowan Old Style', 'Palatino Linotype', serif",
+            fontSize: 22,
+            letterSpacing: 8,
+            fill: 0xf4efe4,
+            stroke: { color: 0x1d1a16, width: 4, join: "round" },
+          },
+        });
+        t.anchor.set(0.5);
+        t.x = c.centerX * S;
+        t.y = c.centerY * S;
+        t.alpha = 0.85;
+        labels.addChild(t);
+        return t;
+      });
+      const volcanoLabels = world.volcanoes.map((v) => {
+        const t = new Text({
+          text: v.name,
+          style: {
+            fontFamily: "Georgia, 'Iowan Old Style', serif",
+            fontStyle: "italic",
+            fontSize: 13,
+            fill: 0xf8e6cf,
+            stroke: { color: 0x1d1a16, width: 3, join: "round" },
+          },
+        });
+        t.anchor.set(0.5, 0);
+        t.x = world.grid.cx[v.tile] * S;
+        t.y = world.grid.cy[v.tile] * S + S * 0.75;
+        labels.addChild(t);
+        return t;
+      });
+      root.addChild(terrainSprite, territory, rivers, grid, flights, glows, volcanoes, labels);
+      this.worldRoot.addChild(root);
+      this.copies.push({
+        root, terrain: terrainSprite, territory, rivers, grid, flights, glows, volcanoes, labels,
+        continentLabels, volcanoLabels,
+      });
+    }
+    this.worldRoot.addChild(this.selection, this.hover);
+    this.selection.clear();
+    this.hover.clear();
+    this.fitWorld();
+    this.applyLayers();
+  }
+
+  setMode(mode: MapMode): void {
+    this.mode = mode;
+    const tex = this.textureFor(mode);
+    for (const c of this.copies) c.terrain.texture = tex;
+    this.applyLayers();
+  }
+
+  setLayers(layers: Partial<Layers>): void {
+    Object.assign(this.layers, layers);
+    this.applyLayers();
+  }
+
+  highlightFlight(chainId: number): void {
+    if (chainId === this.highlightChain) return;
+    this.highlightChain = chainId;
+    const ctx = buildFlights(this.world, S, chainId);
+    for (const c of this.copies) c.flights.context = ctx;
+    this.flightCtx?.destroy();
+    this.flightCtx = ctx;
+    this.applyLayers();
+  }
+
+  selectTile(tile: number): void {
+    this.selection.clear();
+    if (tile < 0) return;
+    const ctx = this.selection.context;
+    const g = this.world.grid;
+    for (const off of [-this.widthPx, 0, this.widthPx]) {
+      hexOutline(ctx, g.cx[tile] * S + off, g.cy[tile] * S, S, 0xffd27a, 2.2 / this.zoom);
+    }
+  }
+
+  private applyLayers(): void {
+    const L = this.layers;
+    for (const c of this.copies) {
+      c.rivers.visible = L.rivers;
+      c.volcanoes.visible = L.volcanoes;
+      c.glows.visible = L.volcanoes;
+      c.flights.visible = L.flights || this.highlightChain >= 0;
+      c.territory.visible = this.mode === "dragons";
+      c.grid.visible = L.grid && this.zoom > 0.55;
+      c.labels.visible = L.labels;
+    }
+    this.updateLabelScale();
+  }
+
+  private textureFor(mode: MapMode): Texture {
+    let tex = this.textures.get(mode);
+    if (!tex) {
+      const canvas = buildTerrainCanvas(this.world, mode, S);
+      const source = new CanvasSource({ resource: canvas, autoGenerateMipmaps: true, scaleMode: "linear" });
+      tex = new Texture({ source });
+      this.textures.set(mode, tex);
+    }
+    return tex;
+  }
+
+  // ---- camera -------------------------------------------------------------------
+
+  private fitWorld(): void {
+    const sw = this.app.screen.width, sh = this.app.screen.height;
+    this.zoom = Math.min(sw / this.widthPx, sh / this.heightPx) * 0.98;
+    this.camX = this.widthPx / 2;
+    this.camY = this.heightPx / 2;
+    this.applyCamera();
+  }
+
+  private minZoom(): number {
+    return (this.app.screen.height / this.heightPx) * 0.6;
+  }
+
+  private applyCamera(): void {
+    if (!this.widthPx) return;
+    const sw = this.app.screen.width, sh = this.app.screen.height;
+    this.zoom = Math.max(this.minZoom(), Math.min(MAX_ZOOM, this.zoom));
+    this.camX = ((this.camX % this.widthPx) + this.widthPx) % this.widthPx;
+    const halfH = sh / 2 / this.zoom;
+    const margin = this.heightPx * 0.08;
+    if (halfH * 2 > this.heightPx + margin * 2) this.camY = this.heightPx / 2;
+    else this.camY = Math.max(halfH - margin, Math.min(this.heightPx - halfH + margin, this.camY));
+    this.worldRoot.scale.set(this.zoom);
+    this.worldRoot.x = sw / 2 - this.camX * this.zoom;
+    this.worldRoot.y = sh / 2 - this.camY * this.zoom;
+    this.applyLayersLight();
+  }
+
+  private lastZoomBucket = -1;
+  private applyLayersLight(): void {
+    const bucket = Math.round(this.zoom * 40);
+    if (bucket === this.lastZoomBucket) return;
+    this.lastZoomBucket = bucket;
+    this.applyLayers();
+  }
+
+  private updateLabelScale(): void {
+    const z = this.zoom;
+    const inv = 1 / z;
+    for (const c of this.copies) {
+      for (const t of c.continentLabels) {
+        t.scale.set(inv);
+        t.alpha = z < 0.9 ? 0.9 : Math.max(0, 0.9 - (z - 0.9) * 1.5);
+        t.visible = t.alpha > 0.02;
+      }
+      for (const t of c.volcanoLabels) {
+        t.scale.set(inv);
+        t.visible = z > 1.35;
+        t.alpha = Math.min(1, (z - 1.35) * 3);
+      }
+    }
+  }
+
+  screenToTile(sx: number, sy: number): number {
+    const wx = (sx - this.worldRoot.x) / this.zoom;
+    const wy = (sy - this.worldRoot.y) / this.zoom;
+    return this.world.grid.fromPoint(wx / S, wy / S);
+  }
+
+  private bindInput(): void {
+    const canvas = this.app.canvas;
+    let dragging = false;
+    let moved = 0;
+    let lastX = 0, lastY = 0;
+    const pointers = new Map<number, { x: number; y: number }>();
+    let pinchDist = 0;
+
+    canvas.addEventListener("pointerdown", (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+      dragging = true;
+      moved = 0;
+      lastX = e.offsetX;
+      lastY = e.offsetY;
+      if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
+      }
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+      if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (pinchDist > 0) this.zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, d / pinchDist);
+        pinchDist = d;
+        moved += 10;
+        return;
+      }
+      if (dragging) {
+        const dx = e.offsetX - lastX, dy = e.offsetY - lastY;
+        moved += Math.abs(dx) + Math.abs(dy);
+        this.camX -= dx / this.zoom;
+        this.camY -= dy / this.zoom;
+        lastX = e.offsetX;
+        lastY = e.offsetY;
+        this.applyCamera();
+      }
+      if (this.world) this.updateHover(e.offsetX, e.offsetY);
+    });
+    const end = (e: PointerEvent) => {
+      pointers.delete(e.pointerId);
+      if (pointers.size < 2) pinchDist = 0;
+      if (dragging && moved < 5 && this.world) {
+        const tile = this.screenToTile(e.offsetX, e.offsetY);
+        this.selectTile(tile);
+        this.onSelect(tile);
+      }
+      if (pointers.size === 0) dragging = false;
+    };
+    canvas.addEventListener("pointerup", end);
+    canvas.addEventListener("pointercancel", end);
+    canvas.addEventListener("pointerleave", () => {
+      this.hover.clear();
+      this.onHover(-1);
+    });
+    canvas.addEventListener(
+      "wheel",
+      (e) => {
+        e.preventDefault();
+        this.zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * 0.0015));
+      },
+      { passive: false },
+    );
+  }
+
+  private zoomAt(sx: number, sy: number, factor: number): void {
+    const wx = (sx - this.worldRoot.x) / this.zoom;
+    const wy = (sy - this.worldRoot.y) / this.zoom;
+    this.zoom = Math.max(this.minZoom(), Math.min(MAX_ZOOM, this.zoom * factor));
+    const sw = this.app.screen.width, sh = this.app.screen.height;
+    this.camX = wx - (sx - sw / 2) / this.zoom;
+    this.camY = wy - (sy - sh / 2) / this.zoom;
+    this.applyCamera();
+  }
+
+  private updateHover(sx: number, sy: number): void {
+    const tile = this.screenToTile(sx, sy);
+    this.hover.clear();
+    if (tile >= 0) {
+      const wx = (sx - this.worldRoot.x) / this.zoom;
+      const g = this.world.grid;
+      let x = g.cx[tile] * S;
+      while (x - wx > this.widthPx / 2) x -= this.widthPx;
+      while (wx - x > this.widthPx / 2) x += this.widthPx;
+      hexOutline(this.hover.context, x, g.cy[tile] * S, S, 0xffffff, 1.5 / this.zoom);
+    }
+    this.onHover(tile);
+  }
+
+  /** Centre the camera on a tile (used by the inspector). */
+  focusTile(tile: number, zoom?: number): void {
+    this.camX = this.world.grid.cx[tile] * S;
+    this.camY = this.world.grid.cy[tile] * S;
+    if (zoom) this.zoom = zoom;
+    this.applyCamera();
+  }
+
+  private animate(timeMs: number): void {
+    const t = timeMs / 1000;
+    for (const c of this.copies) {
+      if (!c.glows.visible) continue;
+      for (const child of c.glows.children) {
+        const g = child as Sprite & { baseAlpha: number; phase: number };
+        g.alpha = g.baseAlpha * (0.82 + 0.18 * Math.sin(t * 1.3 + g.phase));
+      }
+    }
+  }
+
+  chainColorCss(chainId: number): string {
+    return "#" + chainColor(chainId).toString(16).padStart(6, "0");
+  }
+}
+
+function makeGlowTexture(): Texture {
+  const size = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  g.addColorStop(0, "rgba(255,255,255,0.9)");
+  g.addColorStop(0.25, "rgba(255,255,255,0.45)");
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  return Texture.from(canvas);
+}
