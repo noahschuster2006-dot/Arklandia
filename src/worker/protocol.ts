@@ -12,7 +12,10 @@ export type ToWorker =
   | { type: "codex"; reqId: number; query: CodexQuery }
   | { type: "techTree"; reqId: number; id: number }
   | { type: "overview"; reqId: number }
-  | { type: "cultureMap"; reqId: number; id: number };
+  | { type: "cultureMap"; reqId: number; id: number }
+  | { type: "cast"; reqId: number; power: string; target: number; param?: string }
+  | { type: "undo"; reqId: number }
+  | { type: "glimpse"; reqId: number };
 
 export type FromWorker =
   | { type: "ready"; year: number }

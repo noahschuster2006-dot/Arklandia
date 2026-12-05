@@ -1,5 +1,6 @@
 // Knowledge (§9.2–9.4): records and their media, copying, tech maintenance & loss, research and
 // discoveries made by named people.
+import { goldenAge } from "../god";
 import { emit, first } from "../chronicle";
 import { SPECIES, TECHS, TECH_COUNT, TECH_INDEX, TUNING } from "../content";
 import type { Rng } from "../rng";
@@ -252,7 +253,7 @@ export function techStep(state: SimState, rng: Rng): void {
     const diversity = peopleMods(state, f).diversity;
     const stall = (state.ext.researchStall as Record<number, number>)?.[f.id] ?? 0;
     const rp = TUNING.RESEARCH_SCALE * Math.sqrt(f.pop) * (0.5 + traits[T.CURIOSITY]) * literacy * sp.research *
-      (1 + diversity * 0.4) * (1 - stall) + ((state.ext.studyPoints as Record<number, number>)?.[f.id] ?? 0);
+      (1 + diversity * 0.4) * (1 - stall) * (goldenAge(state, f) ? 1.5 : 1) + ((state.ext.studyPoints as Record<number, number>)?.[f.id] ?? 0);
 
     if (ts.target < 0 || ts.known[ts.target]) ts.target = chooseTarget(state, f, res, rng);
     if (ts.target < 0) continue;

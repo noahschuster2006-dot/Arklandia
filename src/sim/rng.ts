@@ -35,6 +35,14 @@ export class Rng {
     for (let i = 0; i < 15; i++) this.nextU32();
   }
 
+  /** The stream's position, for snapshots (Undo, the Oracle's Glimpse). */
+  getState(): [number, number, number, number] {
+    return [this.a, this.b, this.c, this.d];
+  }
+  setState(s: [number, number, number, number]): void {
+    [this.a, this.b, this.c, this.d] = s;
+  }
+
   /** Independent child stream; the same label always gives the same stream. */
   fork(label: string | number): Rng {
     return new Rng(hashSeed(this.d, this.a, label));

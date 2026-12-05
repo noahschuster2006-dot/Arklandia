@@ -64,6 +64,13 @@ export class ChroniclePanel {
     }
   }
 
+  /** Forget entries after this id (an act was undone, §2.5). */
+  truncate(lastId: number): void {
+    const n = this.entries.length;
+    this.entries = this.entries.filter((e) => e.id <= lastId);
+    if (this.entries.length !== n) this.rebuild();
+  }
+
   private rebuild(): void {
     const shown = this.entries.filter((e) => e.imp >= this.minImp).slice(-500).reverse();
     this.list.innerHTML = shown.map(item).join("");
@@ -71,5 +78,7 @@ export class ChroniclePanel {
 }
 
 function item(e: ChronicleEntry): string {
-  return `<li class="imp${e.imp}" data-i="${e.id}"><span class="yr">Year ${e.year}</span><span class="tx">${esc(e.text)}</span></li>`;
+  // the god's own acts carry a mark: ✦ where mortals saw it, ✧ where it went unseen (§2.5)
+  const mark = e.divine ? `<span class="divine ${e.divine === "seen" ? "seen" : "unseen"}" title="${e.divine === "seen" ? "Your act, and seen as one" : "Your act, unseen by mortals"}">${e.divine === "seen" ? "✦" : "✧"}</span>` : "";
+  return `<li class="imp${e.imp}${e.divine ? " divine-act" : ""}" data-i="${e.id}"><span class="yr">Year ${e.year}</span><span class="tx">${mark}${esc(e.text)}</span></li>`;
 }

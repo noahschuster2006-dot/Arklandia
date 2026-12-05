@@ -1,5 +1,7 @@
+import type { ChronicleEntry } from "../sim/state";
 // The simulation runs here, off the UI thread (§18). It streams compact frames to the UI.
 /// <reference lib="webworker" />
+import { castPower } from "../sim/god";
 import { Simulation } from "../sim/sim";
 import { cultureMap } from "../sim/knownWorld";
 import { codexList, techTree, withPortraits, worldOverview } from "../sim/codex";
@@ -19,6 +21,8 @@ let rate = 0;
 let lastFrameYear = -1;
 let lastCulture = 0;
 let lastClimateVer = 0;
+/** snapshots before each act, for Undo within the year */
+const undo: { year: number; snap: ReturnType<Simulation["snapshot"]> }[] = [];
 
 const post = (m: FromWorker, transfer: Transferable[] = []) => (self as unknown as Worker).postMessage(m, transfer);
 
@@ -103,6 +107,7 @@ self.onmessage = (ev: MessageEvent<ToWorker>) => {
         lastFrameYear = -1;
         lastCulture = 0;
         lastClimateVer = 0;
+        undo.length = 0;
         post({ type: "ready", year: sim.year });
         sendFrame();
         break;
@@ -134,6 +139,56 @@ self.onmessage = (ev: MessageEvent<ToWorker>) => {
         if (!sim) return;
         post({ type: "reply", reqId: m.reqId, data: worldOverview(sim.state) });
         break;
+      case "cast": {
+        if (!sim) return;
+        // keep a snapshot so the act can be undone within the same year (§2.5)
+        if (undo.length && undo[undo.length - 1].year !== sim.state.year) undo.length = 0;
+        const snap = sim.snapshot();
+        const res = castPower(sim.state, sim.rng("god"), { year: sim.state.year, power: m.power, target: m.target, param: m.param });
+        if (res.ok) {
+          undo.push({ year: sim.state.year, snap });
+          if (undo.length > 20) undo.shift();
+          sendFrame();
+        }
+        post({ type: "reply", reqId: m.reqId, data: { ...res, undo: undo.length } });
+        break;
+      }
+      case "undo": {
+        if (!sim) return;
+        const u = undo.pop();
+        if (u && u.year === sim.state.year) {
+          sim.restore(u.snap);
+          lastOwner = null;
+          sendFrame();
+          const ch = sim.state.chronicle;
+          post({ type: "reply", reqId: m.reqId, data: { ok: true, msg: "The last act was undone.", undo: undo.length, lastId: ch.length ? ch[ch.length - 1].id : -1 } });
+        } else {
+          undo.length = 0;
+          post({ type: "reply", reqId: m.reqId, data: { ok: false, msg: "Only acts of this same year can be undone.", undo: 0 } });
+        }
+        break;
+      }
+      case "glimpse": {
+        if (!sim) return;
+        const res = castPower(sim.state, sim.rng("god"), { year: sim.state.year, power: "glimpse", target: -1 });
+        if (!res.ok) {
+          post({ type: "reply", reqId: m.reqId, data: { ok: false, msg: res.msg, events: [] } });
+          break;
+        }
+        // run a hidden copy of the world fifty years on (possible because the sim is deterministic)
+        let events: ChronicleEntry[] = [];
+        try {
+          const copy = sim.fork();
+          const from = copy.state.chronicle.length ? copy.state.chronicle[copy.state.chronicle.length - 1].id : -1;
+          for (let i = 0; i < 50; i++) copy.step();
+          events = copy.state.chronicle.filter((e) => e.id > from && e.imp >= 4).slice(-40);
+        } catch (err) {
+          console.error("glimpse failed", err);
+        }
+        sendFrame();
+        post({ type: "reply", reqId: m.reqId, data: { ok: true, msg: res.msg, events } });
+        break;
+      }
       case "inspect":
         if (!sim) return;
         post({ type: "inspect", reqId: m.reqId, info: inspect(sim.state, m.kind, m.id) });

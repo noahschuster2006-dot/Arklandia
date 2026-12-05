@@ -47,6 +47,8 @@ export interface FxWorld {
   faithColor: (faction: number) => number;
   capitalTile: (faction: number) => number;
   townTile: (id: number) => number;
+  /** where the god's champions stand (§2.5): a golden glow rises over them */
+  champions?: number[];
 }
 
 interface P {
@@ -564,6 +566,12 @@ export class FxLayer {
     const S = this.S;
     const z = this.view.zoom;
     const detail = this.reduced ? 0.25 : 1;
+    // the god's champions shine, so the player can find them on the map
+    for (const tile of fw.champions ?? []) {
+      const [x, y] = this.xy(tile);
+      if (!this.onScreen(x, y) || Math.random() > 3 * dt * detail) continue;
+      this.spawn("spark", { x: x + (Math.random() - 0.5) * S * 0.5, y: y - S * 0.2, vy: -S * 0.5, life: 1.6, sc0: 0.35, sc1: 0.1, a0: 0.95, a1: 0, tint: 0xffe28a, fadeIn: 0.2, flicker: 0.6 });
+    }
     // hearth and forge smoke from towns on screen
     for (const t of fw.towns) {
       const [x, y] = this.xy(t.tile);

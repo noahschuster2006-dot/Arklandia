@@ -267,6 +267,8 @@ export interface ChronicleEntry {
   deaths?: number;
   /** story thread key for the Legends page */
   thread?: string;
+  /** an act of the player-god: "seen" (credited to a god) or "hidden" (a Whisper) */
+  divine?: "seen" | "hidden";
 }
 
 export interface StatsSample {
@@ -300,6 +302,8 @@ export interface SimSetup {
   worldSize: "SMALL" | "STANDARD" | "LARGE";
   chronicleIntensity: "UNFLINCHING" | "RESTRAINED";
   wager: { kind: string; value: string | number; confidence: number }[];
+  /** the god's acts to replay, by year (§2.1: same seed + same acts = same history) */
+  acts?: { year: number; power: string; target: number; param?: string }[];
 }
 
 export const DEFAULT_SETUP: SimSetup = {

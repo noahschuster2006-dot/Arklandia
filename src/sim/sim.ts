@@ -1,4 +1,5 @@
 // The simulation: owns state and RNG streams and runs the systems in the tick order of §13.
+import { godStep, replayActs } from "./god";
 import { magicStep } from "./systems/magic";
 import { eldersStep } from "./systems/elders";
 import { mountsStep } from "./systems/mounts";
@@ -127,12 +128,42 @@ export class Simulation {
 
   step(): void {
     const s = this.state;
+    // the god's recorded acts happen between the years, exactly where they were cast
+    replayActs(s, this.rng("god"));
     s.year++;
     for (const sys of SYSTEMS) {
       if (sys.id.startsWith("init:")) continue;
       if (sys.every && s.year % sys.every !== 0) continue;
       sys.run(this);
     }
+  }
+
+  /** A deep copy of the world and every random stream: for Undo, and for the Oracle's Glimpse. */
+  snapshot(): { state: SimState; rngs: [string, [number, number, number, number]][] } {
+    // the hex grid is a class and never changes: share it; everything else is copied deeply
+    const { world, ...rest } = this.state;
+    const { grid, ...wrest } = world;
+    const state = { ...structuredClone(rest), world: { ...structuredClone(wrest), grid } } as SimState;
+    return { state, rngs: [...this.rngs].map(([k, r]) => [k, r.getState()]) };
+  }
+  restore(snap: { state: SimState; rngs: [string, [number, number, number, number]][] }): void {
+    this.state = snap.state;
+    this.rngs.clear();
+    for (const [k, st] of snap.rngs) {
+      const r = new Rng(0);
+      r.setState(st);
+      this.rngs.set(k, r);
+    }
+  }
+  /** A separate copy that can be run ahead without touching this one. */
+  fork(): Simulation {
+    const sim = Object.create(Simulation.prototype) as Simulation;
+    sim.rngs = new Map();
+    sim.baseSeed = this.baseSeed;
+    sim.restore(this.snapshot());
+    // the copy must not replay the god's acts a second time
+    sim.state.setup = { ...sim.state.setup, acts: [] };
+    return sim;
   }
 
   sample(): void {
@@ -201,6 +232,7 @@ registerSystem({ id: "works", order: 115, run: (sim) => {
   worksStep(sim.state, sim.rng("works"));
   worksUpkeep(sim.state);
 } });
+registerSystem({ id: "god", order: 1, run: (sim) => godStep(sim.state, sim.rng("god-year")) });
 registerSystem({ id: "magic", order: 112, run: (sim) => magicStep(sim.state, sim.rng("magic")) });
 registerSystem({ id: "elders", order: 32, every: 5, run: (sim) => eldersStep(sim.state, sim.rng("elders")) });
 registerSystem({ id: "mounts", order: 116, every: 10, run: (sim) => mountsStep(sim.state, sim.rng("mounts")) });

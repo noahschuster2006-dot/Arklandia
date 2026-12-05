@@ -1,0 +1,88 @@
+{
+  "_comment": "God powers (GAME_DESIGN.md §2.3). tier: W Whisper, B Blessing/Curse, Wo Wonder, C Cataclysm, Cr Creation (cost from `tiers`). target: what the power is cast on (character, house, settlement, faction, dragon, volcano, faith, culture, tile, world). param: an extra choice (trait, element, species, sign, role). visible=false powers are never attributed and earn no belief. kind: good/ill/neutral, which colours how peoples judge the god. Effects are coded in src/sim/god.ts by id; mods can add entries that reuse an existing `effect`.",
+  "tiers": { "W": { "name": "Whisper", "cost": 5 }, "B": { "name": "Blessing or Curse", "cost": 25 }, "Wo": { "name": "Wonder", "cost": 80 }, "C": { "name": "Cataclysm", "cost": 200 }, "Cr": { "name": "Creation", "cost": 400 } },
+  "powers": [
+    { "id": "inspire", "name": "Inspire", "domain": "Mortals", "tier": "W", "target": "character", "kind": "good", "visible": false, "hotkey": "i", "desc": "A sudden certainty: more ambition and curiosity, and a deed done soon." },
+    { "id": "nudge_trait", "name": "Nudge a trait", "domain": "Mortals", "tier": "W", "target": "character", "param": "trait", "kind": "neutral", "visible": false, "desc": "Move one trait a little up or down." },
+    { "id": "dream", "name": "Send a dream", "domain": "Mortals", "tier": "W", "target": "character", "kind": "neutral", "visible": false, "desc": "A vision that turns them toward the gods (and toward you)." },
+    { "id": "champion", "name": "Make Champion", "domain": "Mortals", "tier": "B", "target": "character", "kind": "good", "visible": true, "hotkey": "c", "desc": "Mark them with your Sigil: luck, courage, leadership, a longer life, and a quest if you give one." },
+    { "id": "prophet", "name": "Make Prophet", "domain": "Mortals", "tier": "B", "target": "character", "kind": "good", "visible": true, "desc": "They speak for you; their people learn your name." },
+    { "id": "bless", "name": "Bless", "domain": "Mortals", "tier": "B", "target": "character", "kind": "good", "visible": true, "hotkey": "b", "desc": "Long life, charisma and luck." },
+    { "id": "curse", "name": "Curse", "domain": "Mortals", "tier": "B", "target": "character", "kind": "ill", "visible": true, "hotkey": "x", "desc": "Misfortune follows them; their life is shortened." },
+    { "id": "heal", "name": "Heal", "domain": "Mortals", "tier": "B", "target": "character", "kind": "good", "visible": true, "desc": "Lift a curse or sickness; years are given back." },
+    { "id": "madness", "name": "Madness", "domain": "Mortals", "tier": "B", "target": "character", "kind": "ill", "visible": true, "desc": "Their mind turns: wild ambition, no empathy." },
+    { "id": "early_death", "name": "Early death", "domain": "Mortals", "tier": "B", "target": "character", "kind": "ill", "visible": false, "desc": "A fever, a fall, a bad winter. No one will suspect a god." },
+    { "id": "saint", "name": "Sanctify a Saint", "domain": "Mortals", "tier": "Wo", "target": "character", "kind": "good", "visible": true, "desc": "Wonders around them; their faith reveres them forever." },
+    { "id": "bless_line", "name": "Bless a bloodline", "domain": "Mortals", "tier": "Wo", "target": "house", "kind": "good", "visible": true, "desc": "Every living member blessed; the House prospers." },
+    { "id": "curse_line", "name": "Curse a bloodline", "domain": "Mortals", "tier": "Wo", "target": "house", "kind": "ill", "visible": true, "desc": "Every living member cursed; few children, short lives." },
+    { "id": "resurrect", "name": "Resurrect", "domain": "Mortals", "tier": "Wo", "target": "character", "kind": "good", "visible": true, "desc": "Bring the dead back to the living." },
+    { "id": "kindle_gift", "name": "Kindle a Gift", "domain": "Mortals", "tier": "Wo", "target": "character", "param": "element", "kind": "good", "visible": true, "desc": "Give them magic of the element you choose (§21.6)." },
+    { "id": "snuff_gift", "name": "Snuff a Gift", "domain": "Mortals", "tier": "B", "target": "character", "kind": "ill", "visible": true, "desc": "Take their magic away." },
+    { "id": "smite", "name": "Smite", "domain": "War", "tier": "Wo", "target": "character", "kind": "ill", "visible": true, "hotkey": "s", "desc": "Lightning from a clear sky." },
+
+    { "id": "golden_age", "name": "Golden age", "domain": "Peoples", "tier": "B", "target": "faction", "kind": "good", "visible": true, "desc": "A generation of growth, learning and peace at home." },
+    { "id": "discord", "name": "Sow discord", "domain": "Peoples", "tier": "B", "target": "faction", "kind": "ill", "visible": false, "desc": "Old grudges wake; the realm may split." },
+    { "id": "unite", "name": "Unite rivals", "domain": "Peoples", "tier": "B", "target": "faction", "kind": "good", "visible": true, "desc": "Every war of this realm ends; its neighbours warm to it." },
+    { "id": "inspire_work", "name": "Inspire a Great Work", "domain": "Peoples", "tier": "B", "target": "faction", "kind": "good", "visible": false, "desc": "The ruler dreams of something vast, and begins it." },
+    { "id": "topple", "name": "Topple a ruler", "domain": "Peoples", "tier": "Wo", "target": "faction", "kind": "ill", "visible": true, "desc": "The ruler falls; another rises." },
+    { "id": "chosen", "name": "Mark a people as chosen", "domain": "Peoples", "tier": "Wo", "target": "faction", "kind": "good", "visible": true, "desc": "They believe it, and so do their enemies." },
+    { "id": "migration", "name": "Stir migration", "domain": "Peoples", "tier": "B", "target": "settlement", "kind": "neutral", "visible": false, "desc": "A fifth of the town sets out to found a new one." },
+    { "id": "confound", "name": "Confound tongues", "domain": "Peoples", "tier": "Wo", "target": "faction", "kind": "ill", "visible": true, "desc": "Their speech breaks apart: a new culture is born among them." },
+
+    { "id": "prophecy", "name": "Plant a prophecy", "domain": "Faith", "tier": "W", "target": "settlement", "kind": "neutral", "visible": false, "desc": "A saying that will be remembered, and believed." },
+    { "id": "omen", "name": "Send an omen", "domain": "Faith", "tier": "B", "target": "settlement", "param": "omen", "kind": "neutral", "visible": true, "desc": "Comet, eclipse, rain of blood or talking beasts." },
+    { "id": "answer_prayer", "name": "Answer a prayer", "domain": "Faith", "tier": "B", "target": "settlement", "kind": "good", "visible": true, "desc": "Food for the hungry, health for the sick." },
+    { "id": "found_cult", "name": "Found a cult", "domain": "Faith", "tier": "Wo", "target": "settlement", "kind": "good", "visible": true, "desc": "A faith in your name begins here." },
+    { "id": "schism", "name": "Trigger a schism", "domain": "Faith", "tier": "Wo", "target": "faith", "kind": "ill", "visible": false, "desc": "The church splits." },
+
+    { "id": "reveal", "name": "Reveal a lost cache", "domain": "Knowledge", "tier": "W", "target": "settlement", "kind": "good", "visible": false, "desc": "Old writings turn up: a lost art, or a Codex of magic." },
+    { "id": "spark", "name": "Spark an invention", "domain": "Knowledge", "tier": "B", "target": "faction", "kind": "good", "visible": false, "desc": "The art they are studying is found at once." },
+    { "id": "preserve", "name": "Preserve the records", "domain": "Knowledge", "tier": "B", "target": "settlement", "kind": "good", "visible": false, "desc": "Every record here is renewed." },
+    { "id": "burn_library", "name": "Burn the library", "domain": "Knowledge", "tier": "B", "target": "settlement", "kind": "ill", "visible": true, "desc": "Fire takes the records." },
+    { "id": "grant_calendar", "name": "Grant the Dragon Calendar", "domain": "Knowledge", "tier": "Wo", "target": "settlement", "kind": "good", "visible": true, "desc": "The nearest Burning Flight's cycle, written down." },
+    { "id": "erase_tech", "name": "Erase an art", "domain": "Knowledge", "tier": "Wo", "target": "faction", "kind": "ill", "visible": false, "desc": "Their newest art is forgotten." },
+
+    { "id": "harvest", "name": "Bountiful harvest", "domain": "Weather & land", "tier": "B", "target": "settlement", "kind": "good", "visible": true, "desc": "Granaries overflow in the town and around it." },
+    { "id": "blight", "name": "Blight", "domain": "Weather & land", "tier": "B", "target": "settlement", "kind": "ill", "visible": true, "desc": "The crops fail in the town and around it." },
+    { "id": "locusts", "name": "Locusts", "domain": "Weather & land", "tier": "B", "target": "settlement", "kind": "ill", "visible": true, "desc": "A cloud from the south; nothing green is left." },
+    { "id": "flood", "name": "Great flood", "domain": "Weather & land", "tier": "C", "target": "settlement", "kind": "ill", "visible": true, "desc": "The water rises over the town." },
+    { "id": "earthquake", "name": "Earthquake", "domain": "Weather & land", "tier": "C", "target": "settlement", "kind": "ill", "visible": true, "desc": "The ground opens; walls fall." },
+    { "id": "meteor", "name": "Meteor", "domain": "Weather & land", "tier": "C", "target": "tile", "kind": "ill", "visible": true, "desc": "A star falls." },
+    { "id": "climate", "name": "Nudge the climate", "domain": "Weather & land", "tier": "C", "target": "world", "param": "sign", "kind": "neutral", "visible": false, "desc": "Warmer or colder, for a century and more." },
+
+    { "id": "calm_volcano", "name": "Calm a volcano", "domain": "Fire & mountains", "tier": "B", "target": "volcano", "kind": "good", "visible": false, "desc": "Its heat sinks." },
+    { "id": "stir_volcano", "name": "Stir a volcano", "domain": "Fire & mountains", "tier": "B", "target": "volcano", "kind": "ill", "visible": false, "desc": "Its heat rises." },
+    { "id": "wake_volcano", "name": "Wake or put to sleep", "domain": "Fire & mountains", "tier": "Wo", "target": "volcano", "kind": "neutral", "visible": true, "desc": "A dormant mountain wakes, or an active one sleeps." },
+    { "id": "eruption", "name": "Eruption", "domain": "Fire & mountains", "tier": "C", "target": "volcano", "kind": "ill", "visible": true, "desc": "Now." },
+    { "id": "supervolcano", "name": "Dark years", "domain": "Fire & mountains", "tier": "C", "target": "volcano", "kind": "ill", "visible": true, "desc": "A mountain tears itself open; ash hides the sun for years." },
+
+    { "id": "calm_dragon", "name": "Calm a dragon", "domain": "Dragons & beasts", "tier": "B", "target": "dragon", "kind": "good", "visible": false, "desc": "Its hunger and its grudges fade." },
+    { "id": "enrage_dragon", "name": "Enrage a dragon", "domain": "Dragons & beasts", "tier": "B", "target": "dragon", "kind": "ill", "visible": false, "desc": "It hunts now." },
+    { "id": "legend", "name": "Awaken a Legendary", "domain": "Dragons & beasts", "tier": "Wo", "target": "dragon", "kind": "neutral", "visible": true, "desc": "It becomes a legend, with a name and a nature." },
+    { "id": "bond", "name": "Bond to a chosen rider", "domain": "Dragons & beasts", "tier": "Wo", "target": "dragon", "kind": "good", "visible": true, "desc": "The boldest beast-wise person nearby climbs onto its back." },
+    { "id": "addle", "name": "Addle the eggs", "domain": "Dragons & beasts", "tier": "B", "target": "volcano", "kind": "neutral", "visible": false, "desc": "The clutches at this mountain never hatch." },
+    { "id": "seaworms", "name": "Rouse or calm the Seaworms", "domain": "Dragons & beasts", "tier": "B", "target": "tile", "param": "sign", "kind": "neutral", "visible": false, "desc": "The deep stirs, or sleeps." },
+
+    { "id": "plague", "name": "Plague", "domain": "Disease & death", "tier": "B", "target": "settlement", "kind": "ill", "visible": true, "desc": "Sickness, and it will spread." },
+    { "id": "cure", "name": "End a plague", "domain": "Disease & death", "tier": "B", "target": "settlement", "kind": "good", "visible": true, "desc": "The sickness lifts." },
+    { "id": "spare", "name": "Spare a city", "domain": "Disease & death", "tier": "B", "target": "settlement", "kind": "good", "visible": true, "desc": "For twenty years no dragon, plague or siege will take it." },
+    { "id": "firstborn", "name": "Angel of death", "domain": "Disease & death", "tier": "Wo", "target": "house", "kind": "ill", "visible": true, "desc": "Every firstborn of the House dies in one night." },
+
+    { "id": "bless_army", "name": "Bless an army", "domain": "War", "tier": "B", "target": "faction", "kind": "good", "visible": true, "desc": "For ten years they fight as one." },
+    { "id": "panic", "name": "Fog and panic", "domain": "War", "tier": "B", "target": "faction", "kind": "ill", "visible": false, "desc": "For ten years their armies break easily." },
+    { "id": "smite_dragon", "name": "Smite a dragon", "domain": "War", "tier": "Wo", "target": "dragon", "kind": "ill", "visible": true, "desc": "Lightning brings it down." },
+
+    { "id": "glimpse", "name": "Oracle's Glimpse", "domain": "Sight & time", "tier": "Wo", "target": "world", "kind": "neutral", "visible": false, "desc": "See the next fifty years, as they would be if you did nothing." },
+
+    { "id": "place_people", "name": "Place a people", "domain": "Creation", "tier": "Cr", "target": "tile", "param": "species", "kind": "good", "visible": true, "desc": "A band of the people you choose, and a new town." },
+    { "id": "create_character", "name": "Raise from the crowd", "domain": "Creation", "tier": "W", "target": "settlement", "param": "role", "kind": "neutral", "visible": false, "desc": "A commoner becomes a notable you can shape." }
+  ],
+  "quests": [
+    { "id": "slay", "name": "Slay a dragon", "trait": "COURAGE" },
+    { "id": "unite", "name": "Unite the people", "trait": "LEADERSHIP" },
+    { "id": "library", "name": "Find a lost library", "trait": "CURIOSITY" },
+    { "id": "found", "name": "Found a city", "trait": "AMBITION" },
+    { "id": "bond", "name": "Bond a dragon", "trait": "ANIMAL" },
+    { "id": "convert", "name": "Convert a faith", "trait": "PIETY" }
+  ]
+}

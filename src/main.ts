@@ -22,6 +22,7 @@ import { renderLegend } from "./ui/legend";
 import { buildSettings, loadSettings, type Settings } from "./ui/settings";
 import { paletteMode, setPaletteMode } from "./render/palette";
 import { SimClient } from "./ui/simClient";
+import { PowersUI } from "./ui/powers";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -47,6 +48,29 @@ const LAYERS: [keyof Layers, string][] = [
 const view = new MapView();
 const sim = new SimClient();
 let chronicle: ChroniclePanel;
+let powers: PowersUI;
+/** the character the camera follows (Watch, §2.3 Sight & time) */
+let watching = -1;
+let watchTile = -1;
+let watchAt = 0;
+function followWatched() {
+  const now = performance.now();
+  if (watching < 0 || now < watchAt || cityId >= 0) return;
+  watchAt = now + 1500;
+  const id = watching;
+  void sim.inspect("character", id).then((info) => {
+    if (watching !== id || !info || info.kind !== "character") return;
+    if (info.died >= 0) {
+      watching = -1;
+      return toast(`${info.name} is dead; you stop watching.`);
+    }
+    const t = info.settlement ? knownTownTiles.get(info.settlement.id) ?? -1 : -1;
+    if (t >= 0 && t !== watchTile) {
+      watchTile = t;
+      view.focusTile(t);
+    }
+  });
+}
 let world: World;
 let mode: MapMode = "biome";
 let flightsByTile = new Map<number, number[]>();
@@ -153,6 +177,8 @@ async function newWorld(next: Partial<SimSetup> | number) {
   townByTile.clear();
   factions.clear();
   chronicle.reset();
+  powers.reset();
+  watching = -1;
   closeInspector();
   renderLegend($("legend"), mode, world);
   ($("seed") as HTMLInputElement).value = String(seed);
@@ -184,6 +210,7 @@ function feedFx(f: Frame, rate: number) {
     faithColor: (id) => factions.get(id)?.faithColor ?? 0xf1c75b,
     capitalTile: (id) => knownTownTiles.get(factions.get(id)?.capital ?? -1) ?? -1,
     townTile: (id) => knownTownTiles.get(id) ?? -1,
+    champions: f.god.champions.map((c) => c.tile).filter((t) => t >= 0),
   });
   for (const e of f.chronicle) view.fx.play(e);
 }
@@ -228,6 +255,8 @@ function onFrame(f: Frame, rate: number) {
   lastRuins = f.ruins;
   view.setRuins(seenBy ? f.ruins.filter((r) => seenBy!.known[r.tile]) : f.ruins);
   chronicle.add(f.chronicle);
+  powers.update(f.god);
+  followWatched();
   lastFaiths = f.faiths;
   feedFx(f, rate);
   renderWager($("wager"), f.wager, f.year, (id) => pickChronicleId(id));
@@ -375,7 +404,16 @@ async function showEntity(kind: Ref["kind"], id: number, push = true) {
   }
   const cur = hist[hIdx];
   if (cur && cur.kind === kind && cur.id === id) cur.label = "name" in info && typeof info.name === "string" ? info.name : kind;
+  // the Ledger's choices survive the inspector's regular refresh
+  const keep = [...el.querySelectorAll<HTMLSelectElement>(".ledger select")].map((x) => [x.dataset.paramFor, x.value]);
+  const more = !!el.querySelector<HTMLDetailsElement>(".ledger details.more")?.open;
   renderEntity(el, info, navOf(), year);
+  el.insertAdjacentHTML("beforeend", powers.ledger(kind, id));
+  for (const [k, v] of keep) {
+    const x = el.querySelector<HTMLSelectElement>(`.ledger select[data-param-for="${k}"]`);
+    if (x && v !== undefined) x.value = v;
+  }
+  if (more) el.querySelector<HTMLDetailsElement>(".ledger details.more")?.setAttribute("open", "");
   if (push) {
     const tile = info.kind === "settlement" || info.kind === "volcano" ? info.tile : -1;
     if (tile >= 0) view.selectTile(tile);
@@ -395,6 +433,7 @@ function showTile(tile: number, push = true) {
     const h = $("inspector").querySelector("h2");
     h?.insertAdjacentHTML("afterend", `<div class="sub">Held by <a class="ref" data-ref="faction:${f.id}">${f.name}</a></div>`);
   }
+  $("inspector").insertAdjacentHTML("beforeend", powers.ledger("tile", tile));
 }
 
 function closeInspector() {
@@ -405,6 +444,7 @@ function closeInspector() {
 }
 
 function onSelectTile(tile: number) {
+  if (powers.pending && tile >= 0) return void powers.castAtTile(tile);
   if (tile < 0) return closeInspector();
   open = null;
   const t = townByTile.get(tile);
@@ -427,6 +467,7 @@ function bindInspector() {
   const el = $("inspector");
   el.addEventListener("click", (ev) => {
     const target = ev.target as HTMLElement;
+    if (powers.handleInspectorClick(ev)) return;
     if (target.closest(".close")) return closeInspector();
     if (target.closest(".back")) return goHistory(hIdx - 1);
     if (target.closest(".forward")) return goHistory(hIdx + 1);
@@ -557,6 +598,7 @@ function buildToolbar() {
       e.preventDefault();
       setSpeed(speed > 0 ? 0 : lastSpeed);
     } else if (e.key === "Escape") {
+      if (powers.cancelTarget()) return;
       if (seenBy && !open && cityId < 0) unsee();
       else if (cityId >= 0 && !open) exitCity();
       else closeInspector();
@@ -660,6 +702,24 @@ async function main() {
   const tb = $("topbar");
   new ResizeObserver(() => document.documentElement.style.setProperty("--top", `${tb.offsetTop + tb.offsetHeight}px`)).observe(tb);
   chronicle = new ChroniclePanel($("chronicle"));
+  powers = new PowersUI(sim, {
+    toast,
+    refresh: () => {
+      if (open?.kind === "tile") showTile(open.id, false);
+      else if (open) void showEntity(open.kind as Ref["kind"], open.id, false);
+    },
+    current: () => (open ? { kind: open.kind, id: open.id } : null),
+    focusTile: (t) => view.focusTile(t),
+    pickChar: (id) => void showEntity("character", id),
+    undone: (lastId) => chronicle.truncate(lastId),
+    watch: (id) => {
+      watching = watching === id ? -1 : id;
+      watchTile = -1;
+      if (watching >= 0) toast("Watching: the map will follow them. Press F again to stop.");
+      return watching >= 0;
+    },
+    watching: () => watching,
+  });
   codex = new CodexPanel($("codex"), sim);
   codex.onPick = (kind, id) => void showEntity(kind, id);
   bindGlobalSearch();

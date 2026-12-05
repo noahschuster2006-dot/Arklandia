@@ -1,4 +1,5 @@
 // Plain-data views of the sim state for the UI (sent from the worker). Pure; no DOM.
+import { godOf, godReputation, forgotten, maxChampions, QUESTS } from "./god";
 import { ELEMENT_BY_ID, learnedOf, magesOf } from "./systems/magic";
 import { MOUNT_BY_ID, mountsOf } from "./systems/mounts";
 import { climateOf } from "./systems/climate";
@@ -69,10 +70,47 @@ export interface Frame {
   cultures: { id: number; species: string; parent: number; name: string; archetype: string }[];
   /** climate (§23): anomaly, the named age if any, and a version bumped when tiles change */
   climate: { anom: number; age: string; ver: number; sea: number };
+  /** the player-god (§2.4): Favor, belief, champions */
+  god: GodView;
   /** sent only when the climate changed tiles: the new land and biome arrays */
   tiles?: { land: Uint8Array; biome: Uint8Array };
   /** ruins not built over (§24) */
   ruins: { tile: number; settlement: number; name: string; year: number; found: boolean }[];
+}
+
+export interface GodView {
+  favor: number;
+  income: number;
+  sandbox: boolean;
+  forgotten: boolean;
+  believers: number;
+  cult: string;
+  maxChampions: number;
+  champions: { id: number; name: string; tile: number; quest: string }[];
+  /** how each believing faith sees the god */
+  faiths: { name: string; belief: number; view: string }[];
+}
+
+export function godView(state: SimState): GodView {
+  const g = godOf(state);
+  let believers = 0;
+  const faiths: GodView["faiths"] = [];
+  for (const [fid, b] of Object.entries(g.belief)) {
+    const fa = state.faiths[Number(fid)];
+    if (!fa?.alive || b < 0.02) continue;
+    believers += fa.followers * b;
+    faiths.push({ name: fa.name, belief: b, view: godReputation(state, fa.id) });
+  }
+  faiths.sort((a, b) => b.belief - a.belief);
+  return {
+    favor: Math.floor(g.favor), income: g.income, sandbox: state.setup.sandbox, forgotten: forgotten(state, g), believers: Math.round(believers),
+    cult: g.cult >= 0 ? state.faiths[g.cult]?.name ?? "" : "", maxChampions: maxChampions(g),
+    champions: g.champions.map((id) => {
+      const c = state.characters[id];
+      return { id, name: c.name, tile: state.settlements[c.settlement]?.tile ?? -1, quest: QUESTS.find((q) => q.id === g.quests[id]?.quest)?.name ?? "" };
+    }),
+    faiths: faiths.slice(0, 8),
+  };
 }
 
 export function buildFrame(state: SimState, sinceChronicleId: number, sinceYear = -1, sinceCulture = 0): Frame {
@@ -117,6 +155,7 @@ export function buildFrame(state: SimState, sinceChronicleId: number, sinceYear 
     flights: ((state.ext.recentFlights as Frame["flights"]) ?? []).filter((f) => f.year > sinceYear),
     dragons: { alive: state.livingDragons.length, hatched: state.dragonStats.hatched, killed: state.dragonStats.killed, eggs: state.eggs.length, riders: (state.ext.ridersAlive as number) ?? 0 },
     darkYears: (state.ext.darkYears as number) ?? 0,
+    god: godView(state),
     climate: (() => {
       const c = climateOf(state);
       return { anom: c.anom, age: c.age, ver: c.ver, sea: c.sea };

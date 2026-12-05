@@ -1,4 +1,5 @@
 // Settlements, carrying capacity, growth, famine and colonisation (§4.3, §9.1, §12.3, §20 F1).
+import { goldenAge } from "../god";
 import { townMagic } from "./magic";
 import { mountReach } from "./mounts";
 import { makeRuin } from "./ruins";
@@ -129,7 +130,8 @@ export function capacityFor(state: SimState, s: Settlement, species: PopGroup["s
   const deeps = s.buildings.includes("gw_hold_deeps") ? 1.2 : 1;
   // Water and Life mages water and bless the fields (§21.2)
   const magic = 1 + Math.min(0.3, (townMagic(state, s, "WATER") + townMagic(state, s, "LIFE")) * 0.02);
-  return Math.max(8, k * TUNING.KBASE * food * coastalBonus * deeps * magic * (sp.density ?? 1));
+  const golden = goldenAge(state, f) ? 1.1 : 1;
+  return Math.max(8, k * TUNING.KBASE * food * coastalBonus * deeps * magic * golden * (sp.density ?? 1));
 }
 
 /** Yearly regional harvest factor (weather), shared by nearby settlements via noise-free hashing. */

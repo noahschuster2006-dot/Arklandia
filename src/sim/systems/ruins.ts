@@ -92,6 +92,24 @@ export function ruinsStep(state: SimState, rng: Rng): void {
   }
 }
 
+/** Dig up the nearest unexcavated ruin within `radius` of a town (a champion's quest, §2.5). Returns its name. */
+export function excavateNearest(state: SimState, from: { id: number; tile: number }, radius: number): string | null {
+  const g = state.world.grid;
+  let best: Ruin | undefined;
+  let bd = Infinity;
+  for (const r of ruinsOf(state)) {
+    if (r.found) continue;
+    const d = g.distance(r.tile, from.tile);
+    if (d <= radius && d < bd) {
+      bd = d;
+      best = r;
+    }
+  }
+  if (!best) return null;
+  excavate(state, best, from.id);
+  return best.name ?? "a lost town";
+}
+
 function excavate(state: SimState, r: Ruin, digger: number): void {
   const d = state.settlements[digger];
   const s = state.settlements[r.settlement];

@@ -1,5 +1,6 @@
 // Plague (§12.2): outbreaks in dense, starving or dragon-smoked cities; spread along contact; scaled by
 // species resistance (applied in growSettlements via settlement.plague).
+import { isSpared } from "../god";
 import { emit, grim } from "../chronicle";
 import { SPECIES } from "../content";
 import type { Rng } from "../rng";
@@ -25,7 +26,7 @@ export function diseaseStep(state: SimState, rng: Rng): void {
   const towns = state.settlements.filter((s) => s.alive);
   // new outbreaks
   for (const s of towns) {
-    if (s.plague > 0) continue;
+    if (s.plague > 0 || isSpared(state, s)) continue;
     const pop = settlementPop(s);
     if (pop < 2500) continue;
     const crowd = pop / Math.max(1, s.K);
@@ -43,7 +44,7 @@ export function diseaseStep(state: SimState, rng: Rng): void {
     const sick = ob.towns.map((id) => state.settlements[id]).filter((x) => x.alive && x.plague > 0.05);
     for (const s of sick) {
       for (const o of towns) {
-        if (o.plague > 0 || ob.towns.includes(o.id)) continue;
+        if (o.plague > 0 || ob.towns.includes(o.id) || isSpared(state, o)) continue;
         const d = grid.distance(s.tile, o.tile);
         if (d > 7) continue;
         if (rng.chance(0.25 / d)) {

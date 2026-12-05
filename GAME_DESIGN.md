@@ -900,7 +900,40 @@ Liberties taken in M7c:
 - Mage actions (§21.3) are folded into passive effects plus mage-kings; dragon-hunting, sects and revenge wait for M8.
 - §21.6 god powers (Kindle / Snuff a Gift, Reveal a Codex) come with the God powers in M8.
 
-Next: M8 (story UI, God powers, Divine Ledger, False Idols and the Heavens; A1, A2, A4, A5).
+M8 phase 1, God powers ✅ (`sim/god.ts`, `data/powers.json`, `ui/powers.ts`):
+- **Divine Favor** starts at 150 (unlimited in Sandbox) and grows by 1 + (believers × belief) / 5,000 a year, capped at
+  3,000. Tiers cost Whisper 5 · Blessing 25 · Wonder 80 · Cataclysm 200 · Creation 400. Belief in each faith decays
+  slowly; faiths judge the god benevolent, capricious, wrathful or false from the good and ill acts they saw (a feared or
+  doubted god earns less). With no
+  belief left the god is **forgotten** and has only Whispers.
+- **64 powers** across the §2.3 domains, each a data entry (id, tier, target, parameter, good/ill, seen/unseen,
+  hotkey). Visible acts are witnessed: belief rises in the faiths that saw them, and the first may found **the Cult of
+  the Hand**. Every act enters the Chronicle as a divine act (✦ seen, ✧ unseen) with its own animation.
+- **Replay:** every act is recorded with its year and replayed at the start of that year, each with its own seeded
+  random stream, so the same seed and the same acts always give the same history (verified by hash).
+- **Divine Ledger:** every inspector (person, House, town, realm, dragon, volcano, faith, place) ends in a Ledger card
+  with its acts; persons get **Make Champion · Make Prophet · Bless · Curse · Heal · Smite · Inspire · Send a dream ·
+  Watch** and "More powers…"; parameters (trait, element, people, omen, role, quest) are chosen beside the button.
+- **Champions** (3 to 12 by income) glow on the map; quests (slay a dragon, unite the people, find a lost library,
+  found a city, bond a dragon, convert a faith) raise the matching trait and reweight their choices; they can fail.
+  A dead champion leaves a relic and a hero cult.
+- **Powers menu** in the top bar: Favor meter with tier marks, income, believers and how each faith sees you,
+  champions, and the whole catalogue by domain; world and place powers (climate, meteor, Seaworms, place a people)
+  cast from there with tile targeting.
+- **Undo** (the last 20 acts within the same year, from snapshots) and the **Oracle's Glimpse**: a hidden copy of
+  the world runs fifty years ahead and shows what would happen.
+- **Hotkeys:** `I` inspire, `C` champion, `B` bless, `X` curse, `S` smite on the open person; `F` watch; `Z` undo;
+  `/` search.
+
+Liberties taken in M8 phase 1:
+- Possess, Transform into a beast, Part the sea, Create a volcano, Raise or sink land, Holy relic, Create a dragon,
+  Shift a Flight's path and Summon a wanderer are not yet in; the Heavens powers come with §32 (M8 phase 2).
+- Sandbox direct editing (the padlock) and Rewind wait for saves (M9).
+- Watch follows the person's home town on the map rather than a separate camera.
+- `I` was added as a hotkey for Inspire.
+
+Next: M8 phase 2 (False Idols and the Heavens, §32), then phase 3 (A1 atlas, A2 event scenes, A4 family tree,
+A5 story threads).
 
 **Expansion backlog:** Halflings/Gnomes, Merfolk, sapient elder Sun Dragons.
 

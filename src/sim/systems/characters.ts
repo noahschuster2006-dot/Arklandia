@@ -178,7 +178,7 @@ export function killCharacter(state: SimState, c: Character, cause: string): voi
 
 function mortality(state: SimState, c: Character): number {
   const a = age(state, c);
-  const L = lifespanMean(c.species) * (c.flags & CF.BLESSED ? 1.25 : 1) * (c.flags & CF.CHAMPION ? 1.3 : 1) * (c.magicRank >= 5 ? 1.5 : 1);
+  const L = lifespanMean(c.species) * (c.flags & CF.BLESSED ? 1.25 : 1) * (c.flags & CF.CHAMPION ? 1.3 : 1) * (c.flags & CF.CURSED ? 0.6 : 1) * (c.magicRank >= 5 ? 1.5 : 1);
   let p = 0.003 + 0.1 * Math.exp((a - L) / (L * 0.1));
   if (a < 5) p += 0.02;
   if (c.flags & CF.CURSED) p *= 2;

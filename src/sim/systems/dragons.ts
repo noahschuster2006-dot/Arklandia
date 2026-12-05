@@ -1,5 +1,6 @@
 // Dragons and volcanoes (§5, §6, §20 F8/F9, §28): lifecycle, breeding, hunger and provocation raids,
 // Burning Flights, the Dragon Calendar, eruptions and supervolcanoes, succession and wanderers.
+import { eggsAddled, isSpared } from "../god";
 import { townMagic, type ElementId } from "./magic";
 import dragonData from "../../data/dragons.json";
 import { emit, first, grim } from "../chronicle";
@@ -363,7 +364,7 @@ export function dragonLife(state: SimState, rng: Rng): void {
       keep.push(e);
       continue;
     }
-    if (v.heat < 0.4) continue; // never hatched
+    if (v.heat < 0.4 || eggsAddled(state, v.id)) continue; // never hatched (or a god addled it)
     const d = newDragon(state, rng, e.species, v.id, state.year, e.mother);
     d.tile = v.tile;
     state.dragonStats.hatched++;
@@ -599,6 +600,8 @@ export function dragonRaids(state: SimState, rng: Rng): void {
 
 export function raid(state: SimState, rng: Rng, d: Dragon, s: Settlement, why: "hunger" | "provoked" | "vengeance"): number {
   const sp = DRAGON_SPECIES[d.species];
+  // a town a god has spared is passed over (§2.3)
+  if (isSpared(state, s)) return 0;
   const str = stageStrength(state, d) * (why === "vengeance" ? 1.8 : 1);
   const pop = settlementPop(s);
   const juvenile = age(state, d) < AGE.YOUNG;

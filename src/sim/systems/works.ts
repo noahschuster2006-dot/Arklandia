@@ -93,23 +93,32 @@ export function worksStep(state: SimState, rng: Rng): void {
     if (projects.some((p) => p.status === "building" && p.faction === f.id)) continue;
     const ruler = state.characters[f.ruler];
     if (!ruler || ruler.died >= 0) continue;
-    const cap0 = state.settlements[f.capital];
-    if (!cap0?.alive) continue;
-    // the biggest towns host the great works
-    const towns = state.settlements.filter((s) => s.alive && s.faction === f.id).sort((a, b) => settlementPop(b) - settlementPop(a)).slice(0, 3);
-    const options: [WorkDef, Settlement, number][] = [];
-    for (const w of WORKS) for (const s of towns) if (eligible(state, f, s, w)) options.push([w, s, ruler.traits[T[w.motive]] ?? 0.5]);
-    if (!options.length) continue;
-    const drive = Math.max(...options.map((o) => o[2]));
-    if (!rng.chance(0.012 * drive * (0.5 + ruler.traits[T.AMBITION]))) continue;
-    const [w, s] = rng.weighted(options, options.map((o) => o[2] ** 2 + 0.05));
-    projects.push({ id: projects.length, work: w.id, settlement: s.id, faction: f.id, founder: ruler.id, started: state.year, progress: 0, status: "building", ended: -1 });
-    const why = { CURIOSITY: "to hold all that was known", PIETY: "for the glory of the gods", COURAGE: "against the dragons", AMBITION: "so that the realm would be remembered" }[w.motive as string] ?? "";
-    emit(state, {
-      type: "great_work_begun", imp: 3, tile: s.tile, settlements: [s.id], factions: [f.id], chars: [ruler.id],
-      text: `${ruler.name} of ${f.name} began ${w.name} at ${s.name}, ${why}.`,
-    });
+    if (!rng.chance(0.012 * Math.max(0.05, ...WORKS.map((w) => ruler.traits[T[w.motive]] ?? 0.5)) * (0.5 + ruler.traits[T.AMBITION]))) continue;
+    startWork(state, rng, f, false);
   }
+}
+
+/** A ruler begins a Great Work at one of the realm's biggest towns. Returns its name, or null if none fits. */
+export function startWork(state: SimState, rng: Rng, f: Faction, force: boolean): string | null {
+  const projects = projectsOf(state);
+  const ruler = state.characters[f.ruler];
+  if (!ruler || ruler.died >= 0) return null;
+  const cap0 = state.settlements[f.capital];
+  if (!cap0?.alive) return null;
+  // the biggest towns host the great works
+  const towns = state.settlements.filter((s) => s.alive && s.faction === f.id).sort((a, b) => settlementPop(b) - settlementPop(a)).slice(0, 3);
+  const options: [WorkDef, Settlement, number][] = [];
+  for (const w of WORKS) for (const s of towns) if (eligible(state, f, s, w)) options.push([w, s, ruler.traits[T[w.motive]] ?? 0.5]);
+  if (!options.length) return null;
+  void force;
+  const [w, s] = rng.weighted(options, options.map((o) => o[2] ** 2 + 0.05));
+  projects.push({ id: projects.length, work: w.id, settlement: s.id, faction: f.id, founder: ruler.id, started: state.year, progress: 0, status: "building", ended: -1 });
+  const why = { CURIOSITY: "to hold all that was known", PIETY: "for the glory of the gods", COURAGE: "against the dragons", AMBITION: "so that the realm would be remembered" }[w.motive as string] ?? "";
+  emit(state, {
+    type: "great_work_begun", imp: 3, tile: s.tile, settlements: [s.id], factions: [f.id], chars: [ruler.id],
+    text: `${ruler.name} of ${f.name} began ${w.name} at ${s.name}, ${why}.`,
+  });
+  return w.name;
 }
 
 function abandon(state: SimState, p: Project, s: Settlement, why: string): void {

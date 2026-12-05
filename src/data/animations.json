@@ -1691,6 +1691,119 @@
      "delay": 1.2
     }
    ]
+  },
+  "divine_act": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#ffe28a"
+    },
+    {
+     "p": "shockwave",
+     "at": "tile",
+     "color": "#ffe28a",
+     "delay": 0.15
+    },
+    {
+     "p": "sparkle",
+     "at": "tile",
+     "color": "#fff4c8",
+     "n": 30,
+     "delay": 0.25
+    },
+    {
+     "p": "glyph",
+     "glyph": "star",
+     "at": "tile",
+     "color": "#ffe28a",
+     "delay": 0.6
+    }
+   ]
+  },
+  "cult_founded": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#ffe28a"
+    },
+    {
+     "p": "crowd",
+     "at": "tile",
+     "kind": "kneel",
+     "n": 12,
+     "delay": 0.4
+    },
+    {
+     "p": "glyph",
+     "glyph": "sun",
+     "at": "tile",
+     "color": "#ffe28a",
+     "delay": 0.8
+    }
+   ]
+  },
+  "champion_died": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "sparkle",
+     "at": "tile",
+     "color": "#ffe28a",
+     "n": 14
+    },
+    {
+     "p": "glyph",
+     "glyph": "skull",
+     "at": "tile",
+     "color": "#c9b98a",
+     "delay": 0.4
+    }
+   ]
+  },
+  "quest_done": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#ffe28a"
+    },
+    {
+     "p": "shockwave",
+     "at": "tile",
+     "color": "#ffe28a",
+     "delay": 0.2
+    },
+    {
+     "p": "crowd",
+     "at": "tile",
+     "kind": "cheer",
+     "n": 10,
+     "delay": 0.5
+    },
+    {
+     "p": "glyph",
+     "glyph": "crown",
+     "at": "tile",
+     "color": "#ffe28a",
+     "delay": 0.7
+    }
+   ]
+  },
+  "quest_failed": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "glyph",
+     "glyph": "chain",
+     "at": "tile",
+     "color": "#c9b98a"
+    }
+   ]
   }
  }
 }

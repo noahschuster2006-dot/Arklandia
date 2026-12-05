@@ -1,4 +1,5 @@
 // UI-side handle on the simulation worker.
+import type { ChronicleEntry } from "../sim/state";
 import type { CodexQuery, CodexResult, TechTree, WorldOverview } from "../sim/codex";
 import type { CultureMap } from "../sim/knownWorld";
 import type { SimSetup } from "../sim/state";
@@ -72,6 +73,15 @@ export class SimClient {
   }
   overview(): Promise<WorldOverview> {
     return this.ask({ type: "overview" });
+  }
+  cast(power: string, target: number, param?: string): Promise<{ ok: boolean; msg: string; undo: number }> {
+    return this.ask({ type: "cast", power, target, param });
+  }
+  undo(): Promise<{ ok: boolean; msg: string; undo: number; lastId?: number }> {
+    return this.ask({ type: "undo" });
+  }
+  glimpse(): Promise<{ ok: boolean; msg: string; events: ChronicleEntry[] }> {
+    return this.ask({ type: "glimpse" });
   }
   inspect(kind: Ref["kind"], id: number): Promise<InspectInfo | null> {
     const reqId = ++this.reqId;
