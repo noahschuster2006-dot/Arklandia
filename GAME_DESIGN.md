@@ -1,9 +1,11 @@
-# ARKLANDIA — World Simulation Design Document (v0.5)
+# ARKLANDIA — World Simulation Design Document (v0.6)
 
 > A 10,000-year living-world history simulator. Volcano-bound dragons, five sapient peoples
 > with sub-variants, named families whose traits drive their choices, and fragile knowledge that can be
 > found, lost, and found again. You pick how the world begins, place your bet, and watch history unfold.
 
+**v0.6 changes:** larger god-power catalogue (§2.3), the Divine Ledger for one-click character editing and
+champions (§2.5), and the False Idols divinity mode with pantheons, myths and the Heavens (§32).
 **v0.5 changes:** title is Arklandia; rare elemental magic (§21); frank, grim chronicle tone (§22); every
 recommended fix (§20) and addition (§23–§31) approved and specified.
 **v0.3 changes:** reconciled with the video transcript, and added Start Modes (§3), including a founding story
@@ -67,7 +69,7 @@ discoveries, wars, and dragons turn into history."*
   uncle's forge…"). Your interventions are recorded as **acts of a god**, and the peoples react to them (§2.4).
 - **Seeded and deterministic:** the same seed, settings, and interventions (replayed by year) always give the
   same history.
-- **Faction Mode** (playing as one people) is a separate game mode on the same sim (§2.5).
+- **Faction Mode** (playing as one people) is a separate game mode on the same sim (§2.6).
 
 ### 2.2 The Wager (new; from the video's bet)
 Before the run, pick one or more predictions, each with a confidence level:
@@ -84,17 +86,28 @@ At the end, the game scores the Wager and shows the Chronicle entries that prove
 wager (powers used) becomes a **Prophecy**: you try to make it come true, and it is scored on how much
 power you spent and how subtle you were.
 
-### 2.3 God powers
-Grouped into tiers. Each costs **Divine Favor** (§2.4). Sandbox mode has unlimited favor and no
-cooldowns.
+### 2.3 God powers (the catalogue)
+Powers are grouped by **domain** and come in five **intensity tiers**: Whisper (subtle, cheap) → Blessing/Curse
+→ Wonder → Cataclysm → Creation (expensive). Each costs **Divine Favor** (§2.4). Sandbox mode has unlimited favor
+and no cooldowns. Every power is a data entry (§30), so mods can add more.
 
-| Tier | Powers |
+| Domain | Powers (tier in brackets: W, B, Wo, C, Cr) |
 |---|---|
-| **Whispers** (cheap, subtle) | **Inspire** a character (+curiosity, which can trigger a discovery roll). **Dream** (plant a prophecy into a faith's scripture). **Nudge** a trait ±0.1 on a character or House. **Reveal** a hidden lost book cache to a nearby explorer. |
-| **Blessings & curses** | Bountiful harvest or blight on a region. Calm or rouse the seas (Seaworm density). Grant or end fertility. Heal or start a plague. Preserve a library from decay. Make a dragon egg hatch (or fail). |
-| **Wonders** | Wake or quiet a volcano. Shift a Burning Flight's path. Summon a wandering dragon. Lightning-smite a character, army, or dragon. Part the seas for one voyage. |
-| **Cataclysms** (expensive) | Eruption. Supervolcano dark years. Earthquake (ruins a city, exposes ore). Great flood. Meteor (new crater lake, iron/mithril deposit). |
-| **Creation** | Place a people (any race and variant, 10–500 people). Raise or sink land. Change a biome. Create a volcano or a dragon of any species. Create a relic (an artefact that grants a tech or calendar). |
+| **Mortals** | Inspire (W) · Nudge trait (W) · Dream / vision (W) · Madness (B) · Charisma (B) · Long life or early death (B) · Heal or wound (B) · Fertility or barrenness on a House (B) · **Make Champion** (B, §2.5) · **Make Prophet** (B) · Sanctify a Saint (Wo) · Curse a bloodline (Wo) · Bless a bloodline (Wo) · Possess for a year (Wo) · Resurrect (Wo) · Transform into a beast (Wo) · Kindle or snuff a magic Gift (Wo/B, §21.6) |
+| **Peoples & society** | Stir migration (B) · Golden age (B, +growth and research for a generation) · Sow discord (B, breeds civil war) · Unite rivals (B, peace and alliance) · Confound tongues (Wo, forks a culture and its language) · Inspire a Great Work (B) · Raise or topple a ruler (Wo) · Mark a people as chosen (Wo) |
+| **Faith** | Plant a prophecy (W) · Send an omen: comet, eclipse, rain of blood, talking beasts (B) · Answer a prayer (B) · Found a cult (Wo) · Trigger a schism (Wo) · Holy relic (Cr) |
+| **Knowledge** | Reveal a lost cache or Codex (W) · Spark an invention (B, targets one tech) · Preserve or burn a library (B) · Grant the Dragon Calendar (Wo) · Erase a tech from a people (Wo) |
+| **Weather & land** | Rain or drought (B) · Bountiful harvest or blight (B) · Locusts (B) · Storm at sea (B) · Great flood (C) · Earthquake (C) · Meteor (C) · Climate nudge for a century (C) · Raise or sink land, change a biome, carve a river (Cr) |
+| **Fire & mountains** | Calm or stir a volcano (B/Wo) · Wake or put to sleep (Wo) · Eruption (C) · Supervolcano dark years (C) · Create a volcano (Cr) |
+| **Dragons & beasts** | Calm or enrage a dragon (B) · Hatch or addle an egg (B) · Shift a Burning Flight's path (Wo) · Summon a wanderer (Wo) · Awaken a Legendary (Wo, §28) · Bond a dragon to a chosen rider (Wo) · Rouse or calm the Seaworms (B) · Create a dragon of any species, or a sacred beast (Cr) |
+| **Disease & death** | Plague or cure (B/Wo) · Spare a city (B) · Angel of death: kill one, or every firstborn of a House (Wo) · End a plague (Wo) |
+| **War** | Bless an army (B) · Fog, rout or panic (B) · Lightning-smite a character, army or dragon (Wo) · Part the sea for a crossing (Wo) |
+| **Sight & time** | Watch a character, House or dragon (free) · **Oracle's Glimpse** (Wo): peek 50 years ahead on a hidden copy of the world, possible because the sim is deterministic; acting on it changes the outcome · Rewind (Sandbox only) |
+| **Creation** | Place a people (any race and variant, 10–500) · Create a settlement, ruin, relic or Great Work · Create a character from nothing, with chosen traits and role |
+| **The Heavens** (False Idol / Mixed modes, §32) | Speak to a god · Empower or diminish a god · Bind a god for a century · Smite a god · Elevate a god as your servant · Merge two gods · Absorb a god's worshippers · Trial of Gods (a public miracle contest) |
+
+**Attribution:** visible acts are credited to *someone*. In True God mode the credit is yours. In False Idol mode
+peoples often credit their own gods (§32.6), which makes those gods stronger. Whispers are never attributed.
 
 ### 2.4 Divine Favor & belief (makes the god role matter)
 - Favor is generated by **worship**. Visible miracles (any non-Whisper power seen by a people) can found a
@@ -107,7 +120,31 @@ cooldowns.
   loud, worshipped one.
 - If you are forgotten (no believers), you are left with only Whispers.
 
-### 2.5 Faction Mode (separate mode)
+### 2.5 The Divine Ledger: easy character editing
+Editing people must be fast. **Any** entity can be opened in an inspector with action buttons in one click:
+character, House, settlement, people, faction, dragon, volcano, god.
+
+- **Find anyone:** a search bar (name, House, title, role), a "Notable people here" list for each settlement, and
+  **Raise from the crowd**, which promotes a random or filtered commoner (e.g. "a curious young smith") into a
+  notable character you can then shape.
+- **Character card:** portrait-style card with traits as sliders, role, House, faith, titles, deeds, family
+  tree, and a short life timeline. A row of one-click actions sits at the top: **Make Champion · Make Prophet ·
+  Bless · Curse · Heal · Smite · Inspire · Watch**, plus "More powers…" for the rest of the Mortals domain.
+- **Champions:**
+  - One click marks a character with your **Sigil**. They gain luck on every roll, +courage, +leadership, and
+    longer life. They glow on the map, the camera can follow them, and the Chronicle gives them a thread of
+    their own.
+  - **Quests:** give a champion one from a list, such as slay *a dragon*, unite *a people*, find *a lost
+    library*, found *a city*, bond *a dragon*, or convert *a faith*. The quest reweights their choices; it does
+    not script them, so they can fail or betray you.
+  - The number of champions at once is limited by Favor (3 at the start, up to 12). A champion's death leaves
+    a relic and, often, a hero cult.
+- **Direct editing (Sandbox):** in Sandbox mode a padlock unlocks every field: traits, age, name, role, House,
+  stats of settlements, dragons, and volcanoes. Edits are logged so shared world codes stay reproducible.
+- **Undo:** the last 20 god actions can be undone within the same year.
+- **Hotkeys:** `C` Champion, `B` bless, `X` curse, `S` smite, `F` follow, `/` search.
+
+### 2.6 Faction Mode (separate mode)
 - Choose a start mode and **one people or faction** to lead. You control the decisions its ruler would make
   (expand, war, research focus, hunts, egg thefts, flight leading). The rest of the world is AI, using the
   same character-action system.
@@ -548,6 +585,7 @@ tech, faith, records, and disease.
 13. Homeland background sim (Wreck modes)
 14. Climate drift (every 10 yrs), ruins decay, name drift (every generation), Great Works construction
 15. Magic: gifted births, awakenings, teaching, mage actions (§21)
+15b. Gods (False Idol / Mixed): belief update, religious evolution, god actions in their domains, Heavens events, myth-making (§32)
 16. Chronicle, Legends scoring, achievements, milestones, stats, music state
 
 ---
@@ -691,7 +729,8 @@ playable in the browser.
 | M8 Story | Chronicle, firsts, end-of-run report, inspectors, graphs, follow mode |
 | M7b World-over-time | Climate drift, ruins & archaeology, Great Works, name drift, mounts, legendary dragons |
 | M7c Magic | Gifted births, elements, mage actions, teaching and codices, faith stances on magic |
-| M8b God | God powers, Divine Favor, belief, Prophecy scoring, history scrubber |
+| M8b God | God powers catalogue, Divine Favor, belief, Divine Ledger (champions, quests, editing), Prophecy scoring, history scrubber |
+| M8c Pantheons | False Idol and Mixed modes: religious evolution, pantheon styles, gods as characters, myths from history, the Heavens view |
 | M9 Tune | Batch runner, balance passes per mode |
 | M9b Polish | Legends page, achievements, adaptive music, save/load/share codes, mod folder, tutorial |
 | M10 Faction Mode | Player-controlled faction on the same sim |
@@ -716,6 +755,9 @@ M2–M3 alone already reproduce the heart of the video.
 | Magic | Very rare gifted births (1 in 500,000), random element, teachable once discovered (§21) |
 | Tone | Frank and realistic, including atrocities (§22) |
 | Fixes & additions | All approved (§20, §23–§31) |
+| God powers | Broad catalogue across 12 domains (§2.3) |
+| Character editing | Divine Ledger: one-click champions, prophets, blessings, curses; search, raise commoners, quests, Sandbox editing (§2.5) |
+| Divinity modes | True God (default), **False Idols**, Mixed. Peoples invent gods modelled on real-world religious development; the gods manifest in the Heavens, have powers that scale with worship, and each interprets the player differently (§32) |
 
 ---
 
@@ -932,3 +974,171 @@ Riding cultures gain animal_affinity over generations, which feeds back into dra
   the first civil war split, and a first stolen egg failing in a hearth. It teaches the map modes, inspectors,
   Chronicle, Legends, and each god power tier along the way, and ends with "now play the rest yourself"
   (continue the same world freely).
+
+---
+
+## 32. False Idols: pantheons, myths and the Heavens
+
+### 32.1 Divinity modes (chosen at setup)
+| Mode | What the peoples worship |
+|---|---|
+| **True God** (default) | You. Faiths form around your acts and interpret you (§2.4, §12.1). |
+| **False Idols** | Their **own** gods, which grow out of their history and culture. Worship makes those gods **real**: they manifest in the Heavens and act on the world. You are still the one true God. |
+| **Mixed** | Both. Some peoples find you, others invent gods, and the two kinds of faith compete. |
+
+### 32.2 How gods are born (modelled on how real religions developed)
+Religion evolves through stages, like it did in history. Each culture moves through them at its own pace:
+1. **Animism:** spirits of places and forces (the river, the mountain, the volcano, the first dragon seen).
+2. **Ancestor veneration:** the founders and great dead are honoured. Founding Houses become ancestor spirits.
+3. **Nature gods:** the strongest spirits become gods of the things that matter most to that people.
+4. **Pantheons:** gods gain families, marriages, rivalries, a ruler, and a cosmology. City states get patron gods.
+5. **Reform** (optional, per culture): **henotheism** (one god above the others), **monotheism** (a reformer
+   declares one god only, and the others become demons, saints or aspects), **dualism** (light vs. dark),
+   **mystery cults**, **philosophical** faiths.
+
+**Domains come from lived history, not a fixed list.** A god's domain is drawn from what its people
+experience most, weighted by events:
+| Experience | Likely gods |
+|---|---|
+| Volcanoes, Burning Flights | Fire, the mountain-mother, the dragon-lord, the burning sky |
+| Dragons themselves | Deified Legendary dragons (§28); dragon-slayer heroes |
+| Seaworms, voyages, the sea | Sea-king, storm-bringer, drowned-dead |
+| Harvests, famine, rain | Earth-mother, rain-giver, grain-maiden, the dying-and-rising harvest god |
+| War | War god, battle-maiden, god of oaths |
+| Plague, death | Underworld lord, psychopomp, plague-bringer, judge of the dead |
+| Forges, iron, forge-hatching | Smith god (often father of dragon riders in myth) |
+| Records, the Dragon Calendar | Scribe or counting god, keeper of years, oracle |
+| Magic births (§21) | Element gods matching the 9 elements; the Gift becomes "their touch" |
+| Rulers, empires | Sky-king, god of law; **deified rulers** (imperial cult) |
+| Trade, roads | Messenger, crossroads trickster, god of luck |
+| Love, birth, the home | Hearth goddess (the Hearth Book's keeper), love, childbirth |
+
+### 32.3 Pantheon styles (inspired by real-world traditions, never copied)
+Each culture's pantheon takes a **style**. The style comes from its traits, environment, and government, and
+it can change through conquest or reform. Gods get **generated names** from their culture's voice (§26), so
+gods drift in name like everything else.
+
+| Style | Inspired by | Signature features in the sim |
+|---|---|---|
+| **Olympian Court** | Greek | Human-shaped gods in one squabbling family on a sacred peak; a sky-father king; affairs with mortals produce **demigods**; heroes can rise to godhood. |
+| **Adoptive Empire** | Roman | Absorbs the gods of conquered peoples by renaming them (**syncretism**); state cult; **deified emperors**; household gods. |
+| **Grove & Triad** | Celtic | Many local gods of rivers, groves and hills; triple goddesses; a horned lord of beasts; druid-style priest castes keep oral lore. |
+| **Sun Debt** | Aztec / Mesoamerican | The world owes the gods a debt. Offerings (including human sacrifice, §22) keep the sun moving. **World-ages** end in fire, and Burning Flights are read as the gods' hunger. |
+| **River of Judgement** | Egyptian | Animal-headed gods; a god-king who is divine; the heart weighed in the afterlife; monumental tombs (Great Works); the dead need preserving. |
+| **Celestial Bureaucracy** | Chinese | Heaven is a court with ministries that mirror the empire. Gods are promoted and demoted. Ancestor veneration. **Mandate of Heaven**: disasters prove a dynasty has lost it, which drives rebellions. |
+| **Myriad Spirits** | Japanese (Shinto) | Countless spirits of places and things. Purity and pollution. Shrines everywhere; small, local, steady belief. |
+| **Turning Wheel** | Hindu / Indian | A creator, preserver and destroyer; gods with many forms and **avatars** that walk the world; time in vast cycles; caste-like duty. |
+| **Doomed Hall** | Norse / Germanic | Gods who know they will die at the world's end. Giants and dragons as their foes. Glorious death in battle brings the afterlife. |
+| **Eternal Sky** | Steppe (Tengri) | One sky father and an earth mother, with shamans as go-betweens. Spirit journeys. Favoured by riders and horse cultures. |
+| **City Thrones** | Mesopotamian | One god per city, housed in a ziggurat. Humans were made to serve the gods. Divine law codes. |
+| **Twin Flames** | Zoroastrian / dualist | Light vs. darkness; fire temples; the final judgement. Other gods become angels or demons. |
+| **Crossroads Spirits** | Yoruba / West African | Many spirits (orishas) with a remote creator above them; a trickster at the crossroads who carries messages; possession during ceremonies. |
+| **Dreaming** | Aboriginal Australian | Ancestor beings who shaped the land; songlines along real paths on the map; tied to places, not temples. |
+| **The One** | Monotheist reform | Emerges only through reform. A single god absorbs or demonises the others. Strongest when it works, but brittle when it fails. |
+
+**Racial flavours** sit on top of the style:
+- **Elves:** few, ancient star- and forest-gods, remembered accurately because the priests live 500 years.
+  Their gods drift least.
+- **Dwarves:** a Forge-Father, ancestor-kings of stone, oath gods, grudge gods. Mostly City Thrones or ancestor
+  styles.
+- **Orcs:** gods of strength and the hunt who must be "fed" with victories. Beast spirits; often Eternal Sky
+  or Doomed Hall.
+- **Goblins:** a swarm of petty gods of luck, fire-powder and theft, nearly all tricksters, who change
+  constantly.
+- **Humans:** any style. The most diverse.
+- **Dragon cults:** any people near a Legendary dragon may simply worship the dragon. If the dragon dies,
+  the god lives on (or becomes a myth).
+
+### 32.4 Belief, power and manifestation
+- **Belief** per god each year = Σ over worshipping populations (count × piety × devotion), plus temples, rites,
+  sacrifices, and recent "answered prayers". Belief decays when a people stops worshipping.
+- **Tiers:**
+| Tier | Belief | What the god can do |
+|---|---|---|
+| 0. Notion | tiny | A name only. No power. |
+| 1. Spirit | small | Local Whisper-level effects in one region of its worshippers |
+| 2. Minor god | moderate | Blessings and curses in its domain; can answer prayers |
+| 3. Major god | large | Wonders in its domain; names **prophets and champions**; demands offerings |
+| 4. Great god | very large | Walks the world as an **avatar**; fathers or mothers **demigods**; can trigger Cataclysms in its domain |
+| 5. Supreme | the largest in a pantheon | Rules its pantheon; can challenge **you** |
+- Gods only act **through their domain and where they are believed in**. A sea god can't blight a mountain
+  harvest; a storm god sinks fleets; a war god strengthens armies; an underworld god raises plague.
+- Gods **forgotten** for long enough fade, die, or sleep. They can be revived when a ruin's records (§24) are
+  rediscovered.
+
+### 32.5 Gods as characters
+Every manifested god is a full character with:
+- **Names and epithets per culture** (one god can have several names through syncretism).
+- **Domains** (1–3), **form** (human, animal-headed, beast, dragon, elemental, abstract), **sacred animal,
+  symbol, colour, holy site**.
+- **Personality:** the same 8 traits as mortals (§8.2), inherited from its culture's ideals. A war-loving,
+  low-empathy culture makes cruel gods.
+- **Family and relations:** parents, spouses, children, rivals; **Succession Wars** in which younger gods
+  overthrow elders, the way Zeus overthrew the Titans.
+- **Myths** (§32.7), **champions and prophets**, **temples and holy sites** on the map, and **demigod
+  children** (mortal characters with divine blood: strong, long-lived, ambitious; elemental magic still only
+  through the Gift, §21).
+- **Goals:** gain worshippers, defeat rival gods, avenge desecration, keep their people alive, outshine you.
+
+### 32.6 What the false gods think of you
+Every god knows a greater power exists and interprets you through its culture, race, ideals, style and
+domain. Its **stance** shapes how it acts:
+| Stance | Typical source | Behaviour |
+|---|---|---|
+| **Servant** | Celestial Bureaucracy (you are "Heaven above the court"); Twin Flames (you are the Light) | Acts as your angel; shares Favor with you; carries out quests |
+| **Rival** | Olympian kings ("the primordial chaos we overthrew"); ambitious war gods | Competes for worship; targets your champions and prophets; steals credit for your miracles |
+| **Usurper** | Supreme gods of The One; ambitious, low-empathy great gods | Declares itself the true God; wages **War in Heaven** against you when strong enough |
+| **Appeaser** | Sun Debt; Doomed Hall ("you are Fate") | Fears you; offers you sacrifices through its people; obeys if threatened |
+| **Denier** | Myriad Spirits, Grove & Triad (local focus) | Ignores you and expects its people to do the same |
+| **Seeker** | Scribe and wisdom gods, the curious | Tries to reach you; trades knowledge for favour |
+| **Trickster** | Crossroads and goblin gods | Tries to trick you (and sometimes succeeds); bargains |
+
+- **Misattribution:** when you act, mortals often credit their own god. That god gains belief and may claim
+  the act ("our storm god sank the invaders", when it was you). Exposing the lie is a Faith power.
+- **Revealing yourself** to a god changes its stance (awe, fear, or defiance, by its traits).
+- Gods with different interpretations of you **argue** in the Heavens, and their peoples fight **holy wars**
+  over it.
+
+### 32.7 Myths from real history
+- Chronicle events become **myths** over centuries. The story is distorted by name drift (§26), exaggerated,
+  and attributed to gods:
+  - Lucy Bray's calendar becomes "the Scribe-Goddess who counted the fires".
+  - Fay J becomes a demigoddess, the Forge-Father's daughter.
+  - The supervolcano becomes "the year the Sun-god died".
+  - A massacre becomes a god's righteous wrath.
+- Each myth links to the real events in the inspector, so you can compare **what happened** with **what they
+  believe happened**.
+- Myths feed back into the sim. They shape faith stances, justify wars ("the war god promised us that
+  valley"), and inspire champions.
+
+### 32.8 The Heavens (the divine realm view)
+- A second map you can switch to: **the Heavens**. Each pantheon's realm is a floating land (a peak-hall, a sky
+  court, a drowned palace, an underworld, a world-tree). Its **size and grandeur grow with total belief**.
+- Gods appear as figures sized by tier, with relationship lines (family, alliance, rivalry, war) and their
+  current scheme shown. Realms of dead pantheons become **ruined heavens** that can be revived.
+- **Your realm, the Throne Beyond**, sits above them all. Servant gods' halls drift closer to it, and usurpers'
+  halls build walls.
+- **Events in the Heavens:** divine marriages, births of new gods, Succession Wars, syncretic mergers, War in
+  Heaven. Battles in the Heavens **spill into the world** as omens, meteor showers, storms and eclipses, and as
+  holy wars between peoples.
+- Click a god to open its card (§2.5 Divine Ledger works on gods too), with Heavens powers (§2.3): speak,
+  empower, diminish, bind, smite, elevate, merge, absorb, Trial of Gods.
+
+### 32.9 Balance & tone
+- Gods are strong but never all-powerful. Their reach is limited to domain and worshippers, so the mortal
+  sim stays the core of the game.
+- Divine acts follow §22: gods demand sacrifices, curse cities, and inspire massacres. The Chronicle records
+  it frankly.
+- **Achievements:** *God of Gods* (every surviving god is your servant), *Twilight of the Idols* (every false god
+  faded), *Apotheosis* (one of your champions becomes a god), *War in Heaven* (defeat a usurper).
+
+### 32.10 Data model (additions to §16)
+```ts
+interface God { id; names: Record<number /*cultureId*/, string>; epithets: string[]; pantheonId;
+  domains: string[]; form; sacredAnimal; symbol; traits: Traits; belief: number; tier: 0|1|2|3|4|5;
+  stance: "SERVANT"|"RIVAL"|"USURPER"|"APPEASER"|"DENIER"|"SEEKER"|"TRICKSTER";
+  relations: { godId; kind: "PARENT"|"SPOUSE"|"CHILD"|"RIVAL"|"ALLY" }[];
+  myths: number[]; champions: number[]; holySites: number[]; avatarCharacterId?: number; fadedYear?: number }
+interface Pantheon { id; style: string; cultures: number[]; headGodId; realm: { kind; grandeur: number }; reformed?: string }
+interface Myth { id; title; text; godIds: number[]; sourceEvents: number[]; distortion: number; createdYear }
+```
