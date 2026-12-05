@@ -82,7 +82,7 @@ const hex = (s: string) => parseInt(s.replace("#", ""), 16);
 export class FxLayer {
   root = new Container();
   private under = new Container();
-  private tex!: Record<string, Texture>;
+  tex!: Record<string, Texture>;
   private pool: Sprite[] = [];
   private ps: P[] = [];
   private pending: { at: number; run: () => void }[] = [];

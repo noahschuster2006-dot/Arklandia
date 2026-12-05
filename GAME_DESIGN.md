@@ -766,7 +766,42 @@ M7 Modes ✅ (all 13 start modes in `src/data/modes.json` on one spawn engine: p
   memory of ten failed eggs, an early rider happens in a minority of Dwarf Wrecks.
 - Mode-specific chronicle intros are importance 4–5 and name the mode.
 
-Next: A8 check at Y3000, then M7v (§33).
+- **A8 check at Y3000** (seeds 1–3): Humans 220–760k lead everywhere. Dwarves and Elves swing hugely by seed (Dwarves
+  0–850k, Elves 3–260k). Pure Orcs dwindle to 1–24k in every mode while Orc-Men reach 16–158k: orcs are absorbed
+  through mixing rather than killed off. That fits the setting, but the M9 tuning pass should keep a pure-orc
+  core alive more often.
+
+M7v progress (phases 1–4 ✅):
+1. **Animation engine** (`src/render/fx.ts`, recipes in `src/data/animations.json`): every Chronicle event type has a
+   data-driven recipe (fire, smoke, cracks, glyphs, fleeing, cheering, mourning, kneeling, rioting crowds, ships,
+   dragons, siege clashes, lava, ash, miasma, shockwaves). The ambient world is animated too: hearth and industrial
+   smoke, volcano smoke, sparks and glow, dragons circling their lairs, ships and caravans, sea glints, clouds with
+   shadows, plague miasma and dark-year ash. Detail adapts to sim speed and zoom (see §33.7). Burning Flights fly
+   along their real paths.
+2. **Architecture kits** (`src/render/architecture.ts`, `src/data/architecture.json`): each culture rolls a kit
+   (roof, colours, trims, towers, ornaments, plan, walls) from its people, and a daughter culture mutates its
+   parent's kit. Six era material sets run from thatch to steel and electric light. Map town icons are drawn from
+   the kit, cached by look.
+3. **Portraits and heraldry** (`src/render/portrait.ts`, `src/render/heraldry.ts`): faces are drawn from kin,
+   people, variant, age, role, mood and scars. Arms come from a seed and the people's favourite charges, and rider
+   bloodlines bear a dragon. They appear in the inspectors and people lists.
+4. **City view** (`src/render/cityView.ts`, `src/render/structures.ts`, §33.1 level 3): enter a town by
+   double-clicking it, by wheeling in past the closest map zoom, or with the *Enter* button in the settlement
+   inspector. Esc, *◂ Map* or zooming back out returns to the map. The layout is stable per town.
+   - **The town:** ground in the town's biome, with hills, trees, fields and pastures, and a shore with a harbour
+     if coastal. Roads lead to a plaza with a temple in the faith's colour, a seat with the realm's banner, and the
+     realm's arms. Houses follow the culture's kit and grow with the population; recently burned ones are scorched.
+   - **Arts:** a building for every art the realm knows, and a cold ruin for every art it lost.
+   - **People and dragons:** walkers in proportion to the town's peoples, and up to eight notables with name labels
+     (click one to open their inspector). Bonded dragons perch in a ring about the seat and take off to circle the
+     town.
+   - **Animation:** livestock, boats, banners, forge glow, smoke, a day and night cycle with lit windows,
+     dark-year ash and plague miasma.
+   - **Live reactions** while you watch: raids and burnings bring fire, flight and swooping dragons; successions
+     bring cheering crowds; holy events, kneeling; plague and loss, mourning. A new art rises on scaffolding with a
+     glint and a toast; a lost art smokes and goes cold.
+
+Next: M7v phase 5, the Codex tabs (§33.5); then A3 culture maps and A7 basics.
 
 **Expansion backlog:** Halflings/Gnomes, Merfolk, sapient elder Sun Dragons.
 

@@ -1,12 +1,13 @@
 // UI-side handle on the simulation worker.
 import type { SimSetup } from "../sim/state";
-import type { Frame, InspectInfo, Ref } from "../sim/view";
+import type { CityInfo, Frame, InspectInfo, Ref } from "../sim/view";
 import type { FromWorker, ToWorker } from "../worker/protocol";
 
 export class SimClient {
   private worker: Worker;
   private reqId = 0;
   private pending = new Map<number, (i: InspectInfo | null) => void>();
+  private pendingCity = new Map<number, (i: CityInfo | null) => void>();
   onFrame: (f: Frame, rate: number) => void = () => {};
   onReady: () => void = () => {};
 
@@ -19,6 +20,9 @@ export class SimClient {
       else if (m.type === "inspect") {
         this.pending.get(m.reqId)?.(m.info);
         this.pending.delete(m.reqId);
+      } else if (m.type === "city") {
+        this.pendingCity.get(m.reqId)?.(m.info);
+        this.pendingCity.delete(m.reqId);
       } else if (m.type === "error") console.error("[sim]", m.message);
     };
   }
@@ -34,6 +38,13 @@ export class SimClient {
   }
   step(years = 1) {
     this.send({ type: "step", years });
+  }
+  city(id: number): Promise<CityInfo | null> {
+    const reqId = ++this.reqId;
+    return new Promise((res) => {
+      this.pendingCity.set(reqId, res);
+      this.send({ type: "city", reqId, id });
+    });
   }
   inspect(kind: Ref["kind"], id: number): Promise<InspectInfo | null> {
     const reqId = ++this.reqId;

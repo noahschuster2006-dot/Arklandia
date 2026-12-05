@@ -4,11 +4,11 @@ import type { TownMark } from "./render/overlays";
 import type { MapMode } from "./render/palette";
 import type { ChronicleEntry } from "./sim/state";
 import type { World } from "./sim/types";
-import type { FactionView, Frame, Ref, TownView } from "./sim/view";
+import type { CityInfo, FactionView, Frame, Ref, TownView } from "./sim/view";
 import { generateWorld } from "./sim/worldgen";
 import { worldParamsFor, fullSetup } from "./sim/sim";
 import { DRAGON_SPECIES, SPECIES_BY_CLIMATE } from "./sim/systems/dragons";
-import { KitBook } from "./render/architecture";
+import { ERA_MATERIALS, KitBook } from "./render/architecture";
 import type { SimSetup } from "./sim/state";
 import { decodeSetup, encodeSetup, openSetup } from "./ui/setup";
 import { renderWager } from "./ui/wagerPanel";
@@ -98,6 +98,7 @@ async function newWorld(next: Partial<SimSetup> | number) {
   const seed = setup.seed ?? 1;
   setLoading(true);
   await nextFrame();
+  exitCity();
   setSpeed(0);
   // The worker generates the same world from the same seed; the UI keeps its own copy for drawing.
   world = generateWorld(worldParamsFor(fullSetup(setup)));
@@ -196,6 +197,56 @@ function onFrame(f: Frame, rate: number) {
   scheduleInspectorRefresh();
 }
 
+// ---- city view (§33.1 level 3) ---------------------------------------------------
+
+let cityId = -1;
+let cityTimer = 0;
+async function enterCity(townId: number) {
+  const info = await sim.city(townId);
+  if (!info) return;
+  cityId = townId;
+  view.showCity(true);
+  document.body.classList.add("in-city");
+  const { w, h } = view.screenSize;
+  view.city.open(info, kits.kit(info.culture), w, h);
+  renderCityBar(info);
+  clearInterval(cityTimer);
+  cityTimer = window.setInterval(async () => {
+    if (cityId < 0) return;
+    const next = await sim.city(cityId);
+    if (cityId < 0) return;
+    if (!next) return exitCity();
+    view.city.update(next, kits.kit(next.culture));
+    renderCityBar(next);
+  }, 1000);
+}
+function exitCity() {
+  if (cityId < 0) return;
+  const t = towns.find((x) => x.id === cityId);
+  cityId = -1;
+  clearInterval(cityTimer);
+  view.showCity(false);
+  document.body.classList.remove("in-city");
+  $("citybar").classList.add("hidden");
+  $("citytip").classList.add("hidden");
+  if (t) view.focusTile(t.tile, 3);
+}
+function renderCityBar(i: CityInfo) {
+  const el = $("citybar");
+  el.classList.remove("hidden");
+  const mat = ERA_MATERIALS[String(Math.max(1, Math.min(6, i.era)))];
+  const realm = `<a class="ref" data-ref="faction:${i.faction}"><span class="swatch" style="background:#${i.factionColor.toString(16).padStart(6, "0")}"></span>${i.factionName}</a>`;
+  el.innerHTML =
+    `<button class="back-map" title="Back to the map (Esc)">◂ Map</button>` +
+    `<div class="cb-title"><b>${i.name}</b><span class="sub">${i.alive ? (i.capital ? "Capital of " : "A town of ") + realm : "Fallen"}</span></div>` +
+    `<span><b>${i.pop.toLocaleString()}</b> people</span>` +
+    `<span>Built of ${mat?.name ?? "timber"}</span>` +
+    `<span><b>${i.known.length}</b> arts known${i.lost.length ? `, <b class="warn">${i.lost.length}</b> lost` : ""}</span>` +
+    (i.plague ? `<span class="warn">Plague</span>` : "") +
+    (i.dragons.length ? `<span><b>${i.dragons.length}</b> dragon${i.dragons.length > 1 ? "s" : ""}</span>` : "") +
+    `<a class="ref" data-ref="settlement:${i.id}">Ledger ▸</a>`;
+}
+
 // ---- inspector -------------------------------------------------------------------
 
 let refreshAt = 0;
@@ -278,11 +329,13 @@ function bindInspector() {
       else void showEntity(prev.kind as Ref["kind"], prev.id, false);
       return;
     }
+    const enter = target.closest("[data-city]") as HTMLElement | null;
+    if (enter) return void enterCity(Number(enter.dataset.city));
     const a = target.closest("a.ref") as HTMLElement | null;
     if (a?.dataset.ref) {
       const [kind, id] = a.dataset.ref.split(":");
       void showEntity(kind as Ref["kind"], Number(id));
-      if (kind === "settlement") {
+      if (kind === "settlement" && cityId < 0) {
         const t = towns.find((x) => x.id === Number(id));
         if (t) view.focusTile(t.tile);
       }
@@ -393,7 +446,10 @@ function buildToolbar() {
     if (e.key === " ") {
       e.preventDefault();
       setSpeed(speed > 0 ? 0 : lastSpeed);
-    } else if (e.key === "Escape") closeInspector();
+    } else if (e.key === "Escape") {
+      if (cityId >= 0 && !open) exitCity();
+      else closeInspector();
+    }
     else if (e.key === ".") {
       setSpeed(0);
       sim.step(1);
@@ -401,6 +457,18 @@ function buildToolbar() {
       setSpeed([1, 5, 25, 100, Infinity][Number(e.key) - 1]);
     }
   });
+}
+
+/** A short notice that fades (new buildings, lost arts, §33.4). */
+function toast(text: string) {
+  const host = $("toasts");
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.textContent = text;
+  host.appendChild(el);
+  while (host.children.length > 4) host.firstElementChild?.remove();
+  setTimeout(() => el.classList.add("out"), 4200);
+  setTimeout(() => el.remove(), 5000);
 }
 
 function parseSeed(s: string): number {
@@ -422,11 +490,36 @@ async function main() {
   bindInspector();
   view.onSelect = onSelectTile;
   view.onHover = () => {};
+  view.onEnterCity = (tile) => {
+    const t = townByTile.get(tile);
+    if (t) void enterCity(t.id);
+  };
+  view.onExitCity = exitCity;
+  view.city.onPick = (r) => void showEntity(r.kind, r.id);
+  view.city.onToast = (text) => toast(text);
+  const tip = $("citytip");
+  view.city.onHover = (label) => {
+    tip.textContent = label;
+    tip.classList.toggle("hidden", !label);
+  };
+  $("map").addEventListener("pointermove", (e) => {
+    tip.style.left = `${e.clientX + 14}px`;
+    tip.style.top = `${e.clientY + 12}px`;
+  });
+  $("citybar").addEventListener("click", (ev) => {
+    const t = ev.target as HTMLElement;
+    if (t.closest(".back-map")) return exitCity();
+    const a = t.closest("a.ref") as HTMLElement | null;
+    if (a?.dataset.ref) {
+      const [kind, id] = a.dataset.ref.split(":");
+      void showEntity(kind as Ref["kind"], Number(id));
+    }
+  });
   sim.onFrame = onFrame;
   if (import.meta.env.DEV) {
     // Test hook for automated screenshots.
     Object.assign(window, {
-      __ark: { view, getWorld: () => world, select: onSelectTile, sim, setSpeed, showEntity, year: () => year, towns: () => towns },
+      __ark: { enterCity, exitCity, view, getWorld: () => world, select: onSelectTile, sim, setSpeed, showEntity, year: () => year, towns: () => towns },
     });
   }
   const fromHash = /seed=(\d+)/.exec(location.hash);

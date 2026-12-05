@@ -26,6 +26,7 @@ import {
 } from "./overlays";
 import type { MapMode } from "./palette";
 import { buildTerrainCanvas } from "./terrainTexture";
+import { CityView } from "./cityView";
 import { FxLayer } from "./fx";
 import { drawTownIcon, type Kit } from "./architecture";
 import { pixiPen } from "./pen";
@@ -99,6 +100,13 @@ export class MapView {
   private townLabelData: TownLabel[] = [];
   /** the animation layer (§33.7) */
   fx = new FxLayer();
+  /** the city view (§33.1 level 3) */
+  city = new CityView();
+  /** asks main.ts to open the town on this tile (double-click, or wheel past max zoom) */
+  onEnterCity: (tile: number) => void = () => {};
+  onExitCity: () => void = () => {};
+  private fade = new Graphics();
+  private fadeT = -1;
   layers: Layers = { rivers: true, volcanoes: true, flights: false, grid: false, labels: true, realms: true, towns: true };
   onHover: (tile: number) => void = () => {};
   onSelect: (tile: number) => void = () => {};
@@ -115,9 +123,25 @@ export class MapView {
     this.app.stage.addChild(this.worldRoot);
     this.glowTexture = makeGlowTexture();
     this.fx.init();
+    this.city.init(this.fx.tex);
+    this.app.stage.addChild(this.city.root, this.fade);
     this.bindInput();
     this.app.ticker.add((t) => this.animate(t.lastTime));
-    window.addEventListener("resize", () => this.applyCamera());
+    window.addEventListener("resize", () => {
+      this.applyCamera();
+      this.city.resize(this.app.screen.width, this.app.screen.height);
+    });
+  }
+
+  /** Swap between the map and a city, with a short fade (§33.1). */
+  showCity(on: boolean): void {
+    this.worldRoot.visible = !on;
+    if (!on) this.city.close();
+    this.fadeT = this.now;
+    this.hover.clear();
+  }
+  get screenSize(): { w: number; h: number } {
+    return { w: this.app.screen.width, h: this.app.screen.height };
   }
 
   setWorld(world: World): void {
@@ -470,6 +494,10 @@ export class MapView {
     let lastX = 0, lastY = 0;
     const pointers = new Map<number, { x: number; y: number }>();
     let pinchDist = 0;
+    let wheelPast = 0;
+    canvas.addEventListener("dblclick", (e) => {
+      if (!this.city.active && this.world) this.onEnterCity(this.screenToTile(e.offsetX, e.offsetY));
+    });
 
     canvas.addEventListener("pointerdown", (e) => {
       canvas.setPointerCapture(e.pointerId);
@@ -493,6 +521,17 @@ export class MapView {
         moved += 10;
         return;
       }
+      if (this.city.active) {
+        if (dragging) {
+          const dx = e.offsetX - lastX, dy = e.offsetY - lastY;
+          moved += Math.abs(dx) + Math.abs(dy);
+          this.city.pan(dx, dy);
+          lastX = e.offsetX;
+          lastY = e.offsetY;
+        }
+        this.city.hover(e.offsetX, e.offsetY);
+        return;
+      }
       if (dragging) {
         const dx = e.offsetX - lastX, dy = e.offsetY - lastY;
         moved += Math.abs(dx) + Math.abs(dy);
@@ -507,7 +546,9 @@ export class MapView {
     const end = (e: PointerEvent) => {
       pointers.delete(e.pointerId);
       if (pointers.size < 2) pinchDist = 0;
-      if (dragging && moved < 5 && this.world) {
+      if (this.city.active) {
+        if (dragging && moved < 5) this.city.click(e.offsetX, e.offsetY);
+      } else if (dragging && moved < 5 && this.world) {
         const tile = this.screenToTile(e.offsetX, e.offsetY);
         this.selectTile(tile);
         this.onSelect(tile);
@@ -524,7 +565,20 @@ export class MapView {
       "wheel",
       (e) => {
         e.preventDefault();
-        this.zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * 0.0015));
+        const f = Math.exp(-e.deltaY * 0.0015);
+        if (this.city.active) {
+          if (!this.city.zoomAt(e.offsetX, e.offsetY, f) && f < 1) this.onExitCity();
+          return;
+        }
+        // wheeling in past the closest map zoom over a town walks into it
+        if (f > 1 && this.zoom >= MAX_ZOOM - 0.01 && this.world) {
+          wheelPast += e.deltaY;
+          if (wheelPast < -400) {
+            wheelPast = 0;
+            this.onEnterCity(this.screenToTile(e.offsetX, e.offsetY));
+          }
+        } else wheelPast = 0;
+        this.zoomAt(e.offsetX, e.offsetY, f);
       },
       { passive: false },
     );
@@ -566,6 +620,13 @@ export class MapView {
     const t = timeMs / 1000;
     this.now = t;
     this.fx.update(t);
+    this.city.tick(t);
+    if (this.fadeT >= 0) {
+      const k = (t - this.fadeT) / 0.45;
+      this.fade.clear();
+      if (k < 1) this.fade.rect(0, 0, this.app.screen.width, this.app.screen.height).fill({ color: 0x000000, alpha: 1 - k });
+      else this.fadeT = -1;
+    }
     for (let i = this.flashes.length - 1; i >= 0; i--) {
       const f = this.flashes[i];
       const k = (t - f.start) / 3.5;

@@ -1,7 +1,7 @@
 // The simulation runs here, off the UI thread (§18). It streams compact frames to the UI.
 /// <reference lib="webworker" />
 import { Simulation } from "../sim/sim";
-import { buildFrame, factionOwnership, inspect } from "../sim/view";
+import { buildFrame, cityInfo, factionOwnership, inspect } from "../sim/view";
 import type { FromWorker, ToWorker } from "./protocol";
 
 let sim: Simulation | null = null;
@@ -102,6 +102,10 @@ self.onmessage = (ev: MessageEvent<ToWorker>) => {
         if (!sim) return;
         for (let i = 0; i < m.years; i++) sim.step();
         sendFrame();
+        break;
+      case "city":
+        if (!sim) return;
+        post({ type: "city", reqId: m.reqId, info: cityInfo(sim.state, m.id) });
         break;
       case "inspect":
         if (!sim) return;

@@ -456,6 +456,70 @@ function eventsAbout(state: SimState, key: "settlements" | "chars" | "houses" | 
   return out;
 }
 
+/** Everything the city view needs to draw a settlement as it is now (§33.1–33.2). */
+export interface CityInfo {
+  id: number;
+  name: string;
+  year: number;
+  alive: boolean;
+  tile: number;
+  pop: number;
+  culture: number;
+  species: string;
+  capital: boolean;
+  era: number;
+  walls: number;
+  burned: number;
+  plague: boolean;
+  holy: boolean;
+  coastal: boolean;
+  biome: number;
+  hilly: number;
+  forested: number;
+  darkYears: number;
+  faction: number;
+  factionName: string;
+  factionColor: number;
+  factionSpecies: string;
+  faithColor: number;
+  known: string[];
+  lost: string[];
+  library: number;
+  groups: { species: string; variant: string; count: number; color: string }[];
+  notables: CharRow[];
+  dragons: (DragonRow & { rider: string })[];
+  events: ChronicleEntry[];
+}
+
+export function cityInfo(state: SimState, id: number): CityInfo | null {
+  const s = state.settlements[id];
+  if (!s) return null;
+  const f = state.factions[s.faction];
+  const { grid, tiles } = state.world;
+  let hilly = 0, forested = 0;
+  for (const t of grid.within(s.tile, 2)) {
+    const b = tiles.biome[t];
+    if (b === 5 || b === 6) hilly++;
+    if (b === 3 || b === 4) forested++;
+  }
+  const groups = s.pops.filter((g) => g.count >= 1).map((g) => ({ species: g.species, variant: g.variant, count: Math.round(g.count), color: SPECIES[g.species].color }));
+  const notables = state.living.map((x) => state.characters[x]).filter((c) => c.settlement === id)
+    .sort((a, b) => (b.role === "ruler" ? 1 : 0) - (a.role === "ruler" ? 1 : 0) || b.deeds.length - a.deeds.length).slice(0, 12).map((c) => charRow(state, c));
+  const known = f ? TECHS.filter((t) => f.tech.known[t.index]).map((t) => t.id) : [];
+  const lost = f ? TECHS.filter((t) => !f.tech.known[t.index] && f.tech.everKnown[t.index]).map((t) => t.id) : [];
+  return {
+    id, name: s.name, year: state.year, alive: s.alive, tile: s.tile, pop: Math.round(settlementPop(s)), culture: s.culture,
+    species: dominantSpecies(s), capital: !!f && f.capital === id, era: f ? maxEra(f) : 1, walls: s.walls, burned: s.burned,
+    plague: s.plague > 0, holy: s.holySite >= 0, coastal: isCoastal(state, s.tile), biome: tiles.biome[s.tile], hilly, forested,
+    darkYears: (state.ext.darkYears as number) ?? 0, faction: s.faction, factionName: f?.name ?? "", factionColor: f?.color ?? 0x888888,
+    factionSpecies: f?.species ?? s.pops[0]?.species ?? "HUMAN", faithColor: (f && state.faiths[f.faith]?.color) ?? 0xf1c75b,
+    known, lost, library: s.records.length, groups, notables,
+    dragons: state.livingDragons.map((x) => state.dragons[x]).filter((d) => d.tamedAt === id)
+      .map((d) => ({ ...dragonRow(state, d), rider: state.characters[d.rider]?.name ?? "" })),
+    events: eventsAbout(state, "settlements", id, 8),
+  };
+}
+
 export function inspect(state: SimState, kind: Ref["kind"], id: number): InspectInfo | null {
   switch (kind) {
     case "volcano":

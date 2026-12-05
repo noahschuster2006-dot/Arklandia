@@ -54,6 +54,7 @@ function settlement(i: SettlementInfo) {
     : `<div class="note">No records are kept here.</div>`;
   return (
     header("Settlement", i.name, status) +
+    (i.alive ? `<button class="enter-city" data-city="${i.id}" title="Walk into the town (or double-click it on the map)">Enter ${esc(i.name)} ▸</button>` : "") +
     row("Founded", `Year ${i.founded}`) +
     (i.oldNames.length ? row("Once called", esc(i.oldNames.join(", "))) : "") +
     row("Population", num(i.pop)) +
