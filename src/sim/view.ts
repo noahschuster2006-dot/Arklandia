@@ -18,6 +18,11 @@ export interface TownView {
   capital: boolean;
   walls: number;
   species: string;
+  culture: number;
+  era: number;
+  plague: boolean;
+  coastal: boolean;
+  burned: number;
 }
 
 export interface FactionView {
@@ -66,6 +71,7 @@ export function buildFrame(state: SimState, sinceChronicleId: number, sinceYear 
     towns.push({
       id: s.id, name: s.name, tile: s.tile, pop: Math.round(p), faction: s.faction,
       capital: !!f && f.capital === s.id, walls: s.walls, species: dominantSpecies(s),
+      culture: s.culture, era: f ? maxEra(f) : 1, plague: s.plague > 0, coastal: isCoastal(state, s.tile), burned: s.burned,
     });
   }
   const factions: FactionView[] = state.factions.filter((f) => f.alive).map((f) => factionView(state, f, towns));
@@ -99,6 +105,24 @@ export function buildFrame(state: SimState, sinceChronicleId: number, sinceYear 
     mode: state.setup.startMode,
     faiths: state.faiths.filter((x) => x.alive && x.realms > 0).map((x) => ({ id: x.id, name: x.name, color: x.color, realms: x.realms, followers: x.followers })),
   };
+}
+
+const coastCache = new WeakMap<object, Uint8Array>();
+function isCoastal(state: SimState, tile: number): boolean {
+  let c = coastCache.get(state.world);
+  if (!c) {
+    const { grid, tiles } = state.world;
+    c = new Uint8Array(grid.count);
+    for (let i = 0; i < grid.count; i++) {
+      if (!tiles.land[i]) continue;
+      for (let k = 0; k < 6; k++) {
+        const n = grid.neighbors[i * 6 + k];
+        if (n >= 0 && !tiles.land[n]) c[i] = 1;
+      }
+    }
+    coastCache.set(state.world, c);
+  }
+  return c[tile] === 1;
 }
 
 function dominantSpecies(s: Settlement): string {

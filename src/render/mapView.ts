@@ -27,6 +27,7 @@ import {
 } from "./overlays";
 import type { MapMode } from "./palette";
 import { buildTerrainCanvas } from "./terrainTexture";
+import { FxLayer } from "./fx";
 
 /** Texture pixels per map unit (hex circumradius). */
 export const S = 16;
@@ -91,6 +92,8 @@ export class MapView {
   private realmCtx: GraphicsContext | null = null;
   private townCtx: GraphicsContext | null = null;
   private townLabelData: TownLabel[] = [];
+  /** the animation layer (§33.7) */
+  fx = new FxLayer();
   layers: Layers = { rivers: true, volcanoes: true, flights: false, grid: false, labels: true, realms: true, towns: true };
   onHover: (tile: number) => void = () => {};
   onSelect: (tile: number) => void = () => {};
@@ -106,6 +109,7 @@ export class MapView {
     host.appendChild(this.app.canvas);
     this.app.stage.addChild(this.worldRoot);
     this.glowTexture = makeGlowTexture();
+    this.fx.init();
     this.bindInput();
     this.app.ticker.add((t) => this.animate(t.lastTime));
     window.addEventListener("resize", () => this.applyCamera());
@@ -200,7 +204,8 @@ export class MapView {
         townText: new Map(), labels, continentLabels, volcanoLabels,
       });
     }
-    this.worldRoot.addChild(this.selection, this.hover);
+    this.fx.setWorld(world, S, this.widthPx, this.heightPx);
+    this.worldRoot.addChild(this.fx.underlay, this.fx.root, this.selection, this.hover);
     this.selection.clear();
     this.hover.clear();
     this.realmCtx?.destroy();
@@ -365,6 +370,8 @@ export class MapView {
     this.worldRoot.scale.set(this.zoom);
     this.worldRoot.x = sw / 2 - this.camX * this.zoom;
     this.worldRoot.y = sh / 2 - this.camY * this.zoom;
+    const hw = sw / 2 / this.zoom, hh = sh / 2 / this.zoom;
+    this.fx.view = { x0: this.camX - hw, x1: this.camX + hw, y0: this.camY - hh, y1: this.camY + hh, zoom: this.zoom, camX: this.camX };
     this.applyLayersLight();
   }
 
@@ -508,6 +515,7 @@ export class MapView {
   private animate(timeMs: number): void {
     const t = timeMs / 1000;
     this.now = t;
+    this.fx.update(t);
     for (let i = this.flashes.length - 1; i >= 0; i--) {
       const f = this.flashes[i];
       const k = (t - f.start) / 3.5;

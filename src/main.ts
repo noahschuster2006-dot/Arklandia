@@ -7,6 +7,7 @@ import type { World } from "./sim/types";
 import type { FactionView, Frame, Ref, TownView } from "./sim/view";
 import { generateWorld } from "./sim/worldgen";
 import { worldParamsFor, fullSetup } from "./sim/sim";
+import { DRAGON_SPECIES, SPECIES_BY_CLIMATE } from "./sim/systems/dragons";
 import type { SimSetup } from "./sim/state";
 import { decodeSetup, encodeSetup, openSetup } from "./ui/setup";
 import { renderWager } from "./ui/wagerPanel";
@@ -105,6 +106,7 @@ async function newWorld(next: Partial<SimSetup> | number) {
   view.highlightFlight(-1);
   lastOwner = null;
   towns = [];
+  knownTownTiles.clear();
   townByTile.clear();
   factions.clear();
   chronicle.reset();
@@ -115,6 +117,28 @@ async function newWorld(next: Partial<SimSetup> | number) {
   history.replaceState(null, "", `#seed=${seed}${code && code !== "e30" ? `&s=${code}` : ""}`);
   sim.init(setup);
   setLoading(false);
+}
+
+// ---- the animation layer (§33.7) ------------------------------------------------------------
+const knownTownTiles = new Map<number, number>();
+function dragonColor(climate: string | undefined): number {
+  const sp = climate ? SPECIES_BY_CLIMATE[climate] : undefined;
+  const c = sp ? (DRAGON_SPECIES[sp] as unknown as { color?: string }).color : undefined;
+  return c ? parseInt(c.slice(1), 16) : 0xffb36b;
+}
+function feedFx(f: Frame, rate: number) {
+  for (const t of f.towns) knownTownTiles.set(t.id, t.tile);
+  view.fx.rate = speed > 0 ? rate : 0;
+  view.fx.setLiving({
+    towns: f.towns,
+    volcanoes: f.volcanoes.map((v, i) => ({ tile: world.volcanoes[i].tile, n: v.n, heat: v.heat, state: v.state, color: dragonColor(world.volcanoes[i].climate) })),
+    darkYears: f.darkYears,
+    realmColor: (id) => factions.get(id)?.color ?? 0xcccccc,
+    faithColor: (id) => factions.get(id)?.faithColor ?? 0xf1c75b,
+    capitalTile: (id) => knownTownTiles.get(factions.get(id)?.capital ?? -1) ?? -1,
+    townTile: (id) => knownTownTiles.get(id) ?? -1,
+  });
+  for (const e of f.chronicle) view.fx.play(e);
 }
 
 function onFrame(f: Frame, rate: number) {
@@ -136,6 +160,7 @@ function onFrame(f: Frame, rate: number) {
   view.setTowns(marks, labels);
   chronicle.add(f.chronicle);
   lastFaiths = f.faiths;
+  feedFx(f, rate);
   renderWager($("wager"), f.wager, f.year, (id) => pickChronicleId(id));
   if (tint !== "realm" && (f.year % 10 === 0 || f.owner)) renderTintKey();
   f.volcanoes.forEach((v, i) => {
@@ -146,7 +171,12 @@ function onFrame(f: Frame, rate: number) {
     ch.flight.nextYear = v.nextFlight;
     ch.flight.period = v.period;
   });
-  for (const fl of f.flights) view.flashFlight(fl.chain, fl.n);
+  for (const fl of f.flights) {
+    view.flashFlight(fl.chain, fl.n);
+    const chain = world.chains[fl.chain];
+    const v = chain ? world.volcanoes[chain.volcanoes[0]] : undefined;
+    if (chain) view.fx.flight(chain.flight.tiles, fl.n, dragonColor(v?.climate));
+  }
   const tot = f.totals;
   $("stats").innerHTML =
     `<span><b>${tot.pop.toLocaleString()}</b> people</span>` +
