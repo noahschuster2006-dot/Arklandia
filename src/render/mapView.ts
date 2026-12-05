@@ -17,7 +17,6 @@ import {
   buildHexGrid,
   buildRealms,
   buildRivers,
-  buildTowns,
   type TownMark,
   townRadius,
   buildTerritories,
@@ -28,11 +27,13 @@ import {
 import type { MapMode } from "./palette";
 import { buildTerrainCanvas } from "./terrainTexture";
 import { FxLayer } from "./fx";
+import { drawTownIcon, type Kit } from "./architecture";
+import { pixiPen } from "./pen";
 
 /** Texture pixels per map unit (hex circumradius). */
 export const S = 16;
 /** Beyond this the terrain texture softens; local detail comes in later milestones. */
-const MAX_ZOOM = 2.6;
+const MAX_ZOOM = 3.4;
 
 export interface Layers {
   rivers: boolean;
@@ -62,7 +63,8 @@ interface Copy {
   glows: Container;
   volcanoes: Graphics;
   realms: Graphics;
-  towns: Graphics;
+  towns: Container;
+  townGfx: Map<number, Graphics>;
   townLabels: Container;
   townText: Map<number, Text>;
   labels: Container;
@@ -90,7 +92,10 @@ export class MapView {
   private flashes: { gfx: Graphics[]; ctx: GraphicsContext; start: number }[] = [];
   private now = 0;
   private realmCtx: GraphicsContext | null = null;
-  private townCtx: GraphicsContext | null = null;
+  /** culture architecture kits, supplied by main.ts (§33.2) */
+  kitOf: (culture: number) => Kit | null = () => null;
+  private iconCache = new Map<string, GraphicsContext>();
+  private townKeys = new Map<number, string>();
   private townLabelData: TownLabel[] = [];
   /** the animation layer (§33.7) */
   fx = new FxLayer();
@@ -145,7 +150,7 @@ export class MapView {
       const volcanoes = new Graphics(volcanoCtx);
       const labels = new Container();
       const realms = new Graphics();
-      const towns = new Graphics();
+      const towns = new Container();
       const townLabels = new Container();
       for (const v of world.volcanoes) {
         if (v.state === "EXTINCT") continue;
@@ -200,7 +205,7 @@ export class MapView {
       root.addChild(terrainSprite, territory, realms, rivers, grid, flights, glows, volcanoes, towns, townLabels, labels);
       this.worldRoot.addChild(root);
       this.copies.push({
-        root, terrain: terrainSprite, territory, rivers, grid, flights, glows, volcanoes, realms, towns, townLabels,
+        root, terrain: terrainSprite, territory, rivers, grid, flights, glows, volcanoes, realms, towns, townGfx: new Map(), townLabels,
         townText: new Map(), labels, continentLabels, volcanoLabels,
       });
     }
@@ -209,10 +214,12 @@ export class MapView {
     this.selection.clear();
     this.hover.clear();
     this.realmCtx?.destroy();
-    this.townCtx?.destroy();
+    for (const c of this.iconCache.values()) c.destroy();
+    this.iconCache.clear();
+    this.townKeys.clear();
     for (const f of this.flashes) f.ctx.destroy();
     this.flashes = [];
-    this.realmCtx = this.townCtx = null;
+    this.realmCtx = null;
     this.townLabelData = [];
     this.fitWorld();
     this.applyLayers();
@@ -289,10 +296,53 @@ export class MapView {
   }
 
   setTowns(marks: TownMark[], labels: TownLabel[]): void {
-    const old = this.townCtx;
-    this.townCtx = buildTowns(this.world, S, marks);
-    for (const c of this.copies) c.towns.context = this.townCtx;
-    old?.destroy();
+    // one cached drawing per look (culture, era, size, walls, capital, colour, layout), shared by every copy
+    const g = this.world.grid;
+    const seen = new Set<number>();
+    for (const t of marks) {
+      seen.add(t.id);
+      const size = Math.max(0, Math.min(7, Math.round(Math.log2(Math.max(20, t.pop) / 30)) + 1));
+      const key = `${t.culture}|${t.era}|${size}|${t.walls > 0 ? 1 : 0}|${t.capital ? 1 : t.pop > 15000 ? 2 : 0}|${t.color}|${t.id % 3}`;
+      if (this.townKeys.get(t.id) === key) continue;
+      this.townKeys.set(t.id, key);
+      let ctx = this.iconCache.get(key);
+      if (!ctx) {
+        ctx = new GraphicsContext();
+        const kit = this.kitOf(t.culture);
+        if (kit) drawTownIcon(pixiPen(ctx), kit, t.era, t.pop, t.walls, t.capital, t.color, t.id % 3, S);
+        else ctx.circle(0, 0, townRadius(t.pop) * S).fill({ color: t.color }).stroke({ width: S * 0.07, color: 0x1a1612 });
+        this.iconCache.set(key, ctx);
+      }
+      for (const c of this.copies) {
+        let gfx = c.townGfx.get(t.id);
+        if (!gfx) {
+          gfx = new Graphics();
+          c.townGfx.set(t.id, gfx);
+          c.towns.addChild(gfx);
+        }
+        gfx.context = ctx;
+        gfx.x = g.cx[t.tile] * S;
+        gfx.y = g.cy[t.tile] * S;
+        gfx.zIndex = g.cy[t.tile];
+      }
+    }
+    for (const c of this.copies) {
+      c.towns.sortableChildren = true;
+      for (const [id, gfx] of c.townGfx) {
+        if (seen.has(id)) continue;
+        gfx.destroy();
+        c.townGfx.delete(id);
+      }
+    }
+    for (const id of [...this.townKeys.keys()]) if (!seen.has(id)) this.townKeys.delete(id);
+    if (this.iconCache.size > 3000) {
+      // drop drawings no town uses any more
+      const used = new Set(this.townKeys.values());
+      for (const [k, ctx] of this.iconCache) if (!used.has(k)) {
+        ctx.destroy();
+        this.iconCache.delete(k);
+      }
+    }
     this.townLabelData = labels;
     this.syncTownLabels();
   }

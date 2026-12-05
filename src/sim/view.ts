@@ -58,9 +58,11 @@ export interface Frame {
   faiths: { id: number; name: string; color: number; realms: number; followers: number }[];
   wager: WagerState | null;
   mode: string;
+  /** cultures founded since the previous frame (for architecture kits, §33.2) */
+  cultures: { id: number; species: string; parent: number; name: string; archetype: string }[];
 }
 
-export function buildFrame(state: SimState, sinceChronicleId: number, sinceYear = -1): Frame {
+export function buildFrame(state: SimState, sinceChronicleId: number, sinceYear = -1, sinceCulture = 0): Frame {
   const towns: TownView[] = [];
   let pop = 0;
   for (const s of state.settlements) {
@@ -103,6 +105,7 @@ export function buildFrame(state: SimState, sinceChronicleId: number, sinceYear 
     darkYears: (state.ext.darkYears as number) ?? 0,
     wager: (state.ext.wager as WagerState | undefined) ?? null,
     mode: state.setup.startMode,
+    cultures: state.cultures.slice(sinceCulture).map((c) => ({ id: c.id, species: c.species, parent: c.parent, name: c.name, archetype: c.archetype })),
     faiths: state.faiths.filter((x) => x.alive && x.realms > 0).map((x) => ({ id: x.id, name: x.name, color: x.color, realms: x.realms, followers: x.followers })),
   };
 }

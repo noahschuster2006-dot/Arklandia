@@ -236,6 +236,9 @@ export function buildRealms(world: World, S: number, owner: Int32Array, colorOf:
 }
 
 export interface TownMark {
+  id: number;
+  culture: number;
+  era: number;
   tile: number;
   pop: number;
   capital: boolean;

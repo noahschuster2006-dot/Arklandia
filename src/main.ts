@@ -8,6 +8,7 @@ import type { FactionView, Frame, Ref, TownView } from "./sim/view";
 import { generateWorld } from "./sim/worldgen";
 import { worldParamsFor, fullSetup } from "./sim/sim";
 import { DRAGON_SPECIES, SPECIES_BY_CLIMATE } from "./sim/systems/dragons";
+import { KitBook } from "./render/architecture";
 import type { SimSetup } from "./sim/state";
 import { decodeSetup, encodeSetup, openSetup } from "./ui/setup";
 import { renderWager } from "./ui/wagerPanel";
@@ -107,6 +108,8 @@ async function newWorld(next: Partial<SimSetup> | number) {
   lastOwner = null;
   towns = [];
   knownTownTiles.clear();
+  kits = new KitBook(seed);
+  view.kitOf = (c) => (kits.cultures.has(c) ? kits.kit(c) : null);
   townByTile.clear();
   factions.clear();
   chronicle.reset();
@@ -121,6 +124,7 @@ async function newWorld(next: Partial<SimSetup> | number) {
 
 // ---- the animation layer (§33.7) ------------------------------------------------------------
 const knownTownTiles = new Map<number, number>();
+let kits = new KitBook(1);
 function dragonColor(climate: string | undefined): number {
   const sp = climate ? SPECIES_BY_CLIMATE[climate] : undefined;
   const c = sp ? (DRAGON_SPECIES[sp] as unknown as { color?: string }).color : undefined;
@@ -142,6 +146,7 @@ function feedFx(f: Frame, rate: number) {
 }
 
 function onFrame(f: Frame, rate: number) {
+  if (f.cultures.length) kits.add(f.cultures);
   year = f.year;
   $("year").textContent = `Year ${f.year.toLocaleString()}`;
   towns = f.towns;
@@ -155,7 +160,7 @@ function onFrame(f: Frame, rate: number) {
     tintKey = key;
     redrawRealms();
   }
-  const marks: TownMark[] = towns.map((t) => ({ tile: t.tile, pop: t.pop, capital: t.capital, color: colorOf(t.faction), walls: t.walls }));
+  const marks: TownMark[] = towns.map((t) => ({ id: t.id, culture: t.culture, era: t.era, tile: t.tile, pop: t.pop, capital: t.capital, color: colorOf(t.faction), walls: t.walls }));
   const labels: TownLabel[] = towns.map((t) => ({ id: t.id, tile: t.tile, name: t.name, pop: t.pop, capital: t.capital }));
   view.setTowns(marks, labels);
   chronicle.add(f.chronicle);

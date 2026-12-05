@@ -643,6 +643,8 @@ export class FxLayer {
     if (this.pending.length > 3000) this.pending.splice(0, this.pending.length - 3000);
     this.ambient(dt);
     const camX = this.view.camX;
+    // keep moving figures and glyphs readable: they shrink a little as you zoom in
+    const zc = Math.max(0.45, Math.min(1.1, 1.7 / this.view.zoom));
     for (let i = this.ps.length - 1; i >= 0; i--) {
       const p = this.ps[i];
       p.age += dt;
@@ -685,7 +687,7 @@ export class FxLayer {
       const s = p.s;
       s.x = this.near(camX, px);
       s.y = py;
-      const sc = p.sc0 + (p.sc1 - p.sc0) * k;
+      const sc = (p.sc0 + (p.sc1 - p.sc0) * k) * (p.path || p.s.texture !== this.tex.puff ? zc : 1);
       const sign = s.scale.x < 0 ? -1 : 1;
       s.scale.set(sc * sign, sc);
       let a = p.a0 + (p.a1 - p.a0) * k;
