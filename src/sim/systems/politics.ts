@@ -144,7 +144,8 @@ export function militaryStrength(state: SimState, f: Faction): number {
   const armour = 1 + Math.min(0.5, f.dragonScale * 0.004);
   const g = general(state, f);
   const morale = 0.7 + (g ? g.traits[T.COURAGE] * 0.3 + g.traits[T.LEADERSHIP] * 0.3 : 0.2);
-  return soldiers * tech * armour * morale;
+  const riders = ((state.ext.riderPower as Record<number, number>) ?? {})[f.id] ?? 0;
+  return soldiers * tech * armour * morale + riders * 350;
 }
 
 function frontTown(state: SimState, attacker: Faction, defender: Faction): Settlement | null {
@@ -429,6 +430,12 @@ function voyages(state: SimState, rng: Rng) {
     const lead = explorers.length ? rng.weighted(explorers, explorers.map((c) => (c.role === "explorer" ? 4 : 1) * (c.traits[T.CURIOSITY] + c.traits[T.COURAGE]) ** 2)) : null;
     // a deliberate search for the old land, once ships can survive the deep
     const h0 = state.homeland;
+    const hasRiders = (((state.ext.riderCount as Record<number, number>) ?? {})[f.id] ?? 0) > 0;
+    if (h0 && h0.discovered < 0 && hasRiders && rng.chance(0.02)) {
+      // dragons ignore the Seaworms: riders are often first back to the old land (§7.2)
+      rediscoverHomeland(state, rng, f, port, lead);
+      continue;
+    }
     if (h0 && h0.discovered < 0 && hulls && rng.chance(0.25)) {
       if (rng.chance(Math.max(0.08, 0.55 - techSum(f, "seaworm")))) {
         if (lead) killCharacter(state, lead, "lost at sea");

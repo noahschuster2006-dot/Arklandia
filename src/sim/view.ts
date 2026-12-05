@@ -43,7 +43,7 @@ export interface Frame {
   volcanoes: { state: string; heat: number; n: number; nextFlight: number; period: number }[];
   /** Burning Flights since the previous frame */
   flights: { chain: number; year: number; n: number }[];
-  dragons: { alive: number; hatched: number; killed: number; eggs: number };
+  dragons: { alive: number; hatched: number; killed: number; eggs: number; riders: number };
   darkYears: number;
 }
 
@@ -85,7 +85,7 @@ export function buildFrame(state: SimState, sinceChronicleId: number, sinceYear 
       return { state: v.state, heat: v.heat, n: v.residents.length, nextFlight: fl?.nextYear ?? 0, period: fl?.period ?? 0 };
     }),
     flights: ((state.ext.recentFlights as Frame["flights"]) ?? []).filter((f) => f.year > sinceYear),
-    dragons: { alive: state.livingDragons.length, hatched: state.dragonStats.hatched, killed: state.dragonStats.killed, eggs: state.eggs.length },
+    dragons: { alive: state.livingDragons.length, hatched: state.dragonStats.hatched, killed: state.dragonStats.killed, eggs: state.eggs.length, riders: (state.ext.ridersAlive as number) ?? 0 },
     darkYears: (state.ext.darkYears as number) ?? 0,
   };
 }
@@ -140,6 +140,8 @@ export interface SettlementInfo {
   founder: Ref | null;
   notables: CharRow[];
   records: { title: string; medium: string; integrity: number; readable: boolean; age: number }[];
+  dragons: DragonRow[];
+  eggs: number;
   events: ChronicleEntry[];
 }
 
@@ -166,6 +168,7 @@ export interface CharacterInfo {
   mother: Ref | null;
   spouse: Ref | null;
   spouseCommoner: boolean;
+  dragon: Ref | null;
   children: CharRow[];
   deeds: ChronicleEntry[];
 }
@@ -261,6 +264,8 @@ export interface DragonInfo {
   wounds: number;
   legendary: boolean;
   personality: string;
+  rider: Ref | null;
+  home: Ref | null;
   grudges: Ref[];
   events: ChronicleEntry[];
 }
@@ -337,6 +342,8 @@ export function inspect(state: SimState, kind: Ref["kind"], id: number): Inspect
           title: recordTitle(state, r), medium: MEDIUM_NAMES[r.medium], integrity: r.integrity,
           readable: r.integrity >= READABLE, age: state.year - r.copied,
         })),
+        dragons: state.livingDragons.map((x) => state.dragons[x]).filter((d) => d.tamedAt === id).map((d) => dragonRow(state, d)),
+        eggs: state.eggs.filter((e) => e.heldBy === id).length,
         events: eventsAbout(state, "settlements", id),
       };
     }
@@ -353,6 +360,7 @@ export function inspect(state: SimState, kind: Ref["kind"], id: number): Inspect
         settlement: townRef(state, c.settlement), faction: factionRef(state, c.faction),
         father: charRef(state, c.father), mother: charRef(state, c.mother),
         spouse: c.spouse >= 0 ? charRef(state, c.spouse) : null, spouseCommoner: c.spouse === -2,
+        dragon: c.dragon >= 0 && state.dragons[c.dragon] ? { kind: "dragon", id: c.dragon, label: state.dragons[c.dragon].name || "a dragon" } : null,
         children: c.children.map((k) => charRow(state, state.characters[k])),
         deeds: eventsAbout(state, "chars", id, 20),
       };
@@ -461,6 +469,8 @@ function dragonInfo(state: SimState, id: number): DragonInfo | null {
     lair: lairV ? { kind: "volcano", id: lairV.id, label: lairV.name } : null, wandering: d.lair < 0 && d.died < 0,
     mother: mother ? dragonRow(state, mother) : null, kills: d.kills, raids: d.raids, wounds: d.wounds,
     legendary: d.legendary, personality: d.personality,
+    rider: d.rider >= 0 ? charRef(state, d.rider) : null,
+    home: d.tamedAt >= 0 ? townRef(state, d.tamedAt) : null,
     grudges: Object.entries(d.grudge).filter(([, y]) => y > state.year).map(([sid]) => townRef(state, Number(sid))!).filter(Boolean),
     events,
   };

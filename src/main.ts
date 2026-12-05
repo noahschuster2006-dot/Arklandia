@@ -112,6 +112,7 @@ function onFrame(f: Frame, rate: number) {
     `<span><b>${tot.houses}</b> Houses</span>` +
     `<span><b>${tot.notables.toLocaleString()}</b> notables</span>` +
     `<span><b>${f.dragons.alive}</b> dragons</span>` +
+    (f.dragons.riders ? `<span><b>${f.dragons.riders}</b> riders</span>` : "") +
     (f.darkYears > 0 ? `<span class="warn">Dark years: ${f.darkYears}</span>` : "") +
     (speed > 0 ? `<span class="hint">${Math.round(rate)} yrs/s</span>` : `<span class="hint">Paused · Space to play</span>`);
   scheduleInspectorRefresh();

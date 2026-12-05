@@ -45,6 +45,8 @@ function settlement(i: SettlementInfo) {
     (i.burned ? row("Burned by dragons", `${i.burned}×`) : "") +
     (i.founder ? row("Founder", link(i.founder)) : "") +
     `<div class="chips" style="margin-top:6px">${groups}</div>` +
+    (i.dragons.length ? `<h3>Ridden dragons</h3>${dragonList(i.dragons, "")}` : "") +
+    (i.eggs ? row("Stolen eggs", String(i.eggs)) : "") +
     `<h3>Notable people</h3>${charList(i.notables, "No notable families live here.")}` +
     `<h3>Records</h3>${recs}` +
     `<h3>History</h3>${eventList(i.events)}`
@@ -69,6 +71,7 @@ function character(i: CharacterInfo) {
     row("Father", link(i.father)) +
     row("Mother", link(i.mother)) +
     row("Spouse", i.spouse ? link(i.spouse) : i.spouseCommoner ? "a commoner" : "—") +
+    (i.dragon ? row("Dragon", link(i.dragon)) : "") +
     (i.element ? row("Magic", esc(i.element)) : "") +
     `<h3>Traits</h3><div class="traits">${traits}</div>` +
     `<h3>Children</h3>${charList(i.children)}` +
@@ -162,7 +165,8 @@ function dragon(i: DragonInfo) {
     header(i.legendary ? "Legendary dragon" : "Dragon", i.name, `${esc(i.species)} · ${esc(i.sex)} · ${life}`) +
     (i.personality ? row("Temper", esc(i.personality)) : "") +
     row("Breath", esc(i.element.toLowerCase())) +
-    row("Lair", i.lair ? link(i.lair) : i.wandering ? "wandering" : "—") +
+    (i.rider ? row("Rider", link(i.rider)) : "") +
+    (i.home ? row("Kept at", link(i.home)) : row("Lair", i.lair ? link(i.lair) : i.wandering ? "wandering" : "—")) +
     (i.mother ? row("Mother", link(i.mother)) : "") +
     row("Raids", i.raids.toLocaleString()) +
     row("People killed", i.kills.toLocaleString()) +

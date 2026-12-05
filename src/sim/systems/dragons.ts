@@ -70,7 +70,7 @@ function adultsAt(state: SimState, v: number): Dragon[] {
   return state.world.volcanoes[v].residents.map((id) => state.dragons[id]).filter((d) => d.died < 0 && isAdult(state, d));
 }
 
-function newDragon(state: SimState, rng: Rng, species: DragonSpeciesId, lair: number, born: number, mother = -1): Dragon {
+export function newDragon(state: SimState, rng: Rng, species: DragonSpeciesId, lair: number, born: number, mother = -1): Dragon {
   const vol = state.world.volcanoes[lair];
   const d: Dragon = {
     id: state.dragons.length, name: "", epithet: "", species, sex: rng.chance(0.5) ? 0 : 1, born, died: -1, deathCause: "",
@@ -161,7 +161,8 @@ function pressureMap(state: SimState): Record<number, number> {
 
 function defenseOf(state: SimState, s: Settlement): number {
   const f = state.factions[s.faction];
-  return (f ? techSum(f, "dragonDefense") : 0) + s.walls * 0.15;
+  const riders = ((state.ext.riderCount as Record<number, number>) ?? {})[s.faction] ?? 0;
+  return (f ? techSum(f, "dragonDefense") : 0) + s.walls * 0.15 + Math.min(1, riders * 0.25);
 }
 
 function burnRecords(rng: Rng, s: Settlement, chance: number) {
@@ -384,7 +385,8 @@ export function dragonLife(state: SimState, rng: Rng): void {
     // young dragons starve and fight in crowded lairs, and thrive in empty ones (density dependence)
     if (a < AGE.YOUNG && vol) m *= 0.45 + 0.55 * Math.min(2, adultsAt(state, d.lair).length / vol.sizeTier);
     if (a < AGE.YOUNG && vol && vol.heat < 0.3) m *= 1.5;
-    if (d.lair < 0) m *= a < AGE.YOUNG ? 2 : 1.6;
+    if (d.lair < 0 && d.tamedAt < 0) m *= a < AGE.YOUNG ? 2 : 1.6;
+    if (d.tamedAt >= 0) m *= 0.6; // fed and sheltered
     m *= 1 + d.wounds * 0.25;
     if (d.wounds > 0 && rng.chance(0.02)) d.wounds--; // old wounds heal
     if (d.species === "SUN_DRAGON") m *= 0.75;
@@ -427,7 +429,7 @@ export function dragonLife(state: SimState, rng: Rng): void {
       leaveLair(state, d);
       d.lair = WANDERING;
     }
-    if (d.lair < 0 && a >= AGE.YOUNG && (d.lair === WANDERING || rng.chance(0.1))) wander(state, rng, d);
+    if (d.lair < 0 && d.tamedAt < 0 && a >= AGE.YOUNG && (d.lair === WANDERING || rng.chance(0.1))) wander(state, rng, d);
   }
 
   // Survival floor (§6.8): a nearly-gone kind may still have a clutch hidden somewhere remote.
@@ -670,6 +672,20 @@ function desertify(state: SimState, rng: Rng, s: Settlement) {
 }
 
 // ---- Burning Flights (§6.4) and the Dragon Calendar (§6.5) ----------------------------------------
+/** Set by the riders system (§6.6): who leads this flight, whom it spares, whom it is aimed at. */
+export interface FlightPlan {
+  leader: number;
+  rider: number;
+  spare: Set<number>;
+  targets: number[];
+  weaponized: boolean;
+  ruler: number;
+}
+type FlightLeaderFn = (state: SimState, rng: Rng, chainId: number, flyers: Dragon[]) => FlightPlan | null;
+let flightLeader: FlightLeaderFn = () => null;
+export function setFlightLeader(fn: FlightLeaderFn): void {
+  flightLeader = fn;
+}
 const flightTileSets = new WeakMap<object, Set<number>>();
 function flightTiles(state: SimState, chainId: number): Set<number> {
   const chain = state.world.chains[chainId];
@@ -712,9 +728,34 @@ export function burningFlights(state: SimState, rng: Rng): void {
     const tilesSet = flightTiles(state, chain.id);
     for (const t of tilesSet) world.tiles.scorch[t] = Math.min(1, world.tiles.scorch[t] + 0.25 + power * 0.02);
 
+    const plan = flightLeader(state, rng, chain.id, flyers);
     let total = 0;
     const hit: { s: Settlement; dead: number; warned: boolean; wrongCal: boolean; calAge: number }[] = [];
     const seen = new Set<number>();
+    let spared = 0;
+    if (plan?.weaponized) {
+      // the flight is driven onto enemy cities
+      for (const sid of plan.targets) {
+        const s = state.settlements[sid];
+        if (!s?.alive) continue;
+        seen.add(sid);
+        const frac = (1 - Math.exp(-power * 0.08)) * rng.range(0.35, 0.6);
+        const dead = killPeople(s, settlementPop(s) * frac);
+        total += dead;
+        s.dragonDeaths += dead;
+        s.burned++;
+        s.food = 0;
+        burnRecords(rng, s, 0.6);
+        hit.push({ s, dead, warned: false, wrongCal: false, calAge: 0 });
+        const victim = state.factions[s.faction];
+        if (victim) {
+          victim.relations[plan.leader] = -1;
+          const hate = (state.ext.hatred as Record<string, number>) ?? (state.ext.hatred = {});
+          hate[`${s.faction}:${plan.leader}`] = state.year + 800;
+        }
+        if (settlementPop(s) < 3) abandonSettlement(state, s, `burned by a weaponized flight`);
+      }
+    }
     for (const t of tilesSet) {
       for (const n of [t, ...world.grid.within(t, 1)]) {
         const sid = state.tileSettlement[n];
@@ -723,6 +764,10 @@ export function burningFlights(state: SimState, rng: Rng): void {
         const s = state.settlements[sid];
         if (!s.alive) continue;
         const direct = tilesSet.has(s.tile);
+        if (plan && plan.spare.has(s.id)) {
+          spared++;
+          continue; // the riders bent the flight away (§6.6)
+        }
         const cal = calendarWarns(state, s, chain.id);
         const pop = settlementPop(s);
         let frac = (1 - Math.exp(-power * 0.06)) * (direct ? 0.38 : 0.12) * rng.range(0.7, 1.3);
@@ -769,6 +814,29 @@ export function burningFlights(state: SimState, rng: Rng): void {
     const ridge = chain.volcanoes.length > 1 ? `the ridge of ${vname}` : vname;
     hit.sort((a, b) => b.dead - a.dead);
     const lead = flyers.filter((d) => d.legendary)[0];
+    const riderC = plan ? state.characters[plan.rider] : undefined;
+    const leaderF = plan ? state.factions[plan.leader] : undefined;
+    if (plan?.weaponized && hit.length) {
+      const ruler = state.characters[plan.ruler];
+      const names = hit.map((h) => h.s.name).join(", ");
+      const base = {
+        type: "weaponized_flight", imp: 5, tile: hit[0].s.tile, deaths: total, volcanoes: chain.volcanoes,
+        settlements: hit.map((h) => h.s.id), factions: [plan.leader, ...new Set(hit.map((h) => h.s.faction))],
+        chars: [plan.rider, plan.ruler].filter((x) => x >= 0), dragons: flyers.slice(0, 20).map((d) => d.id),
+        text: `${ruler ? `${ruler.name} of ${leaderF?.name}` : leaderF?.name} turned the Burning Flight of ${ridge} on the enemy. ${riderC ? `${riderC.name} flew at its head and led` : "Riders led"} ${flyers.length} dragons over ${names}. ${grim(state, `${total.toLocaleString()} burned to death; the survivors would hate the name of ${leaderF?.name} for centuries.`, `${total.toLocaleString()} died.`)}`,
+      };
+      if (!first(state, "first_weaponized_flight", { ...base, text: base.text + " It was the first time anyone had made a weapon of the dragons." })) emit(state, base);
+      continue;
+    }
+    if (plan && leaderF) {
+      const base = {
+        type: "flight_led", imp: 4, tile: world.volcanoes[chain.volcanoes[0]].tile, factions: [plan.leader], chars: riderC ? [riderC.id] : [],
+        volcanoes: chain.volcanoes, settlements: hit.map((h) => h.s.id), deaths: total,
+        text: `${riderC ? riderC.name : "Riders"} of ${leaderF.name} flew at the head of the Burning Flight of ${ridge} and bent it away from their own towns${spared ? ` (${spared} spared)` : ""}${hit.length ? `; it burned ${hit.length} other settlement${hit.length > 1 ? "s" : ""} instead${total ? `, killing ${total.toLocaleString()}` : ""}` : ""}.`,
+      };
+      if (!first(state, "first_flight_led", { ...base, imp: 5, text: base.text + " No one had ever steered the dragons before." })) emit(state, { ...base, imp: total > 1500 ? 4 : 3 });
+      continue;
+    }
     const head = `The Burning Flight of ${ridge}: ${flyers.length} dragon${flyers.length > 1 ? "s" : ""}${lead ? `, led by ${dragonLabel(state, lead)},` : ""} flew the old circle`;
     let text: string;
     if (!hit.length) text = `${head} over empty country.`;
