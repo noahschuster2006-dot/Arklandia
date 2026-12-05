@@ -6,7 +6,7 @@
 
 **v0.7 changes:** the game must be visual, not only text: zoomable unique cities, peoples and characters,
 culture-specific architecture that shows what each place knows, visible advancements, and every list in tidy
-tabs (§33). New milestone M7v.
+tabs (§33). New milestone M7v. Everything animated (§33.7); additions A1–A8 approved (§33.6).
 **v0.6 changes:** larger god-power catalogue (§2.3), the Divine Ledger for one-click character editing and
 champions (§2.5), and the False Idols divinity mode with pantheons, myths and the Heavens (§32).
 **v0.5 changes:** title is Arklandia; rare elemental magic (§21); frank, grim chronicle tone (§22); every
@@ -729,14 +729,14 @@ playable in the browser.
 | M5 Riders | Egg theft, forge-hatching discovery, bloodlines, flight leading and weaponization, aerial battles |
 | M6 Peoples | Elves, Dwarves, Orcs, Goblins, variants, hybrids, cultures, faith, disease, Seaworms |
 | M7 Modes | Every start mode, the setup screen, the Wager |
-| **M7v Visual world** | §33: zoom to city and street level; procedural, culture-unique architecture that shows known techs; portraits and figures for characters, peoples and dragons; heraldry; visible advancements; the tabbed Codex UI |
-| M8 Story | Chronicle, firsts, end-of-run report, inspectors, graphs, follow mode |
+| **M7v Visual world** | §33: zoom to city and street level; procedural, culture-unique architecture that shows known techs; portraits and figures for characters, peoples and dragons; heraldry; **the animation engine: the whole world animated, every action and reaction (§33.7)**; visible advancements; the tabbed Codex UI; culture-view maps (A3); accessibility basics (A7) |
+| M8 Story | Chronicle, firsts, end-of-run report, inspectors, graphs, follow mode, event scenes (A2), time-lapse atlas (A1), family tree (A4), story threads (A5) |
 | M7b World-over-time | Climate drift, ruins & archaeology, Great Works, name drift, mounts, legendary dragons |
 | M7c Magic | Gifted births, elements, mage actions, teaching and codices, faith stances on magic |
 | M8b God | God powers catalogue, Divine Favor, belief, Divine Ledger (champions, quests, editing), Prophecy scoring, history scrubber |
 | M8c Pantheons | False Idol and Mixed modes: religious evolution, pantheon styles, gods as characters, myths from history, the Heavens view |
 | M9 Tune | Batch runner, balance passes per mode |
-| M9b Polish | Legends page, achievements, adaptive music, save/load/share codes, mod folder, tutorial |
+| M9b Polish | Legends page and wiki export (A6), full accessibility (A7), achievements, adaptive music, save/load/share codes, mod folder, tutorial |
 | M10 Faction Mode | Player-controlled faction on the same sim |
 
 M2–M3 alone already reproduce the heart of the video.
@@ -774,6 +774,8 @@ Next: M7 Modes.
 | God powers | Broad catalogue across 12 domains (§2.3) |
 | Character editing | Divine Ledger: one-click champions, prophets, blessings, curses; search, raise commoners, quests, Sandbox editing (§2.5) |
 | Visual world (v0.7) | Not only text: every city, culture, people and character is drawn, unique and zoomable; architecture shows what a place knows; advancements are visible; everything is organised in tabs (§33). Built as M7v, right after M7. |
+| Additions A1–A8 (v0.7) | All eight approved: time-lapse atlas, event scenes, culture-view maps, family tree, story threads, Legends wiki, accessibility, early race balance (§33.6). |
+| Animation (v0.7) | **The whole world is animated, and every action and reaction has an animation** (§33.7). Data-driven recipes, cosmetic only, speed-aware. |
 | Divinity modes | True God (default), **False Idols**, Mixed. Peoples invent gods modelled on real-world religious development; the gods manifest in the Heavens, have powers that scale with worship, and each interprets the player differently (§32) |
 
 ---
@@ -1225,16 +1227,53 @@ and deterministic and old saves draw the same. Style kits are data (`src/data/ar
 - Inspectors are organised in sub-tabs (Overview, People, Knowledge, History, Relations) rather than one
   long scroll.
 
-### 33.6 Suggestions awaiting the user's decision (not yet approved)
-1. **Time-lapse atlas:** replay the whole map from the history snapshots and export it as a GIF or video.
-2. **Event vignettes:** short animated scenes for importance-5 events (a burning, a forge-hatching, a supervolcano,
-   a coronation).
-3. **"As they see it" maps:** draw the map as one chosen culture knows it, with unknown lands blank, its own
-   place names, and its own cartographic style.
-4. **Family-tree viewer** with portraits, marriages across peoples, and bloodline dragons.
-5. **Story threads:** detect and follow narratives automatically (a House's rise and fall, a feud, a holy war),
-   each with its own timeline.
-6. **The Legends wiki:** export the run as browsable HTML pages, one per entity, with portraits and maps.
-7. **Accessibility:** UI scale, a colour-blind palette for every map mode, reduced motion.
-8. **Race balance first:** Orcs and Goblins currently outgrow everyone in most modes (§17). Bring part of the M9
-   race tuning forward so the visuals show a fairer world.
+### 33.6 Approved additions (v0.7, user-approved)
+| # | Addition | Milestone |
+|---|---|---|
+| A1 | **Time-lapse atlas:** replay the whole map over the centuries from the history snapshots, and export it as a GIF or video. | M8 |
+| A2 | **Event scenes:** short animated scenes for the biggest moments (a city burning, the first forge-hatching, a supervolcano, a coronation, a sack, a schism). They play on importance-5 events, can be skipped, and can be replayed from the Chronicle. | M8 |
+| A3 | **"As they see it" maps:** the map as one chosen culture knows it, with unknown lands blank, its own place names (§26), and its own map style. | M7v |
+| A4 | **Family-tree viewer** with portraits, marriages between peoples, cadet branches, and each bloodline's dragons. | M8 |
+| A5 | **Story threads:** the game spots ongoing stories (a House's rise and fall, a feud, a holy war, a dragon's grudge) and gives each its own timeline and follow button. | M8 |
+| A6 | **Legends wiki export:** the whole run as browsable HTML pages, one per person, place, people, faith or dragon, with portraits, banners and maps. | M9b |
+| A7 | **Accessibility:** UI scaling, a colour-blind palette for every map mode, reduced motion (§33.7), and keyboard navigation of the tabs. | M7v (basics), M9b |
+| A8 | **Race balance sooner:** Orcs and Goblins outgrow everyone in most modes (Shared Cradle at Y1000: ~335k Orcs and Goblins, 98k Humans, <500 Elves). A first race-balance pass is brought forward to the end of M7, so the visuals show a fairer world. Per-mode targets (F10) stay in M9. | M7 |
+
+### 33.7 Everything is animated (v0.7, user-approved)
+The user's direction: **the whole world is animated, and every action and reaction has an animation.** Nothing
+just changes state on the map without being shown happening.
+- **How it works:** each frame the sim worker sends an **event stream** (chronicle entries plus lower-importance
+  happenings: births, deaths, building, trade, marches). The renderer maps each event type to an **animation
+  recipe** in `src/data/animations.json` (moddable) and plays it at the place where it happened. Animations
+  are cosmetic only and never feed back into the sim, so determinism holds.
+- **Always moving (ambient):** waves and shore foam, drifting clouds and their shadows, seasons sweeping across the
+  map, smoke from hearths and forges, volcano glow, smoke and lava, dragons circling their lairs and hunting,
+  ships under sail, caravans on roads, farmers in fields, crowds walking city streets, banners in the wind,
+  torches at night (an optional day and night cycle).
+- **Actions:** a town is founded (a column of settlers walks out and the first huts rise), it grows (buildings
+  are raised piece by piece), it gains a tech (scaffolding, then the new building, with a glint), it loses one
+  (the forge fire goes out and smoke stops), migration columns, voyages (ships cross the sea; a Seaworm
+  rises and drags ships under), armies marching, battles (clashing banners and dust), sieges (engines,
+  cannon smoke, breaches), sacks and massacres (fire and fleeing figures), borders sliding as land changes
+  hands, plague (a sickly tint, closed gates, carts), conversion and schism (faith colour rippling or
+  cracking across realms), coronations and successions (a crown or banner change), marriages, births of
+  notables, deaths (a fading portrait, a funeral pyre or tomb), egg theft (a figure sneaking to a lair and
+  fleeing), forge-hatching (the forge flares and a hatchling emerges), riders taking off and fighting in the
+  air, dragon raids (a swoop, fire, the town burning), Burning Flights (the swarm, the scorch it leaves),
+  eruptions and supervolcanoes (blast, ash spreading across the world, darkness), magic (§21, elemental
+  effects), divine acts (§2.3, each power with its own effect) and events in the Heavens (§32).
+- **Reactions:** people flee from raids and armies and come back afterwards, crowds cheer coronations and
+  victories, mourn at funerals, riot in strife (§9.7), kneel at holy sites, and gather at the walls in a siege.
+  Dragons roar when provoked and recoil when wounded. Portraits change expression with mood, grief, rage
+  or triumph.
+- **Speed-aware detail:** at slow speeds every animation plays. At high speeds they are merged (one swelling
+  battle marker for a whole war, a fire pulse for a burning year), and importance 4–5 events always show.
+  Pausing lets the scene in progress finish. A per-category animation filter and **reduced motion** (A7)
+  are in the settings.
+- **Performance budget:** pooled sprites and GPU particles, capped live animations scaled to zoom and what is
+  on screen, 60 fps target on a mid-range laptop.
+
+**Build order for §33:** A8 race balance (end of M7) → M7v: zoom levels, architecture kits, portraits, heraldry,
+the animation engine with ambient and action animations, visible advancements, the Codex tabs, A3, A7 basics →
+M8: event scenes (A2), time-lapse atlas (A1), family tree (A4), story threads (A5) → M9b: Legends wiki (A6),
+full accessibility.
