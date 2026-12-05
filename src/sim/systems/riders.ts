@@ -122,7 +122,7 @@ function stolenEggs(state: SimState, rng: Rng) {
     if (forge) {
       const p = knows ? 0.5 + holder.traits[T.ANIMAL] * 0.4
         : 0.03 * (0.4 + holder.traits[T.CURIOSITY]) * (0.4 + holder.traits[T.ANIMAL]) * (failures(state, s.culture) / (failures(state, s.culture) + 10)) * (holder.role === "smith" ? 2 : 1) * peopleMods(state, state.factions[holder.faction]).forge;
-      if (rng.chance(p)) {
+      if (rng.chance(p * (s.buildings.includes("gw_forge_temple") ? 1.6 : 1))) {
         forgeHatch(state, rng, e.species, e.mother, holder, s, !knows);
         continue;
       }

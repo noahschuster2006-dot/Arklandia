@@ -1,0 +1,16 @@
+{
+  "_comment": "Climate over millennia (GAME_DESIGN.md §23). The global temperature anomaly wanders toward a new target every half-cycle (cycle 2,000–4,000 years, amplitude ±amp), is updated every `step` years, and biomes, the sea and volcano climates are re-evaluated every `reclassify` years. Sea level shift = anomaly × seaPerDegree; coastal lowland floods once the shift passes floodMargin above the lowest shore, shallow sea becomes land bridges once it falls below bridgeMargin. Elevations are relative to WORLD_SEA_LEVEL.",
+  "amp": 0.05,
+  "cycle": [2000, 4000],
+  "step": 10,
+  "reclassify": 50,
+  "noise": 0.004,
+  "volcanicWinter": 0.03,
+  "seaPerDegree": 0.4,
+  "floodBase": 0.08,
+  "bridgeBase": -0.006,
+  "desertMemory": 0.9,
+  "misfitBreeding": 0.3,
+  "misfitLeave": 0.01,
+  "names": { "cold": ["Long Winter", "Ice Age", "Great Cold"], "warm": ["Long Summer", "Warm Age", "Drowning Years"] }
+}

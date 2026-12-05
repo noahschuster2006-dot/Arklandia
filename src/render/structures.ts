@@ -190,3 +190,104 @@ export function drawWaterside(p: Pen, kind: string, x: number, y: number, u: num
       drawStructure(p, kind, x, y, u, kit, era, ruined, 0xf1c75b);
   }
 }
+
+/** Great Works in the city view (§25). Big, distinct landmarks; `progress` < 1 shows them half-built. */
+export function drawGreatWork(p: Pen, id: string, x: number, y: number, u: number, kit: Kit, era: number, progress: number, ruined: boolean): void {
+  const stone = ruined ? 0x8a8478 : shade(kit.wallColor, 1.05);
+  const dark = 0x2a241e;
+  const st = { color: dark, width: u * 0.05 };
+  const k = Math.max(0.15, Math.min(1, progress));
+  const H = (h: number) => h * k; // built up to this height so far
+  p.ellipse(x, y + u * 0.1, u * 2, u * 0.45, 0x000000, undefined, 0.18);
+  switch (id) {
+    case "gw_great_library": {
+      p.rect(x - u * 1.8, y - H(u * 1.6), u * 3.6, H(u * 1.6), stone, st);
+      for (let i = 0; i < 7; i++) p.rect(x - u * 1.6 + i * u * 0.52, y - H(u * 1.5), u * 0.16, H(u * 1.4), shade(stone, 1.15), { color: dark, width: u * 0.02 });
+      if (k >= 1) p.poly([x - u * 2, y - u * 1.6, x, y - u * 2.5, x + u * 2, y - u * 1.6], shade(kit.roofColor, 0.95), st);
+      if (k >= 1) p.circle(x, y - u * 2, u * 0.25, 0xf1d98a, { color: dark, width: u * 0.03 });
+      break;
+    }
+    case "gw_dragon_gate": {
+      p.rect(x - u * 2.2, y - H(u * 2.6), u * 1.3, H(u * 2.6), stone, st);
+      p.rect(x + u * 0.9, y - H(u * 2.6), u * 1.3, H(u * 2.6), stone, st);
+      if (k >= 1) {
+        p.rect(x - u * 0.9, y - u * 2.6, u * 1.8, u * 0.7, stone, st);
+        p.poly([x - u * 0.9, y, x - u * 0.9, y - u * 1.5, x, y - u * 1.9, x + u * 0.9, y - u * 1.5, x + u * 0.9, y], 0x1b1712);
+        for (let i = 0; i < 4; i++) p.line([x - u * 0.7 + i * u * 0.46, y - u * 1.7, x - u * 0.7 + i * u * 0.46, y - u * 0.2], { color: 0x6a6a6a, width: u * 0.07 });
+        // the dragon skulls that crown it
+        for (const sx of [-1.55, 1.55]) p.poly([x + sx * u - u * 0.35, y - u * 2.7, x + sx * u + u * 0.35, y - u * 2.7, x + sx * u + u * 0.5, y - u * 3.1, x + sx * u, y - u * 3.0, x + sx * u - u * 0.5, y - u * 3.1], 0xe8e0cc, { color: dark, width: u * 0.03 });
+      }
+      break;
+    }
+    case "gw_sea_wall": {
+      p.rect(x - u * 4, y - H(u * 0.9), u * 8, H(u * 0.9), stone, st);
+      for (let i = 0; i < 9; i++) p.rect(x - u * 3.9 + i * u * 0.95, y - H(u * 1.1), u * 0.5, H(u * 0.2), stone, { color: dark, width: u * 0.02 });
+      break;
+    }
+    case "gw_forge_temple": {
+      p.rect(x - u * 1.5, y - H(u * 1.8), u * 3, H(u * 1.8), shade(stone, 0.8), st);
+      p.poly([x - u * 1.7, y - H(u * 1.8), x, y - H(u * 3.0), x + u * 1.7, y - H(u * 1.8)], 0x5a3a2a, st);
+      p.rect(x - u * 0.5, y - u * 0.9, u * 1, u * 0.9, ruined ? 0x2a2520 : 0xff8a3a, st);
+      p.rect(x + u * 0.9, y - H(u * 3.4), u * 0.35, H(u * 1.8), 0x3a3430, st);
+      break;
+    }
+    case "gw_colossus": {
+      p.rect(x - u * 0.8, y - H(u * 0.8), u * 1.6, H(u * 0.8), stone, st);
+      if (k > 0.4) {
+        const c = ruined ? 0x8a8478 : era >= 2 ? 0xb87a3a : stone;
+        p.poly([x - u * 0.35, y - u * 0.8, x - u * 0.45, y - H(u * 3.6), x + u * 0.45, y - H(u * 3.6), x + u * 0.35, y - u * 0.8], c, st);
+        if (k >= 1 && !ruined) {
+          p.circle(x, y - u * 3.95, u * 0.38, c, st);
+          p.line([x + u * 0.45, y - u * 3.3, x + u * 1.1, y - u * 4.4], { color: c, width: u * 0.22 });
+          p.circle(x + u * 1.15, y - u * 4.55, u * 0.2, 0xffd36a);
+        }
+      }
+      break;
+    }
+    case "gw_great_canal": {
+      p.rect(x - u * 4, y - u * 0.3, u * 8 * k, u * 0.6, 0x2f6488, { color: stone, width: u * 0.15 });
+      if (k >= 1) for (const bx of [-2, 1.5]) p.poly([x + bx * u - u * 0.6, y + u * 0.3, x + bx * u - u * 0.4, y - u * 0.5, x + bx * u + u * 0.4, y - u * 0.5, x + bx * u + u * 0.6, y + u * 0.3], stone, st);
+      break;
+    }
+    case "gw_hold_deeps": {
+      p.poly([x - u * 2.4, y, x - u * 1.4, y - u * 2.2, x + u * 1.4, y - u * 2.2, x + u * 2.4, y], 0x7a7468, st);
+      p.poly([x - u * 0.9, y, x - u * 0.9, y - H(u * 1.5), x, y - H(u * 1.9), x + u * 0.9, y - H(u * 1.5), x + u * 0.9, y], stone, st);
+      p.poly([x - u * 0.55, y, x - u * 0.55, y - H(u * 1.1), x, y - H(u * 1.4), x + u * 0.55, y - H(u * 1.1), x + u * 0.55, y], 0x15110d);
+      if (!ruined) p.circle(x, y - u * 0.5, u * 0.18, 0xffb060, undefined, 0.8);
+      break;
+    }
+    case "gw_skyward_watch": {
+      p.poly([x - u * 0.8, y, x - u * 0.5, y - H(u * 3.4), x + u * 0.5, y - H(u * 3.4), x + u * 0.8, y], stone, st);
+      if (k >= 1) {
+        p.ellipse(x, y - u * 3.5, u * 0.8, u * 0.35, shade(stone, 0.9), st);
+        p.line([x, y - u * 3.6, x + u * 0.9, y - u * 4.3], { color: 0xb8913a, width: u * 0.14 });
+        p.circle(x - u * 0.2, y - u * 3.9, u * 0.12, 0xf1d98a);
+      }
+      break;
+    }
+    case "gw_ossuary": {
+      p.rect(x - u * 1.6, y - H(u * 1.2), u * 3.2, H(u * 1.2), shade(stone, 0.85), st);
+      if (k >= 1) {
+        // a dragon's ribs arch over the doors
+        for (let i = 0; i < 6; i++) {
+          const rx = x - u * 1.4 + i * u * 0.56;
+          p.line([rx, y - u * 1.2, rx + u * 0.2, y - u * 2.2, rx + u * 0.5, y - u * 2.5], { color: 0xece4d0, width: u * 0.1 });
+        }
+        p.line([x - u * 1.6, y - u * 2.4, x + u * 1.8, y - u * 2.5], { color: 0xece4d0, width: u * 0.14 });
+        p.poly([x + u * 1.8, y - u * 2.6, x + u * 2.6, y - u * 2.35, x + u * 1.8, y - u * 2.2], 0xece4d0, { color: dark, width: u * 0.03 });
+      }
+      break;
+    }
+    default:
+      p.rect(x - u, y - H(u * 2), u * 2, H(u * 2), stone, st);
+  }
+  if (k < 1 && !ruined) {
+    // scaffolding and cranes over the unfinished part
+    const top = y - u * 3 * k - u * 0.6;
+    for (let i = -2; i <= 2; i++) p.line([x + i * u * 0.8, y, x + i * u * 0.8, top], { color: 0x8a6a46, width: u * 0.06 });
+    for (let j = 1; j <= 3; j++) p.line([x - u * 1.6, y - ((y - top) * j) / 3.2, x + u * 1.6, y - ((y - top) * j) / 3.2], { color: 0x8a6a46, width: u * 0.04 });
+    p.line([x + u * 1.6, y, x + u * 1.6, top - u * 1.2, x - u * 0.4, top - u * 1.2], { color: 0x6a4e34, width: u * 0.08 });
+    p.line([x - u * 0.2, top - u * 1.2, x - u * 0.2, top - u * 0.3], { color: 0x3a2a1c, width: u * 0.02 });
+  }
+  if (ruined) p.poly([x - u * 1.5, y, x - u * 1.2, y - u * 0.4, x - u * 0.6, y - u * 0.25, x, y - u * 0.5, x + u * 0.8, y - u * 0.3, x + u * 1.4, y], 0x6a645a, { color: dark, width: u * 0.03 });
+}

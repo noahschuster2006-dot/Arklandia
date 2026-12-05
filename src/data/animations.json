@@ -1,71 +1,1490 @@
 {
-  "_comment": "Animation recipes (GAME_DESIGN.md §33.7). Key = chronicle event type. cat = filter category (war, dragons, disasters, society, knowledge, faith, sea). min = lowest importance that still animates at high speed (default: the entry's own). fx = primitives played in order, each with optional delay (s). Primitives: fire, smoke, ring, glyph, sparkle, flee, mover, clash, lava, ash, miasma, shockwave, crowd, flare, column. Places: tile, town0, town1, volcano, capital0, capital1. Colours: #hex, realm0, realm1, faith0, faith1.",
-  "recipes": {
-    "wreck": { "cat": "sea", "fx": [{ "p": "mover", "sprite": "ship", "from": "sea", "to": "tile", "dur": 3, "sink": true }, { "p": "column", "from": "tile", "to": "tile", "n": 10, "delay": 2.5 }, { "p": "glyph", "glyph": "flag", "at": "tile", "delay": 3 }] },
-    "opening": { "cat": "society", "fx": [{ "p": "ring", "at": "tile", "color": "#e8a33d", "size": 3 }] },
-    "war": { "cat": "war", "fx": [{ "p": "glyph", "glyph": "swords", "at": "capital0", "color": "#e5776b" }, { "p": "glyph", "glyph": "swords", "at": "capital1", "color": "#e5776b" }, { "p": "ring", "at": "capital0", "color": "realm1", "size": 2 }, { "p": "ring", "at": "capital1", "color": "realm0", "size": 2 }] },
-    "battle": { "cat": "war", "fx": [{ "p": "clash", "at": "tile", "a": "realm0", "b": "realm1" }] },
-    "siege": { "cat": "war", "fx": [{ "p": "clash", "at": "tile", "a": "realm0", "b": "realm1", "siege": true }, { "p": "fire", "at": "tile", "dur": 3, "n": 4, "delay": 1 }] },
-    "surrender": { "cat": "war", "fx": [{ "p": "glyph", "glyph": "flag", "at": "tile", "color": "#f2ead8" }] },
-    "settlement_fell": { "cat": "war", "fx": [{ "p": "fire", "at": "tile", "dur": 5, "n": 8 }, { "p": "flee", "at": "tile", "n": 14 }, { "p": "smoke", "at": "tile", "dur": 7, "dark": true }] },
-    "peace": { "cat": "war", "fx": [{ "p": "glyph", "glyph": "dove", "at": "capital0" }, { "p": "glyph", "glyph": "dove", "at": "capital1" }, { "p": "ring", "at": "capital0", "color": "#f2ead8", "size": 2 }] },
-    "revolt": { "cat": "war", "fx": [{ "p": "crowd", "at": "tile", "kind": "riot", "color": "#e5776b", "n": 14 }, { "p": "fire", "at": "tile", "dur": 3, "n": 3, "delay": 0.8 }] },
-    "civil_war": { "cat": "war", "fx": [{ "p": "clash", "at": "tile", "a": "realm0", "b": "realm1" }, { "p": "ring", "at": "tile", "color": "realm0", "size": 3, "crack": true }] },
-    "secession": { "cat": "society", "fx": [{ "p": "ring", "at": "tile", "color": "realm0", "size": 2.5, "crack": true }, { "p": "glyph", "glyph": "chain", "at": "tile" }] },
-    "fracture": { "cat": "society", "fx": [{ "p": "ring", "at": "tile", "color": "realm0", "size": 2.5, "crack": true }, { "p": "glyph", "glyph": "flag", "at": "tile", "color": "realm1" }] },
-    "faction_fell": { "cat": "war", "fx": [{ "p": "smoke", "at": "tile", "dur": 6, "dark": true }, { "p": "glyph", "glyph": "skull", "at": "tile" }] },
-    "pogrom": { "cat": "society", "fx": [{ "p": "fire", "at": "tile", "dur": 3, "n": 3 }, { "p": "flee", "at": "tile", "n": 16 }, { "p": "glyph", "glyph": "skull", "at": "tile", "delay": 1 }] },
-    "emigration": { "cat": "society", "fx": [{ "p": "column", "from": "town0", "to": "town1", "n": 10 }] },
-    "exodus": { "cat": "society", "fx": [{ "p": "column", "from": "town0", "to": "tile", "n": 16 }, { "p": "glyph", "glyph": "flag", "at": "tile", "delay": 3 }] },
-    "succession": { "cat": "society", "fx": [{ "p": "crowd", "at": "tile", "kind": "cheer", "color": "realm0", "n": 10 }, { "p": "glyph", "glyph": "crown", "at": "tile", "color": "#f1c75b" }, { "p": "ring", "at": "tile", "color": "#f1c75b", "size": 1.6 }] },
-    "new_dynasty": { "cat": "society", "fx": [{ "p": "glyph", "glyph": "crown", "at": "tile", "color": "#f1c75b" }, { "p": "flare", "at": "tile", "color": "#f1c75b" }, { "p": "crowd", "at": "tile", "kind": "cheer", "color": "realm0", "n": 12 }] },
-    "house_extinct": { "cat": "society", "fx": [{ "p": "crowd", "at": "tile", "kind": "mourn", "color": "#555", "n": 8 }, { "p": "glyph", "glyph": "skull", "at": "tile", "color": "#bbb" }] },
-    "tech": { "cat": "knowledge", "fx": [{ "p": "glyph", "glyph": "book", "at": "tile", "color": "#8fc7ff" }, { "p": "sparkle", "at": "tile", "color": "#8fc7ff", "n": 14 }] },
-    "tech_lost": { "cat": "knowledge", "fx": [{ "p": "smoke", "at": "tile", "dur": 3 }, { "p": "glyph", "glyph": "anvil", "at": "tile", "color": "#8a8a8a" }] },
-    "calendar": { "cat": "knowledge", "fx": [{ "p": "glyph", "glyph": "sun", "at": "tile", "color": "#f1c75b" }, { "p": "sparkle", "at": "tile", "color": "#f1c75b", "n": 10 }] },
-    "copy": { "cat": "knowledge", "fx": [{ "p": "glyph", "glyph": "scroll", "at": "tile", "color": "#d9c59a" }] },
-    "homeland": { "cat": "sea", "fx": [{ "p": "mover", "sprite": "ship", "from": "town0", "to": "tile", "dur": 5 }, { "p": "glyph", "glyph": "star", "at": "tile", "color": "#f1c75b", "delay": 4.5 }] },
-    "homeland_collapse": { "cat": "disasters", "fx": [{ "p": "smoke", "at": "tile", "dur": 5, "dark": true }] },
-    "voyage": { "cat": "sea", "fx": [{ "p": "mover", "sprite": "ship", "from": "town0", "to": "tile", "dur": 5, "n": 2 }] },
-    "voyage_lost": { "cat": "sea", "fx": [{ "p": "mover", "sprite": "ship", "from": "town0", "to": "tile", "dur": 4, "sink": true }, { "p": "glyph", "glyph": "coil", "at": "tile", "color": "#5fc2c0", "delay": 3.8 }] },
-    "seaworm_hunt": { "cat": "sea", "fx": [{ "p": "glyph", "glyph": "coil", "at": "tile", "color": "#e5776b" }, { "p": "sparkle", "at": "tile", "color": "#fff", "n": 8 }] },
-    "plague": { "cat": "disasters", "fx": [{ "p": "miasma", "at": "tile", "dur": 6 }, { "p": "crowd", "at": "tile", "kind": "mourn", "color": "#6d8a4a", "n": 8, "delay": 1 }] },
-    "raid": { "cat": "dragons", "fx": [{ "p": "mover", "sprite": "dragon", "from": "volcano", "to": "tile", "dur": 1.6, "color": "#ffb36b", "trail": "flame" }, { "p": "fire", "at": "tile", "dur": 3, "n": 5, "delay": 1.5 }, { "p": "flee", "at": "tile", "n": 12, "delay": 1.4, "back": true }] },
-    "burning_flight": { "cat": "dragons", "fx": [{ "p": "fire", "at": "tile", "dur": 3, "n": 6 }, { "p": "flee", "at": "tile", "n": 14, "back": true }] },
-    "weaponized_flight": { "cat": "dragons", "fx": [{ "p": "mover", "sprite": "dragon", "from": "volcano", "to": "tile", "dur": 2.5, "n": 7, "color": "#ff8c40", "trail": "flame" }, { "p": "fire", "at": "tile", "dur": 6, "n": 12, "delay": 2.2 }, { "p": "flee", "at": "tile", "n": 20, "delay": 2.2 }, { "p": "smoke", "at": "tile", "dur": 8, "dark": true, "delay": 3 }] },
-    "flight_led": { "cat": "dragons", "fx": [{ "p": "mover", "sprite": "dragon", "from": "volcano", "to": "tile", "dur": 2.5, "n": 5, "color": "#ffb36b" }, { "p": "glyph", "glyph": "eye", "at": "tile", "delay": 2.3 }] },
-    "forge_hatching": { "cat": "dragons", "fx": [{ "p": "flare", "at": "tile", "color": "#ff9a3c" }, { "p": "sparkle", "at": "tile", "color": "#ffcf7a", "n": 18 }, { "p": "glyph", "glyph": "egg", "at": "tile", "color": "#ffcf7a", "delay": 0.4 }, { "p": "mover", "sprite": "dragon", "from": "tile", "to": "tile", "dur": 3, "color": "#ffcf7a", "circle": true, "delay": 1 }] },
-    "egg_theft": { "cat": "dragons", "fx": [{ "p": "mover", "sprite": "person", "from": "town0", "to": "volcano", "dur": 1.8, "back": true, "color": "#f2ead8" }, { "p": "glyph", "glyph": "egg", "at": "town0", "delay": 3.4 }] },
-    "egg_theft_failed": { "cat": "dragons", "fx": [{ "p": "mover", "sprite": "person", "from": "town0", "to": "volcano", "dur": 1.8, "color": "#f2ead8" }, { "p": "fire", "at": "volcano", "dur": 1.5, "n": 2, "delay": 1.7 }, { "p": "glyph", "glyph": "skull", "at": "volcano", "delay": 2 }] },
-    "egg_died": { "cat": "dragons", "fx": [{ "p": "smoke", "at": "tile", "dur": 2 }] },
-    "dragon_slain": { "cat": "dragons", "fx": [{ "p": "mover", "sprite": "dragon", "from": "tile", "to": "tile", "dur": 2, "fall": true, "color": "#c9a27a" }, { "p": "crowd", "at": "tile", "kind": "cheer", "color": "realm0", "n": 10, "delay": 1.5 }] },
-    "dragon_died": { "cat": "dragons", "fx": [{ "p": "smoke", "at": "tile", "dur": 3 }] },
-    "dragon_fight": { "cat": "dragons", "fx": [{ "p": "mover", "sprite": "dragon", "from": "tile", "to": "tile", "dur": 3, "n": 2, "circle": true, "color": "#ffb36b", "trail": "flame" }] },
-    "aerial_battle": { "cat": "dragons", "fx": [{ "p": "mover", "sprite": "dragon", "from": "tile", "to": "tile", "dur": 3.5, "n": 4, "circle": true, "color": "#ffb36b", "trail": "flame" }, { "p": "sparkle", "at": "tile", "color": "#ffcf7a", "n": 16, "delay": 1 }] },
-    "rider_attack": { "cat": "dragons", "fx": [{ "p": "mover", "sprite": "dragon", "from": "capital0", "to": "tile", "dur": 2, "color": "realm0", "trail": "flame" }, { "p": "fire", "at": "tile", "dur": 3, "n": 5, "delay": 1.8 }, { "p": "flee", "at": "tile", "n": 10, "delay": 1.8 }] },
-    "rider_shot": { "cat": "dragons", "fx": [{ "p": "sparkle", "at": "tile", "color": "#fff", "n": 10 }, { "p": "mover", "sprite": "dragon", "from": "tile", "to": "tile", "dur": 2, "fall": true, "color": "realm0" }] },
-    "rebond": { "cat": "dragons", "fx": [{ "p": "glyph", "glyph": "heart", "at": "tile", "color": "#ffb36b" }] },
-    "feral": { "cat": "dragons", "fx": [{ "p": "mover", "sprite": "dragon", "from": "tile", "to": "volcano", "dur": 2.5, "color": "#e5776b" }] },
-    "dragon_settles": { "cat": "dragons", "fx": [{ "p": "mover", "sprite": "dragon", "from": "tile", "to": "tile", "dur": 3, "circle": true, "color": "#c9a27a" }] },
-    "dragon_displaced": { "cat": "dragons", "fx": [{ "p": "mover", "sprite": "dragon", "from": "volcano", "to": "tile", "dur": 3, "color": "#c9a27a" }] },
-    "dragon_legendary": { "cat": "dragons", "fx": [{ "p": "flare", "at": "tile", "color": "#f1c75b" }, { "p": "glyph", "glyph": "star", "at": "tile", "color": "#f1c75b" }] },
-    "dragons_extinct": { "cat": "dragons", "fx": [{ "p": "shockwave", "at": "tile", "color": "#555" }] },
-    "species_extinct": { "cat": "dragons", "fx": [{ "p": "glyph", "glyph": "skull", "at": "tile", "color": "#c9a27a" }] },
-    "eruption": { "cat": "disasters", "fx": [{ "p": "lava", "at": "tile", "dur": 4 }, { "p": "ash", "at": "tile", "dur": 6, "radius": 2.5 }, { "p": "flee", "at": "tile", "n": 10 }] },
-    "supervolcano": { "cat": "disasters", "min": 1, "fx": [{ "p": "shockwave", "at": "tile", "color": "#fff1d0" }, { "p": "lava", "at": "tile", "dur": 8 }, { "p": "ash", "at": "tile", "dur": 14, "radius": 9 }] },
-    "volcano_wakes": { "cat": "disasters", "fx": [{ "p": "flare", "at": "tile", "color": "#ff6a2a" }, { "p": "smoke", "at": "tile", "dur": 4 }] },
-    "volcano_dormant": { "cat": "disasters", "fx": [{ "p": "smoke", "at": "tile", "dur": 2 }] },
-    "schism": { "cat": "faith", "fx": [{ "p": "ring", "at": "tile", "color": "faith0", "size": 3, "crack": true }, { "p": "glyph", "glyph": "cross", "at": "tile", "color": "faith0" }] },
-    "conversion": { "cat": "faith", "fx": [{ "p": "ring", "at": "tile", "color": "faith0", "size": 2 }, { "p": "crowd", "at": "tile", "kind": "kneel", "color": "faith0", "n": 8 }] },
-    "holy_city": { "cat": "faith", "fx": [{ "p": "flare", "at": "tile", "color": "faith0" }, { "p": "crowd", "at": "tile", "kind": "kneel", "color": "faith0", "n": 12 }, { "p": "glyph", "glyph": "sun", "at": "tile", "color": "faith0" }] },
-    "holy_war": { "cat": "faith", "fx": [{ "p": "glyph", "glyph": "swords", "at": "capital0", "color": "faith0" }, { "p": "ring", "at": "capital0", "color": "faith0", "size": 3 }, { "p": "ring", "at": "capital1", "color": "faith1", "size": 3 }] },
-    "faith_died": { "cat": "faith", "fx": [{ "p": "smoke", "at": "tile", "dur": 3 }] },
-    "doctrine": { "cat": "faith", "fx": [{ "p": "glyph", "glyph": "scroll", "at": "tile", "color": "faith0" }] },
-    "divergence": { "cat": "society", "fx": [{ "p": "ring", "at": "tile", "color": "#9fd1a8", "size": 2.5 }, { "p": "glyph", "glyph": "leaf", "at": "tile", "color": "#9fd1a8" }] },
-    "variant": { "cat": "society", "fx": [{ "p": "sparkle", "at": "tile", "color": "#c79bff", "n": 12 }, { "p": "glyph", "glyph": "leaf", "at": "tile", "color": "#c79bff" }] },
-    "hybrid": { "cat": "society", "fx": [{ "p": "glyph", "glyph": "heart", "at": "tile", "color": "#f2a6c0" }, { "p": "sparkle", "at": "tile", "color": "#f2a6c0", "n": 10 }] },
-    "iron_slayers": { "cat": "war", "fx": [{ "p": "column", "from": "town0", "to": "tile", "n": 10 }, { "p": "glyph", "glyph": "hammer", "at": "tile" }] },
-    "hold_retaken": { "cat": "war", "fx": [{ "p": "glyph", "glyph": "hammer", "at": "tile", "color": "#f1c75b" }, { "p": "crowd", "at": "tile", "kind": "cheer", "color": "realm0", "n": 12 }] },
-    "people_extinct": { "cat": "society", "min": 1, "fx": [{ "p": "shockwave", "at": "tile", "color": "#888" }] }
+ "_comment": "Animation recipes (GAME_DESIGN.md §33.7). Key = chronicle event type. cat = filter category (war, dragons, disasters, society, knowledge, faith, sea). min = lowest importance that still animates at high speed (default: the entry's own). fx = primitives played in order, each with optional delay (s). Primitives: fire, smoke, ring, glyph, sparkle, flee, mover, clash, lava, ash, miasma, shockwave, crowd, flare, column, weather (world-wide: kind snow|heat, across the whole view). Places: tile, town0, town1, volcano, capital0, capital1. Colours: #hex, realm0, realm1, faith0, faith1.",
+ "recipes": {
+  "wreck": {
+   "cat": "sea",
+   "fx": [
+    {
+     "p": "mover",
+     "sprite": "ship",
+     "from": "sea",
+     "to": "tile",
+     "dur": 3,
+     "sink": true
+    },
+    {
+     "p": "column",
+     "from": "tile",
+     "to": "tile",
+     "n": 10,
+     "delay": 2.5
+    },
+    {
+     "p": "glyph",
+     "glyph": "flag",
+     "at": "tile",
+     "delay": 3
+    }
+   ]
+  },
+  "opening": {
+   "cat": "society",
+   "fx": [
+    {
+     "p": "ring",
+     "at": "tile",
+     "color": "#e8a33d",
+     "size": 3
+    }
+   ]
+  },
+  "war": {
+   "cat": "war",
+   "fx": [
+    {
+     "p": "glyph",
+     "glyph": "swords",
+     "at": "capital0",
+     "color": "#e5776b"
+    },
+    {
+     "p": "glyph",
+     "glyph": "swords",
+     "at": "capital1",
+     "color": "#e5776b"
+    },
+    {
+     "p": "ring",
+     "at": "capital0",
+     "color": "realm1",
+     "size": 2
+    },
+    {
+     "p": "ring",
+     "at": "capital1",
+     "color": "realm0",
+     "size": 2
+    }
+   ]
+  },
+  "battle": {
+   "cat": "war",
+   "fx": [
+    {
+     "p": "clash",
+     "at": "tile",
+     "a": "realm0",
+     "b": "realm1"
+    }
+   ]
+  },
+  "siege": {
+   "cat": "war",
+   "fx": [
+    {
+     "p": "clash",
+     "at": "tile",
+     "a": "realm0",
+     "b": "realm1",
+     "siege": true
+    },
+    {
+     "p": "fire",
+     "at": "tile",
+     "dur": 3,
+     "n": 4,
+     "delay": 1
+    }
+   ]
+  },
+  "surrender": {
+   "cat": "war",
+   "fx": [
+    {
+     "p": "glyph",
+     "glyph": "flag",
+     "at": "tile",
+     "color": "#f2ead8"
+    }
+   ]
+  },
+  "settlement_fell": {
+   "cat": "war",
+   "fx": [
+    {
+     "p": "fire",
+     "at": "tile",
+     "dur": 5,
+     "n": 8
+    },
+    {
+     "p": "flee",
+     "at": "tile",
+     "n": 14
+    },
+    {
+     "p": "smoke",
+     "at": "tile",
+     "dur": 7,
+     "dark": true
+    }
+   ]
+  },
+  "peace": {
+   "cat": "war",
+   "fx": [
+    {
+     "p": "glyph",
+     "glyph": "dove",
+     "at": "capital0"
+    },
+    {
+     "p": "glyph",
+     "glyph": "dove",
+     "at": "capital1"
+    },
+    {
+     "p": "ring",
+     "at": "capital0",
+     "color": "#f2ead8",
+     "size": 2
+    }
+   ]
+  },
+  "revolt": {
+   "cat": "war",
+   "fx": [
+    {
+     "p": "crowd",
+     "at": "tile",
+     "kind": "riot",
+     "color": "#e5776b",
+     "n": 14
+    },
+    {
+     "p": "fire",
+     "at": "tile",
+     "dur": 3,
+     "n": 3,
+     "delay": 0.8
+    }
+   ]
+  },
+  "civil_war": {
+   "cat": "war",
+   "fx": [
+    {
+     "p": "clash",
+     "at": "tile",
+     "a": "realm0",
+     "b": "realm1"
+    },
+    {
+     "p": "ring",
+     "at": "tile",
+     "color": "realm0",
+     "size": 3,
+     "crack": true
+    }
+   ]
+  },
+  "secession": {
+   "cat": "society",
+   "fx": [
+    {
+     "p": "ring",
+     "at": "tile",
+     "color": "realm0",
+     "size": 2.5,
+     "crack": true
+    },
+    {
+     "p": "glyph",
+     "glyph": "chain",
+     "at": "tile"
+    }
+   ]
+  },
+  "fracture": {
+   "cat": "society",
+   "fx": [
+    {
+     "p": "ring",
+     "at": "tile",
+     "color": "realm0",
+     "size": 2.5,
+     "crack": true
+    },
+    {
+     "p": "glyph",
+     "glyph": "flag",
+     "at": "tile",
+     "color": "realm1"
+    }
+   ]
+  },
+  "faction_fell": {
+   "cat": "war",
+   "fx": [
+    {
+     "p": "smoke",
+     "at": "tile",
+     "dur": 6,
+     "dark": true
+    },
+    {
+     "p": "glyph",
+     "glyph": "skull",
+     "at": "tile"
+    }
+   ]
+  },
+  "pogrom": {
+   "cat": "society",
+   "fx": [
+    {
+     "p": "fire",
+     "at": "tile",
+     "dur": 3,
+     "n": 3
+    },
+    {
+     "p": "flee",
+     "at": "tile",
+     "n": 16
+    },
+    {
+     "p": "glyph",
+     "glyph": "skull",
+     "at": "tile",
+     "delay": 1
+    }
+   ]
+  },
+  "emigration": {
+   "cat": "society",
+   "fx": [
+    {
+     "p": "column",
+     "from": "town0",
+     "to": "town1",
+     "n": 10
+    }
+   ]
+  },
+  "exodus": {
+   "cat": "society",
+   "fx": [
+    {
+     "p": "column",
+     "from": "town0",
+     "to": "tile",
+     "n": 16
+    },
+    {
+     "p": "glyph",
+     "glyph": "flag",
+     "at": "tile",
+     "delay": 3
+    }
+   ]
+  },
+  "succession": {
+   "cat": "society",
+   "fx": [
+    {
+     "p": "crowd",
+     "at": "tile",
+     "kind": "cheer",
+     "color": "realm0",
+     "n": 10
+    },
+    {
+     "p": "glyph",
+     "glyph": "crown",
+     "at": "tile",
+     "color": "#f1c75b"
+    },
+    {
+     "p": "ring",
+     "at": "tile",
+     "color": "#f1c75b",
+     "size": 1.6
+    }
+   ]
+  },
+  "new_dynasty": {
+   "cat": "society",
+   "fx": [
+    {
+     "p": "glyph",
+     "glyph": "crown",
+     "at": "tile",
+     "color": "#f1c75b"
+    },
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#f1c75b"
+    },
+    {
+     "p": "crowd",
+     "at": "tile",
+     "kind": "cheer",
+     "color": "realm0",
+     "n": 12
+    }
+   ]
+  },
+  "house_extinct": {
+   "cat": "society",
+   "fx": [
+    {
+     "p": "crowd",
+     "at": "tile",
+     "kind": "mourn",
+     "color": "#555",
+     "n": 8
+    },
+    {
+     "p": "glyph",
+     "glyph": "skull",
+     "at": "tile",
+     "color": "#bbb"
+    }
+   ]
+  },
+  "tech": {
+   "cat": "knowledge",
+   "fx": [
+    {
+     "p": "glyph",
+     "glyph": "book",
+     "at": "tile",
+     "color": "#8fc7ff"
+    },
+    {
+     "p": "sparkle",
+     "at": "tile",
+     "color": "#8fc7ff",
+     "n": 14
+    }
+   ]
+  },
+  "tech_lost": {
+   "cat": "knowledge",
+   "fx": [
+    {
+     "p": "smoke",
+     "at": "tile",
+     "dur": 3
+    },
+    {
+     "p": "glyph",
+     "glyph": "anvil",
+     "at": "tile",
+     "color": "#8a8a8a"
+    }
+   ]
+  },
+  "calendar": {
+   "cat": "knowledge",
+   "fx": [
+    {
+     "p": "glyph",
+     "glyph": "sun",
+     "at": "tile",
+     "color": "#f1c75b"
+    },
+    {
+     "p": "sparkle",
+     "at": "tile",
+     "color": "#f1c75b",
+     "n": 10
+    }
+   ]
+  },
+  "copy": {
+   "cat": "knowledge",
+   "fx": [
+    {
+     "p": "glyph",
+     "glyph": "scroll",
+     "at": "tile",
+     "color": "#d9c59a"
+    }
+   ]
+  },
+  "homeland": {
+   "cat": "sea",
+   "fx": [
+    {
+     "p": "mover",
+     "sprite": "ship",
+     "from": "town0",
+     "to": "tile",
+     "dur": 5
+    },
+    {
+     "p": "glyph",
+     "glyph": "star",
+     "at": "tile",
+     "color": "#f1c75b",
+     "delay": 4.5
+    }
+   ]
+  },
+  "homeland_collapse": {
+   "cat": "disasters",
+   "fx": [
+    {
+     "p": "smoke",
+     "at": "tile",
+     "dur": 5,
+     "dark": true
+    }
+   ]
+  },
+  "voyage": {
+   "cat": "sea",
+   "fx": [
+    {
+     "p": "mover",
+     "sprite": "ship",
+     "from": "town0",
+     "to": "tile",
+     "dur": 5,
+     "n": 2
+    }
+   ]
+  },
+  "voyage_lost": {
+   "cat": "sea",
+   "fx": [
+    {
+     "p": "mover",
+     "sprite": "ship",
+     "from": "town0",
+     "to": "tile",
+     "dur": 4,
+     "sink": true
+    },
+    {
+     "p": "glyph",
+     "glyph": "coil",
+     "at": "tile",
+     "color": "#5fc2c0",
+     "delay": 3.8
+    }
+   ]
+  },
+  "seaworm_hunt": {
+   "cat": "sea",
+   "fx": [
+    {
+     "p": "glyph",
+     "glyph": "coil",
+     "at": "tile",
+     "color": "#e5776b"
+    },
+    {
+     "p": "sparkle",
+     "at": "tile",
+     "color": "#fff",
+     "n": 8
+    }
+   ]
+  },
+  "plague": {
+   "cat": "disasters",
+   "fx": [
+    {
+     "p": "miasma",
+     "at": "tile",
+     "dur": 6
+    },
+    {
+     "p": "crowd",
+     "at": "tile",
+     "kind": "mourn",
+     "color": "#6d8a4a",
+     "n": 8,
+     "delay": 1
+    }
+   ]
+  },
+  "raid": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "mover",
+     "sprite": "dragon",
+     "from": "volcano",
+     "to": "tile",
+     "dur": 1.6,
+     "color": "#ffb36b",
+     "trail": "flame"
+    },
+    {
+     "p": "fire",
+     "at": "tile",
+     "dur": 3,
+     "n": 5,
+     "delay": 1.5
+    },
+    {
+     "p": "flee",
+     "at": "tile",
+     "n": 12,
+     "delay": 1.4,
+     "back": true
+    }
+   ]
+  },
+  "burning_flight": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "fire",
+     "at": "tile",
+     "dur": 3,
+     "n": 6
+    },
+    {
+     "p": "flee",
+     "at": "tile",
+     "n": 14,
+     "back": true
+    }
+   ]
+  },
+  "weaponized_flight": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "mover",
+     "sprite": "dragon",
+     "from": "volcano",
+     "to": "tile",
+     "dur": 2.5,
+     "n": 7,
+     "color": "#ff8c40",
+     "trail": "flame"
+    },
+    {
+     "p": "fire",
+     "at": "tile",
+     "dur": 6,
+     "n": 12,
+     "delay": 2.2
+    },
+    {
+     "p": "flee",
+     "at": "tile",
+     "n": 20,
+     "delay": 2.2
+    },
+    {
+     "p": "smoke",
+     "at": "tile",
+     "dur": 8,
+     "dark": true,
+     "delay": 3
+    }
+   ]
+  },
+  "flight_led": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "mover",
+     "sprite": "dragon",
+     "from": "volcano",
+     "to": "tile",
+     "dur": 2.5,
+     "n": 5,
+     "color": "#ffb36b"
+    },
+    {
+     "p": "glyph",
+     "glyph": "eye",
+     "at": "tile",
+     "delay": 2.3
+    }
+   ]
+  },
+  "forge_hatching": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#ff9a3c"
+    },
+    {
+     "p": "sparkle",
+     "at": "tile",
+     "color": "#ffcf7a",
+     "n": 18
+    },
+    {
+     "p": "glyph",
+     "glyph": "egg",
+     "at": "tile",
+     "color": "#ffcf7a",
+     "delay": 0.4
+    },
+    {
+     "p": "mover",
+     "sprite": "dragon",
+     "from": "tile",
+     "to": "tile",
+     "dur": 3,
+     "color": "#ffcf7a",
+     "circle": true,
+     "delay": 1
+    }
+   ]
+  },
+  "egg_theft": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "mover",
+     "sprite": "person",
+     "from": "town0",
+     "to": "volcano",
+     "dur": 1.8,
+     "back": true,
+     "color": "#f2ead8"
+    },
+    {
+     "p": "glyph",
+     "glyph": "egg",
+     "at": "town0",
+     "delay": 3.4
+    }
+   ]
+  },
+  "egg_theft_failed": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "mover",
+     "sprite": "person",
+     "from": "town0",
+     "to": "volcano",
+     "dur": 1.8,
+     "color": "#f2ead8"
+    },
+    {
+     "p": "fire",
+     "at": "volcano",
+     "dur": 1.5,
+     "n": 2,
+     "delay": 1.7
+    },
+    {
+     "p": "glyph",
+     "glyph": "skull",
+     "at": "volcano",
+     "delay": 2
+    }
+   ]
+  },
+  "egg_died": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "smoke",
+     "at": "tile",
+     "dur": 2
+    }
+   ]
+  },
+  "dragon_slain": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "mover",
+     "sprite": "dragon",
+     "from": "tile",
+     "to": "tile",
+     "dur": 2,
+     "fall": true,
+     "color": "#c9a27a"
+    },
+    {
+     "p": "crowd",
+     "at": "tile",
+     "kind": "cheer",
+     "color": "realm0",
+     "n": 10,
+     "delay": 1.5
+    }
+   ]
+  },
+  "dragon_died": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "smoke",
+     "at": "tile",
+     "dur": 3
+    }
+   ]
+  },
+  "dragon_fight": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "mover",
+     "sprite": "dragon",
+     "from": "tile",
+     "to": "tile",
+     "dur": 3,
+     "n": 2,
+     "circle": true,
+     "color": "#ffb36b",
+     "trail": "flame"
+    }
+   ]
+  },
+  "aerial_battle": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "mover",
+     "sprite": "dragon",
+     "from": "tile",
+     "to": "tile",
+     "dur": 3.5,
+     "n": 4,
+     "circle": true,
+     "color": "#ffb36b",
+     "trail": "flame"
+    },
+    {
+     "p": "sparkle",
+     "at": "tile",
+     "color": "#ffcf7a",
+     "n": 16,
+     "delay": 1
+    }
+   ]
+  },
+  "rider_attack": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "mover",
+     "sprite": "dragon",
+     "from": "capital0",
+     "to": "tile",
+     "dur": 2,
+     "color": "realm0",
+     "trail": "flame"
+    },
+    {
+     "p": "fire",
+     "at": "tile",
+     "dur": 3,
+     "n": 5,
+     "delay": 1.8
+    },
+    {
+     "p": "flee",
+     "at": "tile",
+     "n": 10,
+     "delay": 1.8
+    }
+   ]
+  },
+  "rider_shot": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "sparkle",
+     "at": "tile",
+     "color": "#fff",
+     "n": 10
+    },
+    {
+     "p": "mover",
+     "sprite": "dragon",
+     "from": "tile",
+     "to": "tile",
+     "dur": 2,
+     "fall": true,
+     "color": "realm0"
+    }
+   ]
+  },
+  "rebond": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "glyph",
+     "glyph": "heart",
+     "at": "tile",
+     "color": "#ffb36b"
+    }
+   ]
+  },
+  "feral": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "mover",
+     "sprite": "dragon",
+     "from": "tile",
+     "to": "volcano",
+     "dur": 2.5,
+     "color": "#e5776b"
+    }
+   ]
+  },
+  "dragon_settles": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "mover",
+     "sprite": "dragon",
+     "from": "tile",
+     "to": "tile",
+     "dur": 3,
+     "circle": true,
+     "color": "#c9a27a"
+    }
+   ]
+  },
+  "dragon_displaced": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "mover",
+     "sprite": "dragon",
+     "from": "volcano",
+     "to": "tile",
+     "dur": 3,
+     "color": "#c9a27a"
+    }
+   ]
+  },
+  "dragon_legendary": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#f1c75b"
+    },
+    {
+     "p": "glyph",
+     "glyph": "star",
+     "at": "tile",
+     "color": "#f1c75b"
+    }
+   ]
+  },
+  "dragons_extinct": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "shockwave",
+     "at": "tile",
+     "color": "#555"
+    }
+   ]
+  },
+  "species_extinct": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "glyph",
+     "glyph": "skull",
+     "at": "tile",
+     "color": "#c9a27a"
+    }
+   ]
+  },
+  "eruption": {
+   "cat": "disasters",
+   "fx": [
+    {
+     "p": "lava",
+     "at": "tile",
+     "dur": 4
+    },
+    {
+     "p": "ash",
+     "at": "tile",
+     "dur": 6,
+     "radius": 2.5
+    },
+    {
+     "p": "flee",
+     "at": "tile",
+     "n": 10
+    }
+   ]
+  },
+  "supervolcano": {
+   "cat": "disasters",
+   "min": 1,
+   "fx": [
+    {
+     "p": "shockwave",
+     "at": "tile",
+     "color": "#fff1d0"
+    },
+    {
+     "p": "lava",
+     "at": "tile",
+     "dur": 8
+    },
+    {
+     "p": "ash",
+     "at": "tile",
+     "dur": 14,
+     "radius": 9
+    }
+   ]
+  },
+  "volcano_wakes": {
+   "cat": "disasters",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#ff6a2a"
+    },
+    {
+     "p": "smoke",
+     "at": "tile",
+     "dur": 4
+    }
+   ]
+  },
+  "volcano_dormant": {
+   "cat": "disasters",
+   "fx": [
+    {
+     "p": "smoke",
+     "at": "tile",
+     "dur": 2
+    }
+   ]
+  },
+  "schism": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "ring",
+     "at": "tile",
+     "color": "faith0",
+     "size": 3,
+     "crack": true
+    },
+    {
+     "p": "glyph",
+     "glyph": "cross",
+     "at": "tile",
+     "color": "faith0"
+    }
+   ]
+  },
+  "conversion": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "ring",
+     "at": "tile",
+     "color": "faith0",
+     "size": 2
+    },
+    {
+     "p": "crowd",
+     "at": "tile",
+     "kind": "kneel",
+     "color": "faith0",
+     "n": 8
+    }
+   ]
+  },
+  "holy_city": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "faith0"
+    },
+    {
+     "p": "crowd",
+     "at": "tile",
+     "kind": "kneel",
+     "color": "faith0",
+     "n": 12
+    },
+    {
+     "p": "glyph",
+     "glyph": "sun",
+     "at": "tile",
+     "color": "faith0"
+    }
+   ]
+  },
+  "holy_war": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "glyph",
+     "glyph": "swords",
+     "at": "capital0",
+     "color": "faith0"
+    },
+    {
+     "p": "ring",
+     "at": "capital0",
+     "color": "faith0",
+     "size": 3
+    },
+    {
+     "p": "ring",
+     "at": "capital1",
+     "color": "faith1",
+     "size": 3
+    }
+   ]
+  },
+  "faith_died": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "smoke",
+     "at": "tile",
+     "dur": 3
+    }
+   ]
+  },
+  "doctrine": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "glyph",
+     "glyph": "scroll",
+     "at": "tile",
+     "color": "faith0"
+    }
+   ]
+  },
+  "divergence": {
+   "cat": "society",
+   "fx": [
+    {
+     "p": "ring",
+     "at": "tile",
+     "color": "#9fd1a8",
+     "size": 2.5
+    },
+    {
+     "p": "glyph",
+     "glyph": "leaf",
+     "at": "tile",
+     "color": "#9fd1a8"
+    }
+   ]
+  },
+  "variant": {
+   "cat": "society",
+   "fx": [
+    {
+     "p": "sparkle",
+     "at": "tile",
+     "color": "#c79bff",
+     "n": 12
+    },
+    {
+     "p": "glyph",
+     "glyph": "leaf",
+     "at": "tile",
+     "color": "#c79bff"
+    }
+   ]
+  },
+  "hybrid": {
+   "cat": "society",
+   "fx": [
+    {
+     "p": "glyph",
+     "glyph": "heart",
+     "at": "tile",
+     "color": "#f2a6c0"
+    },
+    {
+     "p": "sparkle",
+     "at": "tile",
+     "color": "#f2a6c0",
+     "n": 10
+    }
+   ]
+  },
+  "iron_slayers": {
+   "cat": "war",
+   "fx": [
+    {
+     "p": "column",
+     "from": "town0",
+     "to": "tile",
+     "n": 10
+    },
+    {
+     "p": "glyph",
+     "glyph": "hammer",
+     "at": "tile"
+    }
+   ]
+  },
+  "hold_retaken": {
+   "cat": "war",
+   "fx": [
+    {
+     "p": "glyph",
+     "glyph": "hammer",
+     "at": "tile",
+     "color": "#f1c75b"
+    },
+    {
+     "p": "crowd",
+     "at": "tile",
+     "kind": "cheer",
+     "color": "realm0",
+     "n": 12
+    }
+   ]
+  },
+  "people_extinct": {
+   "cat": "society",
+   "min": 1,
+   "fx": [
+    {
+     "p": "shockwave",
+     "at": "tile",
+     "color": "#888"
+    }
+   ]
+  },
+  "name_drift": {
+   "cat": "society",
+   "fx": [
+    {
+     "p": "glyph",
+     "glyph": "scroll",
+     "at": "town0",
+     "color": "#d8c79a"
+    }
+   ]
+  },
+  "ruins_found": {
+   "cat": "knowledge",
+   "fx": [
+    {
+     "p": "ring",
+     "at": "tile",
+     "color": "#b8913a",
+     "size": 2
+    },
+    {
+     "p": "sparkle",
+     "at": "tile",
+     "color": "#f1d98a",
+     "n": 16,
+     "delay": 0.3
+    },
+    {
+     "p": "glyph",
+     "glyph": "book",
+     "at": "town0",
+     "color": "#f1d98a",
+     "delay": 0.6
+    }
+   ]
+  },
+  "great_work_begun": {
+   "cat": "society",
+   "fx": [
+    {
+     "p": "glyph",
+     "glyph": "hammer",
+     "at": "town0",
+     "color": "#e8c26a"
+    },
+    {
+     "p": "column",
+     "from": "capital0",
+     "to": "town0",
+     "n": 8
+    }
+   ]
+  },
+  "great_work": {
+   "cat": "society",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "town0",
+     "color": "#ffe9a0"
+    },
+    {
+     "p": "sparkle",
+     "at": "town0",
+     "color": "#e8c26a",
+     "n": 30,
+     "delay": 0.2
+    },
+    {
+     "p": "crowd",
+     "at": "town0",
+     "kind": "cheer",
+     "delay": 0.4
+    },
+    {
+     "p": "glyph",
+     "glyph": "star",
+     "at": "town0",
+     "color": "#e8c26a",
+     "delay": 0.6
+    }
+   ]
+  },
+  "great_work_abandoned": {
+   "cat": "society",
+   "fx": [
+    {
+     "p": "smoke",
+     "at": "town0",
+     "dur": 2
+    },
+    {
+     "p": "glyph",
+     "glyph": "chain",
+     "at": "town0",
+     "color": "#9a948c"
+    }
+   ]
+  },
+  "sea_rose": {
+   "cat": "sea",
+   "fx": [
+    {
+     "p": "ring",
+     "at": "tile",
+     "color": "#4f8fd0",
+     "size": 3
+    },
+    {
+     "p": "shockwave",
+     "at": "tile",
+     "color": "#6aa8e8",
+     "delay": 0.3
+    },
+    {
+     "p": "flee",
+     "at": "tile",
+     "n": 10,
+     "delay": 0.6
+    },
+    {
+     "p": "crowd",
+     "at": "tile",
+     "kind": "mourn",
+     "n": 8,
+     "delay": 1.2
+    }
+   ]
+  },
+  "land_bridge": {
+   "cat": "sea",
+   "fx": [
+    {
+     "p": "ring",
+     "at": "tile",
+     "color": "#c9b27a",
+     "size": 2
+    },
+    {
+     "p": "column",
+     "from": "tile",
+     "to": "tile",
+     "n": 6,
+     "delay": 0.6
+    }
+   ]
+  },
+  "volcano_climate": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "smoke",
+     "at": "volcano"
+    },
+    {
+     "p": "glyph",
+     "glyph": "sun",
+     "at": "volcano",
+     "color": "#ffb36b",
+     "delay": 0.3
+    }
+   ]
+  },
+  "mount_tamed": {
+   "cat": "society",
+   "fx": [
+    {
+     "p": "glyph",
+     "glyph": "leaf",
+     "at": "capital0",
+     "color": "realm0"
+    },
+    {
+     "p": "column",
+     "from": "capital0",
+     "to": "capital0",
+     "n": 8,
+     "delay": 0.3
+    },
+    {
+     "p": "crowd",
+     "at": "capital0",
+     "kind": "cheer",
+     "n": 8,
+     "delay": 0.6
+    }
+   ]
+  },
+  "mount_lost": {
+   "cat": "society",
+   "fx": [
+    {
+     "p": "crowd",
+     "at": "capital0",
+     "kind": "mourn",
+     "n": 6
+    }
+   ]
+  },
+  "elder_rider": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#ffe9a0"
+    },
+    {
+     "p": "mover",
+     "sprite": "dragon",
+     "from": "tile",
+     "to": "tile",
+     "dur": 4,
+     "circle": true,
+     "color": "#ffd27a",
+     "trail": "flame",
+     "delay": 0.3
+    },
+    {
+     "p": "glyph",
+     "glyph": "heart",
+     "at": "tile",
+     "color": "#ffd27a",
+     "delay": 0.8
+    },
+    {
+     "p": "crowd",
+     "at": "tile",
+     "kind": "kneel",
+     "n": 10,
+     "delay": 1
+    }
+   ]
+  },
+  "hoard_robbed": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "sparkle",
+     "at": "volcano",
+     "color": "#e8c26a",
+     "n": 20
+    },
+    {
+     "p": "column",
+     "from": "volcano",
+     "to": "town0",
+     "n": 5,
+     "delay": 0.4
+    }
+   ]
+  },
+  "hoard_hunters": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "column",
+     "from": "town0",
+     "to": "volcano",
+     "n": 5
+    },
+    {
+     "p": "glyph",
+     "glyph": "skull",
+     "at": "volcano",
+     "delay": 2
+    }
+   ]
+  },
+  "dragon_spared": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "mover",
+     "sprite": "dragon",
+     "from": "town0",
+     "to": "town0",
+     "dur": 4,
+     "circle": true,
+     "color": "#ffb36b"
+    },
+    {
+     "p": "glyph",
+     "glyph": "eye",
+     "at": "town0",
+     "color": "#ffe9a0",
+     "delay": 1
+    }
+   ]
+  },
+  "ice_age": {
+   "cat": "disasters",
+   "fx": [
+    {
+     "p": "weather",
+     "kind": "snow",
+     "dur": 8
+    }
+   ]
+  },
+  "warm_age": {
+   "cat": "disasters",
+   "fx": [
+    {
+     "p": "weather",
+     "kind": "heat",
+     "color": "#ffb060",
+     "dur": 8
+    }
+   ]
   }
+ }
 }

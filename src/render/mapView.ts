@@ -44,6 +44,7 @@ export interface Layers {
   labels: boolean;
   realms: boolean;
   towns: boolean;
+  ruins: boolean;
 }
 
 export interface TownLabel {
@@ -110,7 +111,7 @@ export class MapView {
   private knownMask: { known: Uint8Array; ink: number; paper: number } | null = null;
   private fogCtx: GraphicsContext | null = null;
   private fadeT = -1;
-  layers: Layers = { rivers: true, volcanoes: true, flights: false, grid: false, labels: true, realms: true, towns: true };
+  layers: Layers = { rivers: true, volcanoes: true, flights: false, grid: false, labels: true, realms: true, towns: true, ruins: true };
   onHover: (tile: number) => void = () => {};
   onSelect: (tile: number) => void = () => {};
 
@@ -134,6 +135,31 @@ export class MapView {
       this.applyCamera();
       this.city.resize(this.app.screen.width, this.app.screen.height);
     });
+  }
+
+  private ruinsKey = "";
+  private ruinsCtx: GraphicsContext | null = null;
+  /** Ruins not built over (§24): broken columns, gold-rimmed once excavated. */
+  setRuins(list: { tile: number; found: boolean }[]): void {
+    const key = list.map((r) => `${r.tile}${r.found ? "f" : ""}`).join(",");
+    if (key === this.ruinsKey || !this.world) return;
+    this.ruinsKey = key;
+    this.ruinsCtx?.destroy();
+    const ctx = new GraphicsContext();
+    const g = this.world.grid;
+    for (const r of list) {
+      const x = g.cx[r.tile] * S, y = g.cy[r.tile] * S + S * 0.1;
+      ctx.ellipse(x, y + S * 0.05, S * 0.36, S * 0.12).fill({ color: 0x2a2520, alpha: 0.35 });
+      for (const [dx, h] of [[-0.22, 0.32], [-0.05, 0.5], [0.12, 0.22], [0.27, 0.38]] as [number, number][]) {
+        ctx.rect(x + dx * S - S * 0.045, y - h * S, S * 0.09, h * S).fill({ color: 0xc9c0ae }).stroke({ width: S * 0.02, color: r.found ? 0xb8913a : 0x3a332b });
+      }
+      ctx.rect(x - S * 0.28, y - S * 0.52, S * 0.3, S * 0.06).fill({ color: 0xc9c0ae }).stroke({ width: S * 0.02, color: 0x3a332b });
+    }
+    this.ruinsCtx = ctx;
+    for (const c of this.copies) {
+      const rg = c.root.getChildByLabel("ruins") as Graphics | null;
+      if (rg) rg.context = ctx;
+    }
   }
 
   get seenAsCulture(): boolean {
@@ -288,10 +314,14 @@ export class MapView {
         root, terrain: terrainSprite, territory, rivers, grid, flights, glows, volcanoes, realms, towns, townGfx: new Map(), townLabels,
         townText: new Map(), labels, continentLabels, volcanoLabels,
       });
+      const ruinsG = new Graphics();
+      ruinsG.label = "ruins";
+      root.addChildAt(ruinsG, root.getChildIndex(towns));
       const fog = new Graphics();
       fog.label = "fog";
       root.addChild(fog);
     }
+    this.ruinsKey = "";
     this.fx.setWorld(world, S, this.widthPx, this.heightPx);
     this.worldRoot.addChild(this.fx.underlay, this.fx.root, this.selection, this.hover);
     this.selection.clear();
@@ -360,6 +390,8 @@ export class MapView {
       c.realms.visible = L.realms;
       c.towns.visible = L.towns;
       c.townLabels.visible = L.towns && L.labels;
+      const ruins = c.root.getChildByLabel("ruins");
+      if (ruins) ruins.visible = L.ruins;
     }
     this.updateLabelScale();
   }
@@ -392,7 +424,7 @@ export class MapView {
     for (const t of marks) {
       seen.add(t.id);
       const size = Math.max(0, Math.min(7, Math.round(Math.log2(Math.max(20, t.pop) / 30)) + 1));
-      const key = `${t.culture}|${t.era}|${size}|${t.walls > 0 ? 1 : 0}|${t.capital ? 1 : t.pop > 15000 ? 2 : 0}|${t.color}|${t.id % 3}`;
+      const key = `${t.culture}|${t.era}|${size}|${t.walls > 0 ? 1 : 0}|${t.capital ? 1 : t.pop > 15000 ? 2 : 0}|${t.color}|${t.id % 3}|${Math.min(3, t.works ?? 0)}`;
       if (this.townKeys.get(t.id) === key) continue;
       this.townKeys.set(t.id, key);
       let ctx = this.iconCache.get(key);
@@ -401,6 +433,11 @@ export class MapView {
         const kit = this.kitOf(t.culture);
         if (kit) drawTownIcon(pixiPen(ctx), kit, t.era, t.pop, t.walls, t.capital, t.color, t.id % 3, S);
         else ctx.circle(0, 0, townRadius(t.pop) * S).fill({ color: t.color }).stroke({ width: S * 0.07, color: 0x1a1612 });
+        // a golden obelisk for each Great Work (§25)
+        for (let w = 0; w < Math.min(3, t.works ?? 0); w++) {
+          const x = S * (0.42 + w * 0.13), h = S * 0.5;
+          ctx.poly([x - S * 0.05, 0, x + S * 0.05, 0, x + S * 0.025, -h, x, -h - S * 0.07, x - S * 0.025, -h]).fill({ color: 0xe8c26a }).stroke({ width: S * 0.025, color: 0x3a2a10 });
+        }
         this.iconCache.set(key, ctx);
       }
       for (const c of this.copies) {

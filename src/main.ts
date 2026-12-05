@@ -36,6 +36,7 @@ const MODES: [MapMode, string][] = [
 const LAYERS: [keyof Layers, string][] = [
   ["realms", "Realms"],
   ["towns", "Towns"],
+  ["ruins", "Ruins"],
   ["rivers", "Rivers"],
   ["volcanoes", "Volcanoes"],
   ["flights", "Flights"],
@@ -165,6 +166,7 @@ async function newWorld(next: Partial<SimSetup> | number) {
 const knownTownTiles = new Map<number, number>();
 let kits = new KitBook(1);
 let codex: CodexPanel;
+let lastRuins: Frame["ruins"] = [];
 function dragonColor(climate: string | undefined): number {
   const sp = climate ? SPECIES_BY_CLIMATE[climate] : undefined;
   const c = sp ? (DRAGON_SPECIES[sp] as unknown as { color?: string }).color : undefined;
@@ -177,6 +179,7 @@ function feedFx(f: Frame, rate: number) {
     towns: f.towns,
     volcanoes: f.volcanoes.map((v, i) => ({ tile: world.volcanoes[i].tile, n: v.n, heat: v.heat, state: v.state, color: dragonColor(world.volcanoes[i].climate) })),
     darkYears: f.darkYears,
+    climate: f.climate.anom,
     realmColor: (id) => factions.get(id)?.color ?? 0xcccccc,
     faithColor: (id) => factions.get(id)?.faithColor ?? 0xf1c75b,
     capitalTile: (id) => knownTownTiles.get(factions.get(id)?.capital ?? -1) ?? -1,
@@ -185,8 +188,25 @@ function feedFx(f: Frame, rate: number) {
   for (const e of f.chronicle) view.fx.play(e);
 }
 
+// the climate redraws the land (§23); rebuilding the terrain is costly, so at most every few seconds
+let terrainDue = 0;
+let terrainTimer: number | undefined;
+function applyClimateTiles(t: NonNullable<Frame["tiles"]>) {
+  world.tiles.land.set(t.land);
+  world.tiles.biome.set(t.biome);
+  const now = performance.now();
+  if (terrainTimer !== undefined) return;
+  const wait = Math.max(0, terrainDue - now);
+  terrainTimer = window.setTimeout(() => {
+    terrainTimer = undefined;
+    terrainDue = performance.now() + 4000;
+    view.refreshPalette();
+  }, wait);
+}
+
 function onFrame(f: Frame, rate: number) {
   if (f.cultures.length) kits.add(f.cultures);
+  if (f.tiles) applyClimateTiles(f.tiles);
   year = f.year;
   $("year").textContent = `Year ${f.year.toLocaleString()}`;
   towns = f.towns;
@@ -201,10 +221,12 @@ function onFrame(f: Frame, rate: number) {
     redrawRealms();
   }
   const shown = seenBy ? towns.filter((t) => seenBy!.known[t.tile]) : towns;
-  const marks: TownMark[] = shown.map((t) => ({ id: t.id, culture: t.culture, era: t.era, tile: t.tile, pop: t.pop, capital: t.capital, color: colorOf(t.faction), walls: t.walls }));
+  const marks: TownMark[] = shown.map((t) => ({ id: t.id, culture: t.culture, era: t.era, tile: t.tile, pop: t.pop, capital: t.capital, color: colorOf(t.faction), walls: t.walls, works: t.works }));
   const labels: TownLabel[] = shown.map((t) => ({ id: t.id, tile: t.tile, name: seenBy?.names[t.id] ?? t.name, pop: t.pop, capital: t.capital }));
   if (seenBy && performance.now() - seenAt > 3000) void seeAs(seenBy.culture, false);
   view.setTowns(marks, labels);
+  lastRuins = f.ruins;
+  view.setRuins(seenBy ? f.ruins.filter((r) => seenBy!.known[r.tile]) : f.ruins);
   chronicle.add(f.chronicle);
   lastFaiths = f.faiths;
   feedFx(f, rate);
@@ -234,6 +256,7 @@ function onFrame(f: Frame, rate: number) {
     `<span><b>${f.dragons.alive}</b> dragons</span>` +
     (f.dragons.riders ? `<span><b>${f.dragons.riders}</b> riders</span>` : "") +
     (f.darkYears > 0 ? `<span class="warn">Dark years: ${f.darkYears}</span>` : "") +
+    (f.climate.age ? `<span class="${f.climate.anom < 0 ? "cold" : "warm"}" title="Global temperature ${f.climate.anom >= 0 ? "+" : ""}${(f.climate.anom * 100).toFixed(1)}° · sea ${f.climate.sea >= 0 ? "+" : ""}${(f.climate.sea * 100).toFixed(1)}">${f.climate.age}</span>` : "") +
     (speed > 0 ? `<span class="hint">${Math.round(rate)} yrs/s</span>` : `<span class="hint">Paused · Space to play</span>`);
   scheduleInspectorRefresh();
   codex.realms = f.factions.map((x) => ({ id: x.id, name: x.name, pop: x.pop })).sort((a, b) => b.pop - a.pop);
@@ -387,7 +410,9 @@ function onSelectTile(tile: number) {
   const t = townByTile.get(tile);
   view.highlightFlight(-1);
   const vid = world.tiles.volcano[tile];
+  const ruin = !t ? lastRuins.find((r) => r.tile === tile) : undefined;
   if (t) void showEntity("settlement", t.id);
+  else if (ruin) void showEntity("settlement", ruin.settlement);
   else if (vid >= 0 && world.volcanoes[vid].tile === tile) void showEntity("volcano", vid);
   else showTile(tile);
 }

@@ -4,7 +4,7 @@
 import { Container, Graphics, Sprite, type Texture } from "pixi.js";
 import animData from "../data/animations.json";
 import type { ChronicleEntry } from "../sim/state";
-import type { World } from "../sim/types";
+import { Biome, type World } from "../sim/types";
 import { buildFxTextures } from "./fxTextures";
 
 export interface FxPrim {
@@ -41,6 +41,8 @@ export interface FxWorld {
   towns: { id: number; tile: number; pop: number; faction: number; coastal: boolean; plague: boolean; era: number }[];
   volcanoes: { tile: number; n: number; heat: number; state: string; color: number }[];
   darkYears: number;
+  /** global temperature anomaly (§23): snow over cold country thickens in ice ages, heat shimmers over deserts in warm ones */
+  climate: number;
   realmColor: (faction: number) => number;
   faithColor: (faction: number) => number;
   capitalTile: (faction: number) => number;
@@ -183,6 +185,22 @@ export class FxLayer {
     while (ax - bx > w / 2) bx += w;
     return bx;
   }
+  /** World-scale weather across the whole view: snow in an ice age, heat shimmer in a warm one (§23). */
+  private weather(q: FxPrim, k: number): void {
+    const v = this.view, S = this.S;
+    const dur = q.dur ?? 6;
+    const snow = (q.kind ?? "snow") === "snow";
+    const count = Math.round(dur * (snow ? 40 : 14) * Math.max(0.35, k));
+    for (let i = 0; i < count; i++) {
+      this.pending.push({ at: this.t + Math.random() * dur, run: () => {
+        const x = v.x0 + Math.random() * (v.x1 - v.x0);
+        const y = v.y0 + Math.random() * (v.y1 - v.y0);
+        if (snow) this.spawn("flake", { x, y: y - S, vx: S * (0.2 + Math.random() * 0.3), vy: S * (0.6 + Math.random() * 0.4), life: 3.5, sc0: 0.9, sc1: 0.9, a0: 0.85, a1: 0, tint: 0xeef6ff, fadeIn: 0.3 });
+        else this.spawn("glow", { x, y, vy: -S * 0.25, life: 3, sc0: 0.6, sc1: 1.6, a0: 0.22, a1: 0, tint: q.color ? hex(q.color) : 0xffb060, fadeIn: 0.5 });
+      } });
+    }
+  }
+
   private onScreen(x: number, y: number, pad = 60): boolean {
     const v = this.view;
     const xx = this.near(v.camX, x);
@@ -267,6 +285,7 @@ export class FxLayer {
 
   private prim(q: FxPrim, e: ChronicleEntry, k: number): void {
     const S = this.S;
+    if (q.p === "weather") return this.weather(q, k);
     const tile = this.placeTile(e, q.at ?? "tile");
     if (tile < 0) return;
     const [x, y] = this.xy(tile);
@@ -594,6 +613,23 @@ export class FxLayer {
         const y = this.view.y0 + Math.random() * (this.view.y1 - this.view.y0);
         const tile = this.world.grid.fromPoint(x / S, y / S);
         if (tile >= 0 && !this.world.tiles.land[tile]) this.spawn("spark", { x, y, life: 0.9, sc0: 0.25, sc1: 0.05, a0: 0.5, a1: 0, tint: 0xd8f0ff, fadeIn: 0.4 });
+      }
+    }
+    // weather over the land: snow over tundra and peaks, heat shimmer over deserts, both following the climate
+    const wx = this.world;
+    if (wx) {
+      const cold = 1 + Math.max(0, -fw.climate) * 60, warm = 1 + Math.max(0, fw.climate) * 60;
+      for (let i = 0; i < 14 * dt * detail * Math.max(cold, warm); i++) {
+        const x = this.view.x0 + Math.random() * (this.view.x1 - this.view.x0);
+        const y = this.view.y0 + Math.random() * (this.view.y1 - this.view.y0);
+        const t = wx.grid.fromPoint(x / S, y / S);
+        if (t < 0 || !wx.tiles.land[t]) continue;
+        const b = wx.tiles.biome[t];
+        if ((b === Biome.TUNDRA || b === Biome.HIGH_MOUNTAINS) && Math.random() < cold / (cold + warm) * 1.4) {
+          this.spawn("flake", { x, y, vx: S * 0.15, vy: S * 0.35, life: 3, sc0: 0.5 / z, sc1: 0.5 / z, a0: 0.8, a1: 0, tint: 0xf4f8ff, fadeIn: 0.3 });
+        } else if (b === Biome.DESERT && Math.random() < warm / (cold + warm) * 1.4) {
+          this.spawn("glow", { x, y, vy: -S * 0.2, life: 2.4, sc0: 0.3, sc1: 0.9, a0: 0.18, a1: 0, tint: 0xffc070, fadeIn: 0.5 });
+        }
       }
     }
     if (fw.darkYears > 0) {

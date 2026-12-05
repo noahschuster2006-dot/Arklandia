@@ -1,4 +1,6 @@
 // Settlements, carrying capacity, growth, famine and colonisation (§4.3, §9.1, §12.3, §20 F1).
+import { mountReach } from "./mounts";
+import { makeRuin } from "./ruins";
 import biomeData from "../../data/biomes.json";
 import { emit, fmt } from "../chronicle";
 import { SPECIES, TECH_INDEX, TUNING } from "../content";
@@ -123,7 +125,8 @@ export function capacityFor(state: SimState, s: Settlement, species: PopGroup["s
     }
   }
   const coastalBonus = s.catchment.some((t) => tiles.biome[t] === Biome.COAST) && f?.tech.known[TECH_INDEX.FISHING] ? 1.1 : 1;
-  return Math.max(8, k * TUNING.KBASE * food * coastalBonus * (sp.density ?? 1));
+  const deeps = s.buildings.includes("gw_hold_deeps") ? 1.2 : 1;
+  return Math.max(8, k * TUNING.KBASE * food * coastalBonus * deeps * (sp.density ?? 1));
 }
 
 /** Yearly regional harvest factor (weather), shared by nearby settlements via noise-free hashing. */
@@ -197,10 +200,7 @@ export function abandonSettlement(state: SimState, s: Settlement, cause: string)
   s.pops = [];
   state.tileSettlement[s.tile] = -1;
   state.ext.catchmentDirty = true;
-  const ruins = (state.ext.ruins as unknown[]) ?? (state.ext.ruins = []);
-  (ruins as { settlement: number; tile: number; year: number; cause: string; buried: number; found: boolean }[]).push({
-    settlement: s.id, tile: s.tile, year: state.year, cause, buried: 0, found: false,
-  });
+  makeRuin(state, s.id, cause);
   const imp = s.peakPop > 20000 ? 4 : s.peakPop > 2000 ? 3 : 2;
   emit(state, {
     type: "settlement_fell",
@@ -267,7 +267,7 @@ export function colonise(state: SimState, rng: Rng, onFound: (s: Settlement, fro
     const g = s.pops.reduce((a, b) => (b.count > a.count ? b : a));
     const f = state.factions[s.faction];
     const sailing = !!f?.tech.known[TECH_INDEX.SAILING];
-    const site = findColonySite(state, rng, s, g.species, sailing ? 8 : 6, sailing);
+    const site = findColonySite(state, rng, s, g.species, (sailing ? 8 : 6) + mountReach(state, f), sailing);
     if (site < 0) {
       noSite[s.id] = state.year + 10 + rng.int(0, 10);
       continue;

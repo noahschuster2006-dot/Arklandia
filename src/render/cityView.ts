@@ -9,7 +9,7 @@ import type { CityInfo } from "../sim/view";
 import { drawBuilding, drawTower, drawWalls, type Kit, STRUCTURES } from "./architecture";
 import { armsFor, drawBannerFlag } from "./heraldry";
 import { hash2, mix, pixiPen, prng, shade } from "./pen";
-import { drawStructure, drawWaterside } from "./structures";
+import { drawGreatWork, drawStructure, drawWaterside } from "./structures";
 
 const BIOME_GROUND = [0x24405c, 0xb8bd86, 0xa7b56b, 0x6a9452, 0x41703f, 0xa3a072, 0x8d867a, 0x4d3b35, 0xb9c3b6, 0xdcc48f, 0x62775a];
 const BURN_TYPES = new Set(["raid", "burning_flight", "weaponized_flight", "rider_attack", "settlement_fell", "pogrom", "revolt", "siege"]);
@@ -156,6 +156,16 @@ export class CityView {
     }
     if (cold.length === 1) this.onToast(`The ${cold[0]} of ${info.name} went cold.`);
     else if (cold.length > 1) this.onToast(`In ${info.name} the ${list(cold)} went cold.`);
+    // a Great Work finished while we watch: a glint, cheering crowds and a toast (§33.7)
+    for (const w of info.works) {
+      const before = prev.works.find((x) => x.id === w.id);
+      if (w.done && before && !before.done) {
+        const d = this.drawn.find((x) => x.label.startsWith(w.name[0].toUpperCase() + w.name.slice(1)));
+        if (d) this.sparkle(d.x, d.y - this.u * 2.5, 0xffe9a0, 40);
+        for (const wk of this.walkers) if (Math.random() < 0.6 && d) this.send(wk, d.x + (Math.random() - 0.5) * this.u * 4, d.y + this.u * (0.5 + Math.random()), "cheer");
+        this.onToast(`${w.name[0].toUpperCase() + w.name.slice(1)} of ${info.name} is finished.`);
+      }
+    }
     // events that happen here while we watch
     for (const e of info.events) {
       if (this.seenEvents.has(e.id)) continue;
@@ -217,7 +227,7 @@ export class CityView {
   // ---- building the scene ------------------------------------------------------------------------
   private build(info: CityInfo, first: boolean): void {
     const recentBurn = info.events.filter((e) => BURN_TYPES.has(e.type) && e.year >= info.year - 12).length;
-    const key = `${info.era}|${info.walls > 0}|${info.known.join(",")}|${info.lost.join(",")}|${this.houseCount(info)}|${recentBurn}|${info.capital}|${info.factionColor}|${info.dragons.length}|${info.notables.map((n) => n.id).join(",")}|${info.alive}`;
+    const key = `${info.era}|${info.walls > 0}|${info.known.join(",")}|${info.lost.join(",")}|${this.houseCount(info)}|${recentBurn}|${info.capital}|${info.factionColor}|${info.dragons.length}|${info.notables.map((n) => n.id).join(",")}|${info.alive}|${info.works.map((w) => `${w.id}${w.done ? "" : Math.round(w.progress * 10)}`).join(",")}`;
     if (key === this.builtKey) return;
     const hadHouses = this.houseDrawn.length;
     this.builtKey = key;
@@ -326,6 +336,21 @@ export class CityView {
         this.world.addChild(g);
         this.glows.push(g);
       }
+    }
+
+    // Great Works stand just outside the town, where there is room for them (§25)
+    const SPOTS: [number, number][] = [[1.25, -0.25], [0.6, -1.05], [1.3, 0.5], [-0.6, -1.05], [-1.25, -0.25], [-1.3, 0.5]];
+    let spot = 0;
+    for (const w of info.works) {
+      if (w.id === "gw_sea_wall" && info.coastal) {
+        add(0, this.shoreY + u * 0.5, R * 2, u * 1.4, w.done ? "The Sea Wall" : `The Sea Wall (${Math.round(w.progress * 100)}% built)`, (p) => drawGreatWork(p, w.id, 0, 0, R / 8, kit, era, w.done ? 1 : w.progress, false));
+        continue;
+      }
+      const [sx, sy] = SPOTS[spot++ % SPOTS.length];
+      const x = sx * R, y = Math.min(this.shoreY - u * 2, sy * R * 0.62);
+      const unfinished = !w.done;
+      const name = w.name[0].toUpperCase() + w.name.slice(1);
+      add(x, y, u * 5, u * 4.5, unfinished ? `${name} (${Math.round(w.progress * 100)}% built${w.progress < 1 && !info.alive ? ", abandoned" : ""})` : name, (p) => drawGreatWork(p, w.id, 0, 0, u * 1.1, kit, era, w.done ? 1 : w.progress, !info.alive));
     }
 
     // walls and gates

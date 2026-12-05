@@ -1,6 +1,7 @@
 // "As they see it" (A3, §33.6): the world as one culture knows it. What its people can reach on foot,
 // by horse and by sea, the lands of the realms it deals with, and the paths of the Burning Flights it
 // keeps calendars for. Places of other peoples carry its own names for them. Pure and deterministic.
+import { mountsOf } from "./systems/mounts";
 import { TECH_INDEX } from "./content";
 import { placeName } from "./culture";
 import { Rng, hashSeed } from "./rng";
@@ -34,7 +35,7 @@ export function cultureMap(state: SimState, cultureId: number): CultureMap | nul
   }
   // what the culture's realms can do decides how far it sees
   const has = (id: string) => [...realms].some((f) => state.factions[f]?.tech.known[TECH_INDEX[id]]);
-  const landR = 3 + (has("HORSEBACK_RIDING") ? 2 : 0) + (has("RAIL") ? 4 : 0);
+  const landR = 3 + (has("RIDING") || [...realms].some((r) => mountsOf(state)[r]) ? 2 : 0) + (has("RAIL") ? 4 : 0);
   const seaR = has("NAVIGATION") ? 16 : has("OCEAN_HULLS") ? 9 : has("SAILING") ? 4 : has("FISHING") ? 1 : 0;
   const spread = (from: number[], r: number, sea: boolean) => {
     const dist = new Map<number, number>();

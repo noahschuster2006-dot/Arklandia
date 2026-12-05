@@ -244,6 +244,8 @@ export interface TownMark {
   capital: boolean;
   color: number;
   walls: number;
+  /** Great Works standing here (§25) */
+  works?: number;
 }
 
 export function townRadius(pop: number): number {

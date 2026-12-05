@@ -190,6 +190,8 @@ ul.records li.faded { opacity: 0.45; text-decoration: line-through; }
 }
 .dropdown .menu button { text-align: left; }
 b.bad, .warn { color: #ff9a85; }
+#stats .cold { color: #9fd0ff; }
+#stats .warm { color: #ffc070; }
 
 /* realm tint switch inside the layers menu */
 .menu .tint { display: flex; align-items: center; gap: 4px; padding: 6px 4px 2px; border-top: 1px solid var(--line, rgba(255,255,255,.08)); margin-top: 4px; flex-wrap: wrap; }
@@ -386,3 +388,4 @@ body { zoom: var(--ui, 1); }
 .set-head { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
 body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.codex-list .climate-note { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.4; margin: 4px 0 8px; }

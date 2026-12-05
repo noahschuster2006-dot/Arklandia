@@ -838,8 +838,44 @@ M7v progress (phases 1–4 ✅):
    - per-category animation toggles (ambient, war, dragons, disasters, society, discoveries, faith, sea);
    - arrow keys between Codex tabs and visible focus rings.
 
-M7v ✅ (all six phases). Next: M7b world-over-time (§23 climate drift, §24 ruins and archaeology, §25 Great Works,
-§26 name drift, §29 mounts, §28 legendary dragons), then M7c magic (§21).
+M7v ✅ (all six phases).
+
+M7b World-over-time ✅:
+- **Climate (§23)** `systems/climate.ts`, `data/climate.json`: a global temperature anomaly wandering toward a new
+  target every half-cycle (cycles of 2,000–4,000 years, ±0.05), volcanic-winter dips, biomes re-read every 50 years
+  (tundra, desert and forest shift; dragon-made deserts are slow to green), the sea rising over low coasts (towns
+  without a Sea Wall within 2 hexes drown and become ruins) and falling to open **land bridges** one ring at a time,
+  volcano climates shifting so misfit dragons breed at 30% and slowly leave for lairs that suit them. Named ages
+  ("the Great Cold", "the Warm Age") in the Chronicle and status bar; a climate graph in the Codex World tab; the
+  map redraws (throttled to every 4 s); ambient snow over tundra and peaks and heat shimmer over deserts that thicken
+  with the climate; a world-wide snow or heat burst when an age begins.
+- **Ruins (§24)**: every fallen town leaves a ruin (what it knew, its records, its Great Works); ruins sink, records rot
+  (slowly under a Great Library), and curious, mining or resettling neighbours dig them up for records and lost-art
+  hints. Ruins layer on the map, ruins in the Codex and inspectors.
+- **Great Works (§25)**: nine data-driven works begun by rulers from their dominant motive, built over decades from the
+  realm's labour, finished by later dynasties or abandoned, with effect hooks (Dragon-Gate, Forge-Temple, Hold-Deeps,
+  Skyward Watch, Great Library, Colossus, Great Canal, Ossuary, Sea Wall vs. flooding). Drawn as landmarks in towns and
+  the city view, with scaffolding while unfinished.
+- **Name drift (§26)**: 15 data-driven sound changes; one fires about every 16 generations per living culture (Elves
+  5× slower, Half-Elves 2×; isolation speeds it), shifting town, realm, House and culture names, with name histories.
+- **Mounts (§29)** `systems/mounts.ts`, `data/mounts.json`: horses, war-wolves, great elk, cave lizards, mountain rams
+  and (in ice ages) mammoths, tamed by realms with the right people, tech and wild herds; a culture's mount passes to
+  every realm it founds; mounts add field strength and colonising reach, raise animal affinity over the generations,
+  and die out when their country is lost. Shown in realm inspectors and the Firsts.
+- **Legendary personalities (§28)** `systems/elders.ts`: Territorial elders fight rivals within 8 hexes and claim their
+  mountains; Curious elders sometimes only circle a town, and late in life may accept a bold, beast-wise rider; Greedy
+  elders carry off town wealth to their hoards, which draw treasure-hunters (some come home rich and earn a grudge).
+  Wrathful and Patient were already in M3.
+- Animation recipes for every new event.
+
+Liberties taken in M7b (noted here per §0):
+- Ruins are rare in practice (~10 falls per 2,500 years) because towns rarely fall outright; revisit in M9 tuning.
+- Great Works costs were doubled and the start chance lowered (0.012 × drive) to give ~20–40 works per 3,000 years.
+- Name drift fires about once per 16 generations (§26 said "a small chance each generation").
+- The sea moves one ring of coast per 50-year re-reading, so floods and bridges are local, not continental.
+- Mammoths may be tamed by any people living mostly on tundra during an ice age ("frost-climate cultures").
+
+Next: M7c magic (§21).
 
 **Expansion backlog:** Halflings/Gnomes, Merfolk, sapient elder Sun Dragons.
 

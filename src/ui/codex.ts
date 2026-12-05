@@ -22,6 +22,7 @@ const TABS: [Tab, string, string][] = [
   ["heavens", "Heavens", "The gods and their doings"],
 ];
 const SUBS: Partial<Record<Tab, [CodexTab, string][]>> = {
+  settlements: [["settlements", "Towns"], ["works", "Great Works"], ["ruins", "Ruins"]],
   peoples: [["peoples", "Peoples"], ["cultures", "Cultures"]],
   dragons: [["dragons", "Dragons"], ["volcanoes", "Volcanoes"]],
   knowledge: [["knowledge", "All arts"], ["realms", "A realm's tree"]],
@@ -151,7 +152,10 @@ export class CodexPanel {
         inp.focus();
         if (caret !== null) inp.setSelectionRange(caret, caret);
       }
-      if (tab === "world") this.drawGraphs();
+      if (tab === "world") {
+        this.drawGraphs();
+        this.drawClimate();
+      }
     } finally {
       this.busy = false;
     }
@@ -233,6 +237,8 @@ export class CodexPanel {
       <div class="graph-key">${Object.values(SPECIES).filter((s) => o.samples.some((x) => (x.popBySpecies[s.id] ?? 0) > 0)).map((s) => `<span><i style="background:${s.color}"></i>${s.plural}</span>`).join("")}</div>
       <h4>Realms, dragons and riders</h4><canvas class="graph" data-graph="counts" width="680" height="200" role="img" aria-label="Realms, dragons and riders over time"></canvas>
       <div class="graph-key"><span><i style="background:#e8c26a"></i>Realms</span><span><i style="background:#d9534f"></i>Dragons</span><span><i style="background:#5bc0de"></i>Riders</span><span><i style="background:#9a9a9a"></i>Towns ÷10</span></div>
+      <h4>Climate${o.climate.age ? `: the ${esc(o.climate.age)}` : ""}</h4><canvas class="graph" data-graph="climate" width="680" height="140" role="img" aria-label="Global temperature over time"></canvas>
+      <p class="sub climate-note">Now ${o.climate.anom >= 0 ? "warmer" : "colder"} than the first years by ${Math.abs(o.climate.anom * 100).toFixed(1)}°. ${o.climate.flooded ? `The sea has taken ${o.climate.flooded} stretches of coast. ` : ""}${o.climate.bridges ? `${o.climate.bridges} stretches of shallows lie dry as land bridges.` : ""}</p>
       <h4>Firsts</h4><ul class="firsts">${firsts || "<li class='sub'>Nothing has yet been done for the first time.</li>"}</ul>
     </div>`;
   }
@@ -295,6 +301,42 @@ export class CodexPanel {
     }
   }
 
+  private drawClimate(): void {
+    const o = this.overview;
+    const cv = this.pane.querySelector("canvas[data-graph=climate]") as HTMLCanvasElement | null;
+    if (!o || !cv) return;
+    const h = o.climate.history;
+    const g = cv.getContext("2d")!;
+    const W = cv.width, H = cv.height, pad = 30, mid = (H - 18) / 2 + 4;
+    g.clearRect(0, 0, W, H);
+    g.font = "11px system-ui";
+    g.fillStyle = "#9a9a9a";
+    g.fillText("warm", 2, 14);
+    g.fillText("cold", 2, H - 22);
+    g.strokeStyle = "rgba(255,255,255,0.18)";
+    g.beginPath();
+    g.moveTo(pad, mid);
+    g.lineTo(W - 6, mid);
+    g.stroke();
+    if (h.length < 2) return;
+    const y0 = 0, y1 = Math.max(o.year, h[h.length - 1][0]);
+    const sx = (y: number) => pad + ((y - y0) / Math.max(1, y1 - y0)) * (W - pad - 6);
+    const sy = (a: number) => mid - (a / 0.065) * (mid - 8);
+    // warm above the line in amber, cold below in blue
+    for (const [col, sign] of [["rgba(255,170,80,0.55)", 1], ["rgba(120,180,255,0.55)", -1]] as const) {
+      g.beginPath();
+      g.moveTo(sx(h[0][0]), mid);
+      for (const [y, a] of h) g.lineTo(sx(y), sy(sign > 0 ? Math.max(0, a) : Math.min(0, a)));
+      g.lineTo(sx(h[h.length - 1][0]), mid);
+      g.closePath();
+      g.fillStyle = col;
+      g.fill();
+    }
+    g.fillStyle = "#9a9a9a";
+    g.fillText(`Y${y1}`, W - 50, H - 4);
+    g.fillText("Y0", pad, H - 4);
+  }
+
   private onClick(e: Event): void {
     const t = e.target as HTMLElement;
     const sub = t.closest("[data-sub]") as HTMLElement | null;
@@ -352,5 +394,7 @@ function prettyFirst(key: string): string {
   if (key.startsWith("variant_")) return `A new kind of people: ${key.slice(8).replace(/_/g, " ").toLowerCase()}`;
   if (key.startsWith("hybrid_")) return `First child of two peoples: ${key.slice(7).replace(/_/g, " ").toLowerCase()}`;
   if (key.startsWith("last_")) return `Last of a dragon kind`;
+  if (key.startsWith("mount_")) return `First to ride ${key.slice(6).replace(/_/g, " ").toLowerCase().replace(/^(.*)$/, (m) => (m.endsWith("s") ? m : `${m}s`)).replace("wolfs", "wolves").replace("elks", "elk")}`;
+  if (key === "elder_rider") return "A wild elder dragon accepted a rider";
   return k[0].toUpperCase() + k.slice(1);
 }

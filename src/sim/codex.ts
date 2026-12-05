@@ -1,12 +1,15 @@
 // The Codex (§33.5): sortable, searchable lists of everything in the world, and a realm's tech tree.
 // Pure views of the sim state, built in the worker on request. No DOM.
+import { climateOf } from "./systems/climate";
 import { SPECIES, TECHS, VARIANTS } from "./content";
 import { CF, type SimState, type StatsSample } from "./state";
 import { DRAGON_SPECIES, dragonLabel } from "./systems/dragons";
 import { maxEra, settlementPop } from "./util";
 import { charRow, type PortraitSeed, type Ref } from "./view";
+import { ruinsOf } from "./systems/ruins";
+import { projectsOf, WORK_BY_ID } from "./systems/works";
 
-export type CodexTab = "realms" | "settlements" | "peoples" | "cultures" | "faiths" | "houses" | "characters" | "dragons" | "volcanoes" | "knowledge" | "magic";
+export type CodexTab = "works" | "ruins" | "realms" | "settlements" | "peoples" | "cultures" | "faiths" | "houses" | "characters" | "dragons" | "volcanoes" | "knowledge" | "magic";
 export type CodexSort = "size" | "year" | "name";
 
 export interface CodexQuery {
@@ -80,6 +83,23 @@ function buildRows(state: SimState, query: CodexQuery): CodexRow[] {
           year: s.founded, color: f?.color,
         };
       });
+    case "works":
+      return projectsOf(state).map((p) => {
+        const s = state.settlements[p.settlement];
+        const w = WORK_BY_ID[p.work];
+        const name = (w?.name ?? p.work).replace(/^the /, "");
+        return {
+          kind: "settlement", id: p.settlement, name: `${name[0].toUpperCase()}${name.slice(1)} of ${s?.name ?? "?"}`, alive: p.status === "done" || p.status === "building",
+          n: Math.round(Math.min(1, p.progress) * 100), nLabel: "% built", year: p.started, color: state.factions[s?.faction ?? -1]?.color ?? 0xe8c26a,
+          sub: p.status === "done" ? `stands since Y${p.ended}` : p.status === "building" ? `building since Y${p.started}` : p.status === "ruined" ? `fell with the town, Y${p.ended}` : `abandoned Y${p.ended}`,
+        };
+      });
+    case "ruins":
+      return ruinsOf(state).map((r) => ({
+        kind: "settlement", id: r.settlement, name: `Ruins of ${r.name ?? state.settlements[r.settlement]?.name ?? "?"}`, alive: !r.found,
+        n: Math.round(r.buried * 100), nLabel: "% buried", year: r.year, color: 0x9a948c,
+        sub: `fell Y${r.year} (${r.cause})${r.found ? ` · dug Y${r.dugYear}${r.dugBy !== undefined ? ` by ${state.settlements[r.dugBy]?.name}` : ""}` : " · unexcavated"}`,
+      }));
     case "peoples": {
       // one row per people and per variant, counted from every town
       const counts = new Map<string, number>();
@@ -205,7 +225,13 @@ export function techTree(state: SimState, factionId: number): TechTree | null {
 }
 
 /** World overview: population by people over time (from the stats samples) and the present totals. */
-export interface WorldOverview { year: number; samples: StatsSample[]; firsts: { key: string; year: number }[] }
+export interface WorldOverview {
+  year: number;
+  samples: StatsSample[];
+  firsts: { key: string; year: number }[];
+  /** §23: the temperature curve and what the sea has done */
+  climate: { anom: number; sea: number; age: string; history: [number, number][]; flooded: number; bridges: number };
+}
 export function worldOverview(state: SimState): WorldOverview {
   // thin the history to at most 200 points
   const s = state.stats;
@@ -213,5 +239,6 @@ export function worldOverview(state: SimState): WorldOverview {
   const samples = s.filter((_, i) => i % step === 0 || i === s.length - 1);
   const fy = (state.ext.firstYears ?? {}) as Record<string, number>;
   const firsts = Object.entries(fy).map(([key, year]) => ({ key, year })).sort((a, b) => a.year - b.year);
-  return { year: state.year, samples, firsts };
+  const c = climateOf(state);
+  return { year: state.year, samples, firsts, climate: { anom: c.anom, sea: c.sea, age: c.age, history: c.history, flooded: Object.keys(c.flooded).length, bridges: c.bridges.length } };
 }

@@ -2,6 +2,7 @@
 // Burning Flights, the Dragon Calendar, eruptions and supervolcanoes, succession and wanderers.
 import dragonData from "../../data/dragons.json";
 import { emit, first, grim } from "../chronicle";
+import { CLIMATE } from "./climate";
 import type { Rng } from "../rng";
 import type { Dragon, DragonSpeciesId, Settlement, SimState } from "../state";
 import { T } from "../state";
@@ -48,7 +49,7 @@ export function stageOf(d: Dragon, year: number): Stage {
 }
 
 const NON_VOLCANIC = -2;
-const WANDERING = -1;
+export const WANDERING = -1;
 
 // ---- names -------------------------------------------------------------------------
 const ON = ["V", "Th", "Kr", "S", "Z", "Gh", "Ar", "Or", "Y", "Xa", "Dr", "Sk", "M", "N", "Ul", "Ith", "R", "Bal", "Hr", "Ae"];
@@ -68,7 +69,7 @@ export function dragonLabel(_state: SimState, d: Dragon): string {
 const age = (state: SimState, d: Dragon) => state.year - d.born;
 const isAdult = (state: SimState, d: Dragon) => age(state, d) >= AGE.YOUNG;
 
-function adultsAt(state: SimState, v: number): Dragon[] {
+export function adultsAt(state: SimState, v: number): Dragon[] {
   return state.world.volcanoes[v].residents.map((id) => state.dragons[id]).filter((d) => d.died < 0 && isAdult(state, d));
 }
 
@@ -86,7 +87,7 @@ export function newDragon(state: SimState, rng: Rng, species: DragonSpeciesId, l
   return d;
 }
 
-function leaveLair(state: SimState, d: Dragon) {
+export function leaveLair(state: SimState, d: Dragon) {
   if (d.lair >= 0) {
     const v = state.world.volcanoes[d.lair];
     v.residents = v.residents.filter((x) => x !== d.id);
@@ -122,7 +123,7 @@ export function killDragon(state: SimState, d: Dragon, cause: string, byFaction 
   }
 }
 
-function settlementsNear(state: SimState, tile: number, radius: number): Settlement[] {
+export function settlementsNear(state: SimState, tile: number, radius: number): Settlement[] {
   const out: Settlement[] = [];
   for (const t of state.world.grid.within(tile, radius)) {
     const sid = state.tileSettlement[t];
@@ -131,7 +132,7 @@ function settlementsNear(state: SimState, tile: number, radius: number): Settlem
   return out;
 }
 
-function huntRadius(state: SimState, d: Dragon): number {
+export function huntRadius(state: SimState, d: Dragon): number {
   const a = age(state, d);
   const base = a < AGE.YOUNG ? 1 : a < AGE.ADULT ? 2 : a < AGE.ELDER ? 3 : 4;
   return Math.max(1, base + DRAGON_SPECIES[d.species].rangeMod + (d.personality === "Wrathful" ? 1 : 0));
@@ -426,11 +427,14 @@ export function dragonLife(state: SimState, rng: Rng): void {
       const pending = state.eggs.filter((e) => e.volcano === vol.id).length;
       const kin = speciesCount[d.species] ?? 0;
       const rare = kin < 8 ? 3 : kin < 20 ? 1.8 : 1; // hidden clutches: the survival floor (§6.8)
-      const p = (adults < vol.sizeTier ? 0.25 : 0.025) * abundance * rare / (1 + pending * 0.5);
+      // a volcano whose climate has drifted away from its kind breeds poorly (§23)
+      const misfit = vol.climate !== sp.climate && vol.climate !== "PEAK" ? CLIMATE.misfitBreeding : 1;
+      const p = (adults < vol.sizeTier ? 0.25 : 0.025) * abundance * rare * misfit / (1 + pending * 0.5);
       if (rng.chance(p) && hasMate(state, d)) layClutch(state, rng, vol.id, d.id);
     }
-    // cold or dead volcanoes are slowly abandoned
-    if (vol && ((vol.state === "DORMANT" && rng.chance(a >= AGE.YOUNG && vacantLair(state, d, 40) >= 0 ? 0.05 : 0.005)) || (vol.state === "EXTINCT" && rng.chance(0.1)))) {
+    // cold or dead volcanoes are slowly abandoned, and so are those whose climate no longer suits the kind
+    const misfitHome = !!vol && vol.climate !== sp.climate && vol.climate !== "PEAK" && a >= AGE.YOUNG && rng.chance(CLIMATE.misfitLeave);
+    if (vol && (misfitHome || (vol.state === "DORMANT" && rng.chance(a >= AGE.YOUNG && vacantLair(state, d, 40) >= 0 ? 0.05 : 0.005)) || (vol.state === "EXTINCT" && rng.chance(0.1)))) {
       leaveLair(state, d);
       d.lair = WANDERING;
     }
@@ -578,6 +582,15 @@ export function dragonRaids(state: SimState, rng: Rng): void {
     if (!towns.length) continue; // wild game this time
     if (rng.chance(0.35)) continue; // most hunts take only wild game
     const grudge = towns.find((s) => d.grudge[s.id] > state.year);
+    // a Curious elder sometimes only circles a town to look at it, and leaves (§28)
+    if (!grudge && d.personality === "Curious" && rng.chance(0.3)) {
+      const s = rng.pick(towns);
+      if (settlementPop(s) > 3000 && rng.chance(0.2)) {
+        emit(state, { type: "dragon_spared", imp: 2, tile: s.tile, dragons: [d.id], settlements: [s.id],
+          text: `${dragonLabel(state, d)} circled low over ${s.name} for most of a day, watching, and flew away without burning anything.` });
+      }
+      continue;
+    }
     const target = grudge ?? rng.weighted(towns, towns.map((s) => Math.sqrt(settlementPop(s)) * (d.personality === "Greedy" ? 1 + s.wealth : 1)));
     raid(state, rng, d, target, grudge ? "vengeance" : "hunger");
   }
@@ -589,9 +602,17 @@ export function raid(state: SimState, rng: Rng, d: Dragon, s: Settlement, why: "
   const pop = settlementPop(s);
   const juvenile = age(state, d) < AGE.YOUNG;
   const peopleShare = juvenile ? 0.15 : 1 - sp.herdBias * 0.7;
-  const deaths = killPeople(s, Math.min(pop * 0.1, (pop * 0.004 + 4) * str * peopleShare * rng.range(0.4, 1.6)));
+  // behind a Dragon-Gate (§25) a raid does a third of the harm
+  const gate = s.buildings.includes("gw_dragon_gate") ? 0.3 : 1;
+  const deaths = killPeople(s, Math.min(pop * 0.1, (pop * 0.004 + 4) * str * peopleShare * rng.range(0.4, 1.6) * gate));
   d.kills += deaths;
   d.raids++;
+  // a Greedy elder carries off the town's wealth to its hoard (§28)
+  if (d.personality === "Greedy" && d.lair >= 0 && s.wealth > 0) {
+    const take = s.wealth * 0.25;
+    s.wealth -= take;
+    state.world.volcanoes[d.lair].hoard += take;
+  }
   s.dragonDeaths += deaths;
   state.dragonStats.raidDeaths += deaths;
   s.food = Math.max(0, s.food - 0.12 * str * (0.5 + sp.herdBias));
@@ -913,7 +934,8 @@ export function calendarStep(state: SimState, rng: Rng): void {
       const literate = f && (f.tech.known[TECH_INDEX.WRITING] || f.tech.known[TECH_INDEX.CLAY_TABLETS] || s.pops[0]?.species === "ORC");
       for (const cid of scribes) {
         const c = state.characters[cid];
-        const p = 0.012 * c.traits[T.CURIOSITY] ** 2 * Math.min(obs.length, 8) / 3 * (literate ? 1 : 0.25);
+        // a Skyward Watch (§25) keeps the count and notices when the flights shift (F9)
+        const p = 0.012 * c.traits[T.CURIOSITY] ** 2 * Math.min(obs.length, 8) / 3 * (literate ? 1 : 0.25) * (s.buildings.includes("gw_skyward_watch") ? 8 : 1);
         if (!rng.chance(p)) continue;
         // the scribe's estimate: the most common gap between recorded flights
         const gaps: number[] = [];

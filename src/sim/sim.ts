@@ -1,4 +1,9 @@
 // The simulation: owns state and RNG streams and runs the systems in the tick order of §13.
+import { eldersStep } from "./systems/elders";
+import { mountsStep } from "./systems/mounts";
+import { worksStep, worksUpkeep } from "./systems/works";
+import { ruinsStep } from "./systems/ruins";
+import { nameDriftStep } from "./systems/nameDrift";
 import { compressChronicle } from "./chronicle";
 import { Rng, hashSeed } from "./rng";
 import { DEFAULT_SETUP, type SimSetup, type SimState, type StatsSample } from "./state";
@@ -17,6 +22,7 @@ import { startWreck, homelandStep } from "./start/wreck";
 import { evaluateWager, extinctions } from "./wager";
 import { MODES, MODE_INDEX, afterInit, spawnPeoples } from "./start/modes";
 import { generateWorld } from "./worldgen";
+import { climateStep } from "./systems/climate";
 import { maxEra, settlementPop } from "./util";
 
 export interface SystemDef {
@@ -190,6 +196,15 @@ registerSystem({ id: "disease", order: 120, run: (sim) => diseaseStep(sim.state,
 registerSystem({ id: "factions", order: 110, run: (sim) => factionUpkeep(sim.state) });
 registerSystem({ id: "succession", order: 111, run: (sim) => successions(sim.state, sim.rng("succession")) });
 registerSystem({ id: "homeland", order: 130, run: (sim) => homelandStep(sim.state) });
+registerSystem({ id: "works", order: 115, run: (sim) => {
+  worksStep(sim.state, sim.rng("works"));
+  worksUpkeep(sim.state);
+} });
+registerSystem({ id: "elders", order: 32, every: 5, run: (sim) => eldersStep(sim.state, sim.rng("elders")) });
+registerSystem({ id: "mounts", order: 116, every: 10, run: (sim) => mountsStep(sim.state, sim.rng("mounts")) });
+registerSystem({ id: "climate", order: 3, run: (sim) => climateStep(sim.state, sim.rng("climate")) });
+registerSystem({ id: "ruins", order: 141, every: 5, run: (sim) => ruinsStep(sim.state, sim.rng("ruins")) });
+registerSystem({ id: "namedrift", order: 140, every: 5, run: (sim) => nameDriftStep(sim.state, sim.rng("namedrift")) });
 registerSystem({ id: "extinctions", order: 199, every: 5, run: (sim) => extinctions(sim.state) });
 registerSystem({ id: "wager", order: 202, every: 10, run: (sim) => void evaluateWager(sim.state, sim.year >= sim.state.setup.runLength) });
 registerSystem({ id: "stats", order: 200, every: 10, run: (sim) => sim.sample() });

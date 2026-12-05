@@ -143,6 +143,8 @@ export interface Culture {
   rMul?: number;
   /** the faith this culture carries by default (-1 none yet) */
   faith: number;
+  /** sound changes it has undergone, in order (§26) */
+  rules?: string[];
 }
 
 // ---- Faith (§12.1) --------------------------------------------------------------------------
@@ -243,6 +245,8 @@ export interface House {
   cursed: number;
   /** house this one branched from (cadet branch), -1 if none */
   parentHouse?: number;
+  /** earlier names, before name drift (§26) */
+  oldNames?: string[];
 }
 
 export interface ChronicleEntry {

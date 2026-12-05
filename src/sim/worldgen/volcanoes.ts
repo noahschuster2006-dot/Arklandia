@@ -96,7 +96,7 @@ export function placeVolcanoes(
   return placed;
 }
 
-function climateFor(
+export function climateFor(
   grid: HexGrid,
   tile: number,
   temperature: Float32Array,

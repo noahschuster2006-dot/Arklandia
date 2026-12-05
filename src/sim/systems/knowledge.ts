@@ -90,7 +90,7 @@ export function decayRecords(state: SimState): void {
     for (const r of s.records) {
       let d = DECAY[r.medium];
       if (r.medium === "ELVEN" && !elves) d = 0.01;
-      if (s.buildings.includes("great_library")) d *= 0.1;
+      if (s.buildings.includes("gw_great_library")) d *= 0.1;
       r.integrity -= d;
     }
     s.records = s.records.filter((r) => r.integrity > 0.05);
@@ -134,7 +134,7 @@ export function recordTitle(state: SimState, r: KRecord): string {
     case "SCRIPTURE":
       return (state.ext.scriptureNames as Record<string, string>)?.[r.subject] ?? "the holy text";
     case "CALENDAR":
-      return `the calendar of the ${state.world.volcanoes[state.world.chains[Number(r.subject)]?.volcanoes[0]]?.name ?? r.subject} flights`;
+      return `the calendar of the ${(state.world.volcanoes[state.world.chains[Number(r.subject)]?.volcanoes[0]]?.name ?? r.subject).replace(/^the /i, "")} flights`;
     case "HISTORY":
       return "the old histories";
     case "CODEX":

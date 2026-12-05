@@ -3,6 +3,7 @@ import { SPECIES } from "./content";
 import type { Rng } from "./rng";
 import type { Culture, SimState, SpeciesId } from "./state";
 import { Biome } from "./types";
+import { drift } from "./soundChanges";
 
 /** Pick a cultural archetype suited to the land a people lives on (species.json `archetypes`). */
 export function archetypeFor(species: SpeciesId, biome: number | undefined, rng: Rng): { name: string; doctrine: string } {
@@ -52,6 +53,7 @@ export function createCulture(state: SimState, rng: Rng, species: SpeciesId, arc
     isolation: 0,
     pantheon: -1,
     faith: parent >= 0 ? state.cultures[parent].faith : -1,
+    rules: parent >= 0 ? [...(state.cultures[parent].rules ?? [])] : [],
   };
   c.name = cap(syllables(rng, voice, 1, 2)).replace(/[aeiouy]+$/, "") + rng.pick(["ish", "ic", "ar", "ene", "i", "an", "ese"]);
   state.cultures.push(c);
@@ -63,12 +65,15 @@ export function personName(rng: Rng, c: Culture, sex: 0 | 1): string {
   if (c.species === "HUMAN" || c.species === "ELF" || c.species === "HALF_ELF") {
     if (sex === 0 && rng.chance(0.6)) n = n.replace(/[^aeiouy]$/, "") + rng.pick(["a", "a", "e", "y", "ia", "wen", "elle"]);
   }
-  return n.length < 2 ? n + "a" : n;
+  return drift(c, n.length < 2 ? n + "a" : n);
 }
 
 const SURNAME_TAILS = ["", "", "s", "son", "er", "ley", "well", "wright", "ard", "en", "ham", "by"];
 
 export function houseName(rng: Rng, c: Culture): string {
+  return drift(c, rawHouseName(rng, c));
+}
+function rawHouseName(rng: Rng, c: Culture): string {
   const root = cap(syllables(rng, c.voice, 1, 2));
   switch (c.voice.houseStyle) {
     case "surname":
@@ -88,9 +93,9 @@ export function placeName(rng: Rng, c: Culture): string {
   const root = cap(syllables(rng, c.voice, 1, 2));
   if (rng.chance(0.55)) {
     const suf = rng.pick(c.voice.placeSuffixes);
-    return suf.startsWith("-") ? root + suf : root.replace(/[aeiou]$/, "") + suf;
+    return drift(c, suf.startsWith("-") ? root + suf : root.replace(/[aeiou]$/, "") + suf);
   }
-  return root;
+  return drift(c, root);
 }
 
 export function factionName(rng: Rng, c: Culture, capitalName: string, tribe = false): string {

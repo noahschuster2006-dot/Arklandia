@@ -1,5 +1,7 @@
 // Plain-data views of the sim state for the UI (sent from the worker). Pure; no DOM.
-import { SPECIES, TECHS, VARIANTS } from "./content";
+import { MOUNT_BY_ID, mountsOf } from "./systems/mounts";
+import { climateOf } from "./systems/climate";
+import { SPECIES, TECH_INDEX, TECHS, VARIANTS } from "./content";
 import { STANCE_WORDS } from "./systems/faith";
 import type { Character, ChronicleEntry, Faction, House, Settlement, SimState, StatsSample } from "./state";
 import { CF, T, TRAIT_NAMES } from "./state";
@@ -8,6 +10,8 @@ import { maxEra, settlementPop } from "./util";
 import { AGE, DRAGON_SPECIES, dragonLabel, stageOf } from "./systems/dragons";
 import type { Dragon } from "./state";
 import type { WagerState } from "./wager";
+import { ruinsOf } from "./systems/ruins";
+import { projectsOf, WORK_BY_ID } from "./systems/works";
 
 export interface TownView {
   id: number;
@@ -23,6 +27,8 @@ export interface TownView {
   plague: boolean;
   coastal: boolean;
   burned: number;
+  /** Great Works standing here (§25) */
+  works: number;
 }
 
 export interface FactionView {
@@ -60,6 +66,12 @@ export interface Frame {
   mode: string;
   /** cultures founded since the previous frame (for architecture kits, §33.2) */
   cultures: { id: number; species: string; parent: number; name: string; archetype: string }[];
+  /** climate (§23): anomaly, the named age if any, and a version bumped when tiles change */
+  climate: { anom: number; age: string; ver: number; sea: number };
+  /** sent only when the climate changed tiles: the new land and biome arrays */
+  tiles?: { land: Uint8Array; biome: Uint8Array };
+  /** ruins not built over (§24) */
+  ruins: { tile: number; settlement: number; name: string; year: number; found: boolean }[];
 }
 
 export function buildFrame(state: SimState, sinceChronicleId: number, sinceYear = -1, sinceCulture = 0): Frame {
@@ -74,6 +86,7 @@ export function buildFrame(state: SimState, sinceChronicleId: number, sinceYear 
       id: s.id, name: s.name, tile: s.tile, pop: Math.round(p), faction: s.faction,
       capital: !!f && f.capital === s.id, walls: s.walls, species: dominantSpecies(s),
       culture: s.culture, era: f ? maxEra(f) : 1, plague: s.plague > 0, coastal: isCoastal(state, s.tile), burned: s.burned,
+      works: s.buildings.filter((b) => b.startsWith("gw_")).length,
     });
   }
   const factions: FactionView[] = state.factions.filter((f) => f.alive).map((f) => factionView(state, f, towns));
@@ -103,8 +116,13 @@ export function buildFrame(state: SimState, sinceChronicleId: number, sinceYear 
     flights: ((state.ext.recentFlights as Frame["flights"]) ?? []).filter((f) => f.year > sinceYear),
     dragons: { alive: state.livingDragons.length, hatched: state.dragonStats.hatched, killed: state.dragonStats.killed, eggs: state.eggs.length, riders: (state.ext.ridersAlive as number) ?? 0 },
     darkYears: (state.ext.darkYears as number) ?? 0,
+    climate: (() => {
+      const c = climateOf(state);
+      return { anom: c.anom, age: c.age, ver: c.ver, sea: c.sea };
+    })(),
     wager: (state.ext.wager as WagerState | undefined) ?? null,
     mode: state.setup.startMode,
+    ruins: ruinsOf(state).filter((r) => state.tileSettlement[r.tile] < 0).map((r) => ({ tile: r.tile, settlement: r.settlement, name: r.name ?? "", year: r.year, found: r.found })),
     cultures: state.cultures.slice(sinceCulture).map((c) => ({ id: c.id, species: c.species, parent: c.parent, name: c.name, archetype: c.archetype })),
     faiths: state.faiths.filter((x) => x.alive && x.realms > 0).map((x) => ({ id: x.id, name: x.name, color: x.color, realms: x.realms, followers: x.followers })),
   };
@@ -228,6 +246,10 @@ export interface SettlementInfo {
   dragons: DragonRow[];
   eggs: number;
   events: ChronicleEntry[];
+  /** Great Works here, standing, building or abandoned (§25) */
+  works: { name: string; status: string; progress: number; started: number; ended: number; founder: Ref | null }[];
+  /** for a fallen town: its ruin (§24) */
+  ruin: { buried: number; found: boolean; dugYear: number; dugBy: Ref | null; knew: string[] } | null;
 }
 
 export interface CharacterInfo {
@@ -308,6 +330,8 @@ export interface FactionInfo {
   faith: Ref | null;
   culture: Ref | null;
   peoples: { species: string; count: number; color: string }[];
+  /** the beast its riders use (§29) */
+  mount: { name: string; rider: string; doctrine: string; since: number; color: string } | null;
 }
 
 export interface FaithInfo {
@@ -489,6 +513,8 @@ export interface CityInfo {
   notables: CharRow[];
   dragons: (DragonRow & { rider: string })[];
   events: ChronicleEntry[];
+  /** Great Works, standing or being built (§25) */
+  works: { id: string; name: string; progress: number; done: boolean }[];
 }
 
 export function cityInfo(state: SimState, id: number): CityInfo | null {
@@ -517,6 +543,8 @@ export function cityInfo(state: SimState, id: number): CityInfo | null {
     dragons: state.livingDragons.map((x) => state.dragons[x]).filter((d) => d.tamedAt === id)
       .map((d) => ({ ...dragonRow(state, d), rider: state.characters[d.rider]?.name ?? "" })),
     events: eventsAbout(state, "settlements", id, 8),
+    works: projectsOf(state).filter((p) => p.settlement === id && (p.status === "done" || p.status === "building" || p.status === "abandoned"))
+      .map((p) => ({ id: p.work, name: WORK_BY_ID[p.work]?.name ?? p.work, progress: Math.min(1, p.progress), done: p.status === "done" })),
   };
 }
 
@@ -557,6 +585,13 @@ export function inspect(state: SimState, kind: Ref["kind"], id: number): Inspect
         dragons: state.livingDragons.map((x) => state.dragons[x]).filter((d) => d.tamedAt === id).map((d) => dragonRow(state, d)),
         eggs: state.eggs.filter((e) => e.heldBy === id).length,
         events: eventsAbout(state, "settlements", id),
+        works: projectsOf(state).filter((p) => p.settlement === id).map((p) => ({
+          name: WORK_BY_ID[p.work]?.name ?? p.work, status: p.status, progress: Math.min(1, p.progress), started: p.started, ended: p.ended, founder: charRef(state, p.founder),
+        })),
+        ruin: (() => {
+          const r = ruinsOf(state).find((x) => x.settlement === id);
+          return r ? { buried: r.buried, found: r.found, dugYear: r.dugYear ?? -1, dugBy: r.dugBy !== undefined ? townRef(state, r.dugBy) : null, knew: (r.knew ?? []).map((t) => TECHS[TECH_INDEX[t]]?.name ?? t) } : null;
+        })(),
       };
     }
     case "character": {
@@ -622,6 +657,11 @@ export function inspect(state: SimState, kind: Ref["kind"], id: number): Inspect
         faith: faithRef(state, f.faith),
         culture: cultureRef(state, f.culture),
         peoples: peoplesOf(state, id),
+        mount: (() => {
+          const rm = mountsOf(state)[id];
+          const m = rm && MOUNT_BY_ID[rm.mount];
+          return m ? { name: m.name, rider: m.rider, doctrine: rm.doctrine, since: rm.since, color: m.color } : null;
+        })(),
       };
     }
     case "faith":

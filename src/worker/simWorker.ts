@@ -18,6 +18,7 @@ let yearsSinceFrame = 0;
 let rate = 0;
 let lastFrameYear = -1;
 let lastCulture = 0;
+let lastClimateVer = 0;
 
 const post = (m: FromWorker, transfer: Transferable[] = []) => (self as unknown as Worker).postMessage(m, transfer);
 
@@ -34,6 +35,13 @@ function sendFrame() {
     lastOwner = owner;
     frame.owner = owner.slice();
   }
+  const transfer: Transferable[] = frame.owner ? [frame.owner.buffer] : [];
+  if (frame.climate.ver !== lastClimateVer) {
+    lastClimateVer = frame.climate.ver;
+    const t = sim.state.world.tiles;
+    frame.tiles = { land: t.land.slice(), biome: t.biome.slice() };
+    transfer.push(frame.tiles.land.buffer, frame.tiles.biome.buffer);
+  }
   const now = performance.now();
   const dt = (now - lastFrameAt) / 1000;
   if (dt > 0.2) {
@@ -41,7 +49,7 @@ function sendFrame() {
     yearsSinceFrame = 0;
     lastFrameAt = now;
   }
-  post({ type: "frame", frame, yearsPerSecondActual: rate }, frame.owner ? [frame.owner.buffer] : []);
+  post({ type: "frame", frame, yearsPerSecondActual: rate }, transfer);
 }
 
 function loop() {
@@ -94,6 +102,7 @@ self.onmessage = (ev: MessageEvent<ToWorker>) => {
         lastOwner = null;
         lastFrameYear = -1;
         lastCulture = 0;
+        lastClimateVer = 0;
         post({ type: "ready", year: sim.year });
         sendFrame();
         break;

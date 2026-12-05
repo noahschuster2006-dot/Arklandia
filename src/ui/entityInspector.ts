@@ -66,6 +66,11 @@ function settlement(i: SettlementInfo) {
     (i.founder ? row("Founder", link(i.founder)) : "") +
     (i.culture ? row("Culture", link(i.culture)) : "") +
     (i.groups.length > 1 ? row("Mood between peoples", TENSION(i.tension)) : "") +
+    (i.ruin ? `<h3>Ruins</h3>` + row("Buried", `${Math.round(i.ruin.buried * 100)}% deep`) +
+      row("Excavated", i.ruin.found ? `Y${i.ruin.dugYear}${i.ruin.dugBy ? ` by ${link(i.ruin.dugBy)}` : ""}` : "Not yet") +
+      (i.ruin.knew.length ? `<div class="note">What they knew: ${esc(i.ruin.knew.join(", "))}</div>` : "") : "") +
+    (i.works.length ? `<h3>Great Works</h3><ul class="people">${i.works.map((w) => `<li><span>${esc(w.name[0].toUpperCase() + w.name.slice(1))}${w.founder ? ` <span class="sub">· begun by ${link(w.founder)}</span>` : ""}</span><span class="sub">${
+      w.status === "done" ? `stood Y${w.ended}` : w.status === "building" ? `${Math.round(w.progress * 100)}% built` : w.status === "ruined" ? "fell with the town" : `abandoned Y${w.ended}`}</span></li>`).join("")}</ul>` : "") +
     `<h3>Peoples</h3>${groups}` +
     (i.dragons.length ? `<h3>Ridden dragons</h3>${dragonList(i.dragons, "")}` : "") +
     (i.eggs ? row("Stolen eggs", String(i.eggs)) : "") +
@@ -140,6 +145,7 @@ function faction(i: FactionInfo) {
     row("Culture", link(i.culture)) +
     (i.parent ? row("Broke from", link(i.parent)) : "") +
     (i.pastWars ? row("Wars fought", String(i.pastWars)) : "") +
+    (i.mount ? row("Mounts", `<span class="swatch" style="background:${i.mount.color}"></span>${esc(i.mount.name)}: ${esc(i.mount.doctrine)} <span class="sub">since Y${i.mount.since}</span>`) : "") +
     (i.scale || i.bone ? row("Dragon scale / bone", `${i.scale} / ${i.bone}`) : "") +
     (i.researching ? row("Studying", `${esc(i.researching.name)} (${Math.round(i.researching.progress * 100)}%)`) : "") +
     (i.peoples.length > 1 ? `<h3>Peoples</h3><ul class="people">${i.peoples.slice(0, 8).map((p) => `<li><span><span class="swatch" style="background:${p.color}"></span>${esc(p.species)}</span><span class="sub">${num(p.count)}</span></li>`).join("")}</ul>` : "") +
@@ -247,7 +253,7 @@ export interface InspectorNav { back: boolean; forward: boolean; crumbs: { label
 const GROUPS: [string, RegExp][] = [
   ["People", /^(Peoples|Notable people|Living members|Children|Cadet branches|Dynasties|Settlements|Realms\b(?! of)|Dragons|Eggs|Ridden dragons|Daughter cultures)/],
   ["Knowledge", /^(Known arts|Lost arts|Records|Teaching|Calendars|Traits)/],
-  ["History", /^(History|Deeds|Remembers)/],
+  ["History", /^(History|Deeds|Remembers|Ruins)/],
   ["Relations", /^(At war|Neighbours|Realms of the faith|Churches)/],
 ];
 const subTab: Record<string, string> = {};
