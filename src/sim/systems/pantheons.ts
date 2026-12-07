@@ -16,6 +16,7 @@ import { CF, T } from "../state";
 import { clamp01, settlementPop } from "../util";
 import { killPeople } from "./dragons";
 import { wars } from "./politics";
+import { setRivalHands, type Moment, type MomentHand } from "../moments";
 
 // ---- data -----------------------------------------------------------------------------------------------
 export interface DomainDef {
@@ -1017,3 +1018,46 @@ export const HEAVEN_EFFECTS: Record<string, Fx> = {
 };
 export const HEAVEN_POWER_IDS = Object.keys(HEAVEN_EFFECTS);
 void POWER_BY_ID;
+
+// ---- other gods' hands on a Decisive Moment (§34.3) ----------------------------------------------------
+const HAND_DOMAINS: Record<string, string[]> = {
+  siege: ["WAR", "SKY", "DEATH", "FORGE"],
+  raid: ["DRAGON", "SKY", "FIRE", "HEARTH"],
+  egg_theft: ["DRAGON", "FIRE", "MAGIC"],
+  succession: ["ANCESTOR", "WAR", "SCRIBE"],
+  quest: ["SKY", "MAGIC", "ANCESTOR"],
+};
+const HAND_DEEDS: Record<string, string> = {
+  WAR: "sent crows wheeling over the field", SKY: "sent a wind out of nowhere", DEATH: "walked among the wounded",
+  FORGE: "made their blades ring true", DRAGON: "spoke to the dragon in its sleep", FIRE: "turned the flames aside",
+  HEARTH: "kept the hearth-fires burning", MAGIC: "laid a charm on the night", ANCESTOR: "sent the ancestors to stand behind them",
+  SCRIBE: "made the old oaths remembered", SEA: "raised the waters", HARVEST: "filled the stores", TRADE: "turned the gold",
+};
+/** The gods of each side may lay their own hands on the scale; the card shows it, and the god may answer. */
+function godsOnTheScale(state: SimState, rng: Rng, m: Moment): MomentHand[] {
+  if (!godsActive(state)) return [];
+  const H = heavensOf(state);
+  const out: MomentHand[] = [];
+  const doms = HAND_DOMAINS[m.kind] ?? [];
+  for (const side of [0, 1] as const) {
+    // the realm behind each side: a siege has two; a raid, a theft or a quest has the mortal side only
+    const fid = m.kind === "siege" ? m.refs.factions[side] : side === 0 && m.kind !== "succession" ? m.refs.factions[0] : -1;
+    const f = state.factions[fid ?? -1];
+    if (!f?.alive) continue;
+    const p = pantheonOfCulture(state, H, f.culture);
+    if (!p) continue;
+    const cands = godsOf(H, p).filter((g) => g.tier >= 1 && g.boundUntil <= state.year && g.domains.some((d) => doms.includes(d)));
+    if (!cands.length) continue;
+    const g = cands.sort((a, b) => b.tier - a.tier)[0];
+    if (!rng.chance(0.08 + g.tier * 0.06)) continue;
+    const dom = g.domains.find((d) => doms.includes(d))!;
+    out.push({ side, god: g.id, shift: 0.25 + g.tier * 0.15, text: `${godName(g, f.culture)}, ${g.epithet}, ${HAND_DEEDS[dom] ?? "stretched out a hand"} for ${m.sides[side]}.` });
+  }
+  // a rival god works against the Hand's champions
+  if (m.kind === "quest") {
+    const rival = H.gods.filter((g) => alive(g) && g.tier >= 2 && (g.stance === "RIVAL" || g.stance === "USURPER"))[0];
+    if (rival && rng.chance(0.35)) out.push({ side: 1, god: rival.id, shift: 0.4 + rival.tier * 0.1, text: `${godName(rival)}, ${rival.epithet}, who envied the Hand, set snares on the way.` });
+  }
+  return out;
+}
+setRivalHands(godsOnTheScale);

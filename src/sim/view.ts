@@ -1,6 +1,7 @@
 // Plain-data views of the sim state for the UI (sent from the worker). Pure; no DOM.
 import { deityInfo, faithGods, type DeityInfo } from "./heavensView";
 export type { DeityInfo } from "./heavensView";
+import type { MomentView, SagaBrief } from "./sagas";
 import { godOf, godReputation, forgotten, maxChampions, QUESTS } from "./god";
 import { ELEMENT_BY_ID, learnedOf, magesOf } from "./systems/magic";
 import { MOUNT_BY_ID, mountsOf } from "./systems/mounts";
@@ -78,6 +79,10 @@ export interface Frame {
   tiles?: { land: Uint8Array; biome: Uint8Array };
   /** ruins not built over (§24) */
   ruins: { tile: number; settlement: number; name: string; year: number; found: boolean }[];
+  /** Saga Mode (§34), filled in by the worker: waiting Moments, Moments resolved since the last frame, the sagas */
+  moments?: MomentView[];
+  resolved?: MomentView[];
+  sagas?: SagaBrief[];
 }
 
 export interface GodView {

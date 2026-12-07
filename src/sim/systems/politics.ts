@@ -1,5 +1,6 @@
 // Civilisation (§11, §3.3, §12.3): contact and tech diffusion, relations, wars and sieges, civil war and
 // fracture (the Ashgrove pattern), ocean voyages, and the rediscovery of the Lost Homeland.
+import { momentEmit, onMoment, openMoment } from "../moments";
 import { godMilitary } from "../god";
 import { magicMilitary } from "./magic";
 import { mountMilitary, mountReach } from "./mounts";
@@ -220,44 +221,21 @@ function warStep(state: SimState, rng: Rng, w: War) {
     w.deaths += battleDead * 2;
     const gen = general(state, attacker);
     if (gen && rng.chance(0.06)) killCharacter(state, gen, `killed in battle before ${target.name}`);
-    if (rng.chance(pTake)) {
-      const wasCapital = defender.capital === target.id;
-      transferSettlement(state, target, attacker.id);
-      w.taken.push(target.id);
-      // the sack (§22): cruel or vengeful commanders let the city burn
-      const cruel = gen ? (1 - gen.traits[T.EMPATHY]) * (0.5 + gen.traits[T.AMBITION] * 0.5) : 0.4;
-      let sackText = "";
-      if (rng.chance(cruel * 0.6)) {
-        const dead = killPeople(target, settlementPop(target) * rng.range(0.1, 0.4));
-        w.deaths += dead;
-        target.burned++;
-        for (const r of target.records) if (rng.chance(0.5)) r.integrity *= rng.range(0.1, 0.5);
-        sackText = " " + grim(state,
-          rng.pick([
-            `The city was sacked: ${dead.toLocaleString()} were put to the sword and the archives burned.`,
-            `${dead.toLocaleString()} townsfolk were killed in the sack; the survivors were marched off as slaves.`,
-            `The garrison was hanged from the walls and ${dead.toLocaleString()} more died as the city burned.`,
-          ]),
-          "The city was sacked.");
-      }
-      emit(state, {
-        type: "siege", imp: wasCapital || settlementPop(target) > 20000 ? 4 : 3, tile: target.tile,
-        settlements: [target.id], factions: [attacker.id, defender.id], chars: gen ? [gen.id] : [],
-        text: `${attacker.name} took ${target.name} from ${defender.name}${gen ? `, led by ${gen.name}` : ""}.${sackText}`,
-        deaths: battleDead,
-      });
-      if (!factionSettlements(state, defender).length) {
-        defender.alive = false;
-        defender.fell = state.year;
-        emit(state, { type: "faction_fell", imp: state.year - defender.founded > 300 || defender.isHomeland ? 4 : 3, tile: target.tile, factions: [defender.id, attacker.id],
-          text: `${defender.name} was no more: its last town fell to ${attacker.name}.` });
-        return endWar(state, w, attacker, "conquest");
-      }
-    } else if (battleDead > 500 || rng.chance(0.1)) {
-      emit(state, { type: "battle", imp: battleDead > 3000 ? 4 : battleDead > 500 ? 3 : 2, tile: target.tile, settlements: [target.id],
-        factions: [attacker.id, defender.id], chars: gen ? [gen.id] : [], deaths: battleDead,
-        text: `${attacker.name} assaulted ${target.name} and was thrown back; ${battleDead.toLocaleString()} died before the walls.` });
-    }
+    // the outcome waits for the turn of the year: a Decisive Moment the god may tip (§34.3)
+    const wasCapital = defender.capital === target.id;
+    const lastTown = factionSettlements(state, defender).length === 1;
+    const pop = settlementPop(target);
+    openMoment(state, {
+      kind: "siege", imp: wasCapital || lastTown || pop > 20000 ? 4 : 3, tile: target.tile, place: target.name,
+      title: `The siege of ${target.name}`,
+      stakes: lastTown ? `${target.name} is the last town of ${defender.name}: if it falls, the realm ends.`
+        : wasCapital ? `${target.name} is the capital of ${defender.name}.`
+        : `${Math.round(pop).toLocaleString()} souls; if it falls, it passes to ${attacker.name}.`,
+      sides: [attacker.name, defender.name],
+      refs: { settlements: [target.id], factions: [attacker.id, defender.id], chars: [gen && gen.died < 0 ? gen.id : -1, defender.ruler].filter((x) => x >= 0) },
+      outcomes: [{ id: "fall", p: pTake, side: 0 }, { id: "hold", p: 1 - pTake, side: 1 }],
+      data: { war: w.id, attacker: attacker.id, defender: defender.id, target: target.id, gen: gen?.id ?? -1, dead: battleDead },
+    });
   }
   // exhaustion: wars rarely last more than a few decades
   const exhaustion = years / 40 + w.deaths / Math.max(1000, (A.pop + B.pop) * 0.15);
@@ -606,3 +584,58 @@ export function markSuccessionCrisis(state: SimState, f: Faction): void {
 }
 
 export { TECHS };
+
+// ---- the siege as a Decisive Moment (§34.3) -------------------------------------------------------------
+onMoment("siege", {
+  valid: (state, m) => {
+    const w = wars(state)[m.data.war as number];
+    const t = state.settlements[m.data.target as number];
+    return !!w && w.end < 0 && !!t?.alive && t.faction === m.data.defender && !!state.factions[m.data.attacker as number]?.alive;
+  },
+  resolve: (state, rng, m, outcome) => {
+    const w = wars(state)[m.data.war as number];
+    const attacker = state.factions[m.data.attacker as number], defender = state.factions[m.data.defender as number];
+    const target = state.settlements[m.data.target as number];
+    const g = state.characters[m.data.gen as number];
+    const gen = g && g.died < 0 ? g : null;
+    const battleDead = m.data.dead as number;
+    if (outcome === "fall") {
+      const wasCapital = defender.capital === target.id;
+      transferSettlement(state, target, attacker.id);
+      w.taken.push(target.id);
+      // the sack (§22): cruel or vengeful commanders let the city burn
+      const cruel = gen ? (1 - gen.traits[T.EMPATHY]) * (0.5 + gen.traits[T.AMBITION] * 0.5) : 0.4;
+      let sackText = "";
+      if (rng.chance(cruel * 0.6)) {
+        const dead = killPeople(target, settlementPop(target) * rng.range(0.1, 0.4));
+        w.deaths += dead;
+        target.burned++;
+        for (const r of target.records) if (rng.chance(0.5)) r.integrity *= rng.range(0.1, 0.5);
+        sackText = " " + grim(state,
+          rng.pick([
+            `The city was sacked: ${dead.toLocaleString()} were put to the sword and the archives burned.`,
+            `${dead.toLocaleString()} townsfolk were killed in the sack; the survivors were marched off as slaves.`,
+            `The garrison was hanged from the walls and ${dead.toLocaleString()} more died as the city burned.`,
+          ]),
+          "The city was sacked.");
+      }
+      momentEmit(state, m, {
+        type: "siege", imp: wasCapital || settlementPop(target) > 20000 ? 4 : 3, tile: target.tile,
+        settlements: [target.id], factions: [attacker.id, defender.id], chars: gen ? [gen.id] : [],
+        text: `${attacker.name} took ${target.name} from ${defender.name}${gen ? `, led by ${gen.name}` : ""}.${sackText}`,
+        deaths: battleDead,
+      });
+      if (!factionSettlements(state, defender).length) {
+        defender.alive = false;
+        defender.fell = state.year;
+        emit(state, { type: "faction_fell", imp: state.year - defender.founded > 300 || defender.isHomeland ? 4 : 3, tile: target.tile, factions: [defender.id, attacker.id],
+          text: `${defender.name} was no more: its last town fell to ${attacker.name}.` });
+        endWar(state, w, attacker, "conquest");
+      }
+    } else if (battleDead > 500 || m.imp >= 4 || m.hands.length || rng.chance(0.1)) {
+      momentEmit(state, m, { type: "battle", imp: battleDead > 3000 ? 4 : battleDead > 500 ? 3 : 2, tile: target.tile, settlements: [target.id],
+        factions: [attacker.id, defender.id], chars: gen ? [gen.id] : [], deaths: battleDead,
+        text: `${attacker.name} assaulted ${target.name} and was thrown back; ${battleDead.toLocaleString()} died before the walls.` });
+    }
+  },
+});

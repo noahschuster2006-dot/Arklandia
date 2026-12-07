@@ -1,6 +1,7 @@
 // Messages between the UI thread and the simulation worker.
 import type { CodexQuery } from "../sim/codex";
 import type { SimSetup } from "../sim/state";
+import type { SagaMember, SagaStops } from "../sim/sagas";
 import type { CityInfo, Frame, InspectInfo, Ref } from "../sim/view";
 
 export type ToWorker =
@@ -16,7 +17,14 @@ export type ToWorker =
   | { type: "cast"; reqId: number; power: string; target: number; param?: string }
   | { type: "undo"; reqId: number }
   | { type: "glimpse"; reqId: number }
-  | { type: "heavens"; reqId: number };
+  | { type: "heavens"; reqId: number }
+  // Saga Mode (§34): following stories never changes history, so none of these are acts
+  | { type: "follow"; reqId: number; members: SagaMember[]; name?: string; hook?: string }
+  | { type: "unfollow"; id: number }
+  | { type: "sagaStops"; id: number; stops: SagaStops }
+  | { type: "sagaMode"; on: boolean; great: boolean }
+  | { type: "saga"; reqId: number; id: number }
+  | { type: "stories"; reqId: number };
 
 export type FromWorker =
   | { type: "ready"; year: number }
@@ -24,4 +32,6 @@ export type FromWorker =
   | { type: "inspect"; reqId: number; info: InspectInfo | null }
   | { type: "city"; reqId: number; info: CityInfo | null }
   | { type: "reply"; reqId: number; data: unknown }
+  /** time stopped for a Decisive Moment (§34.3) */
+  | { type: "held"; ids: number[] }
   | { type: "error"; message: string };

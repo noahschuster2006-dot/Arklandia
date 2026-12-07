@@ -1,6 +1,7 @@
 // The simulation: owns state and RNG streams and runs the systems in the tick order of §13.
 import { pantheonStep } from "./systems/pantheons";
 import { godStep, replayActs } from "./god";
+import { resolveMoments } from "./moments";
 import { magicStep } from "./systems/magic";
 import { eldersStep } from "./systems/elders";
 import { mountsStep } from "./systems/mounts";
@@ -131,6 +132,8 @@ export class Simulation {
     const s = this.state;
     // the god's recorded acts happen between the years, exactly where they were cast
     replayActs(s, this.rng("god"));
+    // Decisive Moments opened last year resolve now, with every nudge laid on them (§34.3)
+    resolveMoments(s);
     s.year++;
     for (const sys of SYSTEMS) {
       if (sys.id.startsWith("init:")) continue;

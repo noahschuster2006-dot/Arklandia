@@ -1,6 +1,7 @@
 // Dragon Riders (§7, §6.6): egg theft, dead eggs in hearths, the forge-hatching discovery, bonding and
 // bloodlines, re-bonding and feral dragons, captive breeding, riders at war, and Flight Leading /
 // Weaponization of Burning Flights.
+import { momentEmit, onMoment, openMoment } from "../moments";
 import { townMagic } from "./magic";
 import { emit, first, grim } from "../chronicle";
 import { SPECIES, TECH_INDEX } from "../content";
@@ -63,15 +64,41 @@ registerAction({
     if (settlementPop(s) < 300 || state.eggs.some((e) => e.heldBy === s.id) || nearbyEggVolcano(state, s) < 0) return 0;
     return (bold - 0.7) * (c.role === "hunter" || c.role === "explorer" ? 0.5 : 0.12);
   },
-  run: (state, rng, c, s) => {
+  run: (state, _rng, c, s) => {
     const vid = nearbyEggVolcano(state, s);
     if (vid < 0) return;
     const v = state.world.volcanoes[vid];
     const guards = v.residents.map((x) => state.dragons[x]).filter((d) => d.died < 0 && age(state, d) >= AGE.JUVENILE);
     const pSuccess = Math.min(0.85, 0.15 + c.traits[T.CUNNING] * 0.45 + c.traits[T.COURAGE] * 0.15 - guards.length * 0.05);
     const house = state.houses[c.house]?.name;
+    // the climb waits for the turn of the year: a Decisive Moment (§34.3)
+    openMoment(state, {
+      kind: "egg_theft", imp: "first_egg_theft" in state.firsts ? 3 : 4, tile: v.tile, place: v.name,
+      title: `${c.name} climbs ${v.name}`,
+      stakes: `A dragon's egg for ${s.name}${guards.length ? `, under the eyes of ${guards.length} dragon${guards.length > 1 ? "s" : ""}` : ""}; failure is death.`,
+      sides: [`${c.name}${house ? ` of House ${house}` : ""}`, guards.length ? `the dragons of ${v.name}` : `the mountain`],
+      refs: { chars: [c.id], volcanoes: [vid], settlements: [s.id], dragons: guards.map((g) => g.id), houses: c.house >= 0 ? [c.house] : [], factions: [c.faction] },
+      outcomes: [{ id: "stolen", p: pSuccess, side: 0 }, { id: "caught", p: 1 - pSuccess, side: 1 }],
+      data: { thief: c.id, volcano: vid, town: s.id },
+    });
+  },
+});
+
+onMoment("egg_theft", {
+  valid: (state, m) => {
+    const c = state.characters[m.data.thief as number];
+    const vid = m.data.volcano as number;
+    return c?.died < 0 && !!state.settlements[m.data.town as number]?.alive && state.eggs.some((e) => e.volcano === vid);
+  },
+  resolve: (state, rng, m, outcome) => {
+    const c = state.characters[m.data.thief as number];
+    const s = state.settlements[m.data.town as number];
+    const vid = m.data.volcano as number;
+    const v = state.world.volcanoes[vid];
+    const guards = v.residents.map((x) => state.dragons[x]).filter((d) => d.died < 0 && age(state, d) >= AGE.JUVENILE);
+    const house = state.houses[c.house]?.name;
     const who = `${c.name}${house ? ` of House ${house}` : ""}`;
-    if (!rng.chance(pSuccess)) {
+    if (outcome === "caught") {
       const g = guards.length ? rng.pick(guards) : null;
       killCharacter(state, c, g ? `burned by ${g.name || "a dragon"} while stealing an egg` : "fell in the caldera");
       if (g) {
@@ -79,7 +106,7 @@ registerAction({
         g.nextRaid = state.year + 1;
         g.hunger = 1;
       }
-      emit(state, { type: "egg_theft_failed", imp: 2, tile: v.tile, chars: [c.id], volcanoes: [vid], settlements: [s.id],
+      momentEmit(state, m, { type: "egg_theft_failed", imp: 2, tile: v.tile, chars: [c.id], volcanoes: [vid], settlements: [s.id],
         text: `${who} climbed ${v.name} to steal a dragon's egg and ${g ? `was burned alive by ${dragonLabel(state, g)}` : "never came back"}.` });
       return;
     }
@@ -91,7 +118,8 @@ registerAction({
     const sp = DRAGON_SPECIES[egg.species].name;
     const base = { type: "egg_theft", imp: 2, tile: v.tile, chars: [c.id], volcanoes: [vid], settlements: [s.id],
       text: `${who} stole ${/^[AEIOU]/.test(sp) ? "an" : "a"} ${sp} egg from ${v.name} and carried it home to ${s.name}.` };
-    if (!first(state, "first_egg_theft", { ...base, imp: 4, text: base.text + " No one had dared it before." })) emit(state, base);
+    if ("first_egg_theft" in state.firsts) momentEmit(state, m, base);
+    else first(state, "first_egg_theft", { ...base, imp: 4, text: base.text + " No one had dared it before." });
     // the dragons notice
     for (const g of guards) g.grudge[s.id] = state.year + 30;
   },

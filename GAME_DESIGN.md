@@ -973,7 +973,37 @@ Liberties taken in M8 phase 2:
   godhood only through Apotheosis and deified rulers; ruined heavens are revived only by Empower.
 - Heavens power tiers were chosen here: Speak W, Empower/Diminish B, Bind/Elevate/Merge/Trial Wo, Smite/Absorb C.
 
-Next: M8 phase 3: Saga Mode (§34) with A5 story threads and A2 event scenes; then A1 atlas and A4 family tree.
+**M8 phase 3a (done): Saga Mode (§34).**
+- **Decisive Moments** in the sim (`moments.ts`, `data/moments.json`): sieges (fall · hold), raids on a capital, a
+  great town or by a named adult or legendary dragon (slain · driven off · town burns · feeds), every egg theft
+  (stolen · caught), succession crises when an ambitious rival contests a new ruler (heir · usurper), and a
+  champion's quest turning point (done · fail). Each is opened in its year with sides, stakes and odds, and resolves
+  at the start of the next step after the god's acts; its roll comes from its own stream (seed + key). Every Moment
+  waits whether watched or not, so holding without nudging changes nothing, and nudged worlds replay exactly (tested).
+- **Nudges:** 10 powers (`Moments` domain, target "moment", param = side): 8 unseen Whispers and 2 seen Blessings,
+  each tied to the kinds it fits. A nudge is a recorded act; it is told in the Chronicle only when its Moment
+  resolves and only if its side won (prefixed to the outcome, marked ✦/✧); a seen sign that came true is witnessed.
+- **Other gods' hands** (False Idols, Mixed): a god of each side's pantheon with a fitting domain may tip the odds
+  (shown on the card); rival or usurper gods work against the Hand's champions.
+- **Sagas** live in the worker beside the world (following never changes history): a person, House, realm, dragon,
+  war, or a rivalry of two. Champions are followed automatically. Each has a colour, stakes, its last event, a
+  timeline, its past Moments, and how often time stops for it (Decisive only · Every turning point · Everything ·
+  Never). **Stories worth watching** (A5, first pass): champions, contested thrones, sieges that end realms, the
+  bloodiest war, a legend of the skies and the town it has not forgiven, gifted children, would-be usurpers, the
+  greatest realm, the oldest crown, and realms that keep going to war.
+- **UI:** 📜 Sagas panel (`G`) with Saga Mode settings (on/off, stop for every great Moment, auto-unfold timer),
+  Follow / Rivalry buttons in the inspector, Focus (the camera follows the saga), flashes and toasts when a saga
+  moves on; the **Moment card** with the scene, odds bar, other gods' hands, nudges per side with the odds they would
+  give, links to the people and places for greater powers, Let it unfold / Resolve all / Glimpse, and the outcome.
+
+Liberties taken in M8 phase 3a:
+- Hands are capped at ×12 on one side's odds (log-odds shift 2.5): a nudge tips, it never scripts.
+- Every siege now resolves at the turn of the year (a one-year delay); raids by unnamed or young dragons on small
+  towns still resolve at once. A town has at least a 5% chance to drive off a raiding dragon in a Moment.
+- Duels, plague arrival, witch trials and War-in-Heaven battles are not Moments yet; the per-saga map banner and the
+  1 year/s slow-down are left for A2 scenes.
+
+Next: M8 phase 3b: A2 event scenes, then A1 atlas and A4 family tree; then §35 (user request v0.9).
 
 **Expansion backlog:** Halflings/Gnomes, Merfolk, sapient elder Sun Dragons.
 

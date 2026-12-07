@@ -24,6 +24,7 @@ import { paletteMode, setPaletteMode } from "./render/palette";
 import { SimClient } from "./ui/simClient";
 import { PowersUI } from "./ui/powers";
 import { HeavensPanel } from "./ui/heavensPanel";
+import { SagaUI } from "./ui/sagas";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -50,6 +51,9 @@ const view = new MapView();
 const sim = new SimClient();
 let chronicle: ChroniclePanel;
 let powers: PowersUI;
+let sagas: SagaUI;
+/** the speed to go back to when a held Moment unfolds (0: one year, as by +1) */
+let heldResume = 0;
 let heavens: HeavensPanel;
 /** the character the camera follows (Watch, §2.3 Sight & time) */
 let watching = -1;
@@ -180,6 +184,7 @@ async function newWorld(next: Partial<SimSetup> | number) {
   factions.clear();
   chronicle.reset();
   powers.reset();
+  sagas.reset();
   codex.trueGod = (setup.divinity ?? "TRUE_GOD") === "TRUE_GOD";
   watching = -1;
   closeInspector();
@@ -259,6 +264,7 @@ function onFrame(f: Frame, rate: number) {
   view.setRuins(seenBy ? f.ruins.filter((r) => seenBy!.known[r.tile]) : f.ruins);
   chronicle.add(f.chronicle);
   powers.update(f.god);
+  sagas.update(f);
   heavens.tick();
   followWatched();
   lastFaiths = f.faiths;
@@ -413,6 +419,7 @@ async function showEntity(kind: Ref["kind"], id: number, push = true) {
   const more = !!el.querySelector<HTMLDetailsElement>(".ledger details.more")?.open;
   renderEntity(el, info, navOf(), year);
   el.insertAdjacentHTML("beforeend", powers.ledger(kind, id));
+  el.insertAdjacentHTML("beforeend", sagas.followButtons(kind, id, "name" in info && typeof info.name === "string" ? info.name : kind));
   for (const [k, v] of keep) {
     const x = el.querySelector<HTMLSelectElement>(`.ledger select[data-param-for="${k}"]`);
     if (x && v !== undefined) x.value = v;
@@ -471,6 +478,7 @@ function bindInspector() {
   const el = $("inspector");
   el.addEventListener("click", (ev) => {
     const target = ev.target as HTMLElement;
+    if (sagas.handleClick(ev)) return;
     if (powers.handleInspectorClick(ev)) return;
     if (target.closest(".close")) return closeInspector();
     if (target.closest(".back")) return goHistory(hIdx - 1);
@@ -609,6 +617,7 @@ function buildToolbar() {
       else closeInspector();
     }
     else if (e.key === "h" && !e.ctrlKey && !e.metaKey) heavens.toggle();
+    else if (e.key === "g" && !e.ctrlKey && !e.metaKey) sagas.toggle();
     else if (e.key === ".") {
       setSpeed(0);
       sim.step(1);
@@ -738,6 +747,29 @@ async function main() {
     },
     watching: () => watching,
   });
+  sagas = new SagaUI(sim, {
+    toast,
+    pick: (kind, id) => void showEntity(kind, id),
+    pickEntry: (e) => pickChronicle(e),
+    focusTile: (t) => view.focusTile(t),
+    resume: () => (heldResume > 0 ? setSpeed(heldResume) : sim.step(1)),
+    glimpse: () => void powers.glimpse(),
+  });
+  {
+    const b = document.createElement("button");
+    b.id = "sagas-btn";
+    b.className = "group";
+    b.title = "Sagas: the stories you follow, and the Moments that wait for you (G)";
+    b.textContent = "📜 Sagas";
+    b.onclick = () => sagas.toggle();
+    document.getElementById("heavens-btn")!.after(b);
+  }
+  // time stops for a Decisive Moment (§34.3)
+  sim.onHeld = (ids) => {
+    heldResume = speed;
+    setSpeed(0);
+    sagas.onHeld(ids);
+  };
   codex = new CodexPanel($("codex"), sim);
   codex.onPick = (kind, id) => void showEntity(kind, id);
   codex.onHeavens = () => heavens.toggle(true);
@@ -781,7 +813,7 @@ async function main() {
   if (import.meta.env.DEV) {
     // Test hook for automated screenshots.
     Object.assign(window, {
-      __ark: { newWorld, heavens: () => heavens, enterCity, exitCity, seeAs, unsee, view, getWorld: () => world, select: onSelectTile, sim, setSpeed, showEntity, year: () => year, towns: () => towns },
+      __ark: { newWorld, heavens: () => heavens, sagas: () => sagas, enterCity, exitCity, seeAs, unsee, view, getWorld: () => world, select: onSelectTile, sim, setSpeed, showEntity, year: () => year, towns: () => towns },
     });
   }
   const fromHash = /seed=(\d+)/.exec(location.hash);

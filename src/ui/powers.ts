@@ -229,7 +229,7 @@ export class PowersUI {
     if (!g) return;
     const maxF = Math.max(400, g.favor);
     const domains = [...new Set(POWERS.map((p) => p.domain))];
-    const targetName: Record<string, string> = { character: "a person", house: "a House", settlement: "a town", faction: "a realm", dragon: "a dragon", volcano: "a volcano", faith: "a faith", tile: "a place", world: "the world" };
+    const targetName: Record<string, string> = { character: "a person", house: "a House", settlement: "a town", faction: "a realm", dragon: "a dragon", volcano: "a volcano", faith: "a faith", tile: "a place", world: "the world", god: "a god", moment: "a waiting Moment" };
     host.innerHTML =
       `<div class="favor-box"><div class="favor-line"><b>${g.sandbox ? "Sandbox" : `${g.favor} Favor`}</b><span class="sub">+${g.income.toFixed(1)} a year</span></div>` +
       (g.sandbox ? "" : `<div class="meter"><div style="width:${Math.min(100, (g.favor / maxF) * 100)}%"></div>${Object.entries(TIERS).map(([, t]) => `<i style="left:${(t.cost / maxF) * 100}%" title="${esc(t.name)}: ${t.cost}"></i>`).join("")}</div>`) +

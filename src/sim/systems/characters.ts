@@ -1,9 +1,10 @@
 // Notable characters, Houses, marriage, births, deaths, roles, succession (§8, §20 F2, F7).
 import { emit } from "../chronicle";
+import { momentEmit, onMoment, openMoment } from "../moments";
 import { SPECIES, TUNING } from "../content";
 import { houseName, personName } from "../culture";
 import type { Rng } from "../rng";
-import type { Character, House, Settlement, SimState, SpeciesId, Traits } from "../state";
+import type { Character, Faction, House, Settlement, SimState, SpeciesId, Traits } from "../state";
 import { CF, T } from "../state";
 import { clamp01, meanTraits } from "../util";
 import { hybridOf } from "./peoples";
@@ -373,5 +374,64 @@ export function successions(state: SimState, rng: Rng): void {
         factions: [f.id],
       });
     }
+    if (prev) contest(state, rng, f, heir, adults);
   }
 }
+
+// ---- the succession crisis as a Decisive Moment (§34.3) -------------------------------------------------
+const claim = (c: Character) => c.traits[T.LEADERSHIP] + c.traits[T.AMBITION] + c.traits[T.CUNNING] * 0.5;
+/** An ambitious rival may contest a new ruler's throne; who keeps it waits for the turn of the year. */
+function contest(state: SimState, rng: Rng, f: Faction, heir: Character, adults: (c: Character) => boolean): void {
+  const rivals = state.living.map((id) => state.characters[id])
+    .filter((c) => c.id !== heir.id && adults(c) && c.traits[T.AMBITION] > 0.72 && claim(c) > claim(heir) + 0.15);
+  if (!rivals.length || !rng.chance(0.45)) return;
+  const rival = rivals.sort((a, b) => claim(b) - claim(a))[0];
+  const kin = rival.house === heir.house;
+  const p = Math.max(0.1, Math.min(0.7, 0.2 + (claim(rival) - claim(heir)) * 0.4 + (age(state, heir) < SPECIES[heir.species].maturity + 4 ? 0.1 : 0)));
+  const cap = state.settlements[f.capital];
+  const house = (c: Character) => state.houses[c.house]?.name;
+  openMoment(state, {
+    kind: "succession", imp: f.pop > 50000 || state.year - f.founded > 300 ? 4 : 3, tile: cap?.tile ?? -1, place: cap?.name ?? f.name,
+    title: kin ? `${heir.name} and ${rival.name}: one throne` : `${rival.name} reaches for the throne of ${f.name}`,
+    stakes: `The rule of ${f.name}${!kin && house(rival) ? `; if ${rival.name} wins, House ${house(rival)} takes it` : ""}.`,
+    sides: [heir.name, rival.name],
+    refs: { chars: [heir.id, rival.id], factions: [f.id], houses: [...new Set([heir.house, rival.house])].filter((h) => h >= 0), settlements: cap ? [cap.id] : [] },
+    outcomes: [{ id: "heir", p: 1 - p, side: 0 }, { id: "usurper", p, side: 1 }],
+    data: { faction: f.id, heir: heir.id, rival: rival.id },
+  });
+}
+
+onMoment("succession", {
+  valid: (state, m) => {
+    const f = state.factions[m.data.faction as number];
+    const heir = state.characters[m.data.heir as number], rival = state.characters[m.data.rival as number];
+    return !!f?.alive && f.ruler === heir?.id && heir.died < 0 && rival?.died < 0 && rival.faction === f.id;
+  },
+  resolve: (state, rng, m, outcome) => {
+    const f = state.factions[m.data.faction as number];
+    const heir = state.characters[m.data.heir as number], rival = state.characters[m.data.rival as number];
+    const tile = state.settlements[f.capital]?.tile ?? -1;
+    if (outcome === "heir") {
+      const killed = rng.chance(0.4);
+      if (killed) killCharacter(state, rival, `executed for reaching for the throne of ${f.name}`);
+      momentEmit(state, m, { type: "succession_crisis", imp: 3, tile, chars: [heir.id, rival.id], factions: [f.id],
+        text: killed ? `${rival.name} rose against ${heir.name} for the throne of ${f.name}, and lost; ${rival.name} was put to death.`
+          : `${rival.name} contested ${heir.name}'s claim to ${f.name}, but the lords held to ${heir.name}, and ${rival.name} bent the knee.` });
+      return;
+    }
+    const fate = rng.chance(0.5);
+    if (fate) killCharacter(state, heir, `killed by ${rival.name}, who took the throne`);
+    else heir.role = "";
+    rival.role = "ruler";
+    f.ruler = rival.id;
+    let dyn = "";
+    if (rival.house !== f.rulingHouse && rival.house >= 0) {
+      f.rulingHouse = rival.house;
+      f.dynasties.push({ house: rival.house, from: state.year });
+      ((state.ext.crisis as Record<number, number>) ??= {})[f.id] = state.year;
+      dyn = ` House ${state.houses[rival.house].name} ruled now.`;
+    }
+    momentEmit(state, m, { type: "usurpation", imp: 4, tile, chars: [rival.id, heir.id], factions: [f.id], houses: rival.house >= 0 ? [rival.house] : [],
+      text: `${rival.name} seized the throne of ${f.name} from ${heir.name}${fate ? `, who was killed` : `, who fled into exile`}.${dyn}` });
+  },
+});

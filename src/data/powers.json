@@ -84,7 +84,17 @@
     { "id": "merge", "name": "Merge two gods", "domain": "The Heavens", "tier": "Wo", "target": "god", "kind": "neutral", "visible": true, "desc": "A god and another of its domain are found to be one; their worship joins." },
     { "id": "trial", "name": "Trial of Gods", "domain": "The Heavens", "tier": "Wo", "target": "god", "kind": "neutral", "visible": true, "desc": "A public miracle contest before its faithful. You usually win." },
     { "id": "smite_god", "name": "Smite a god", "domain": "The Heavens", "tier": "C", "target": "god", "kind": "ill", "visible": true, "desc": "Destroy a false god outright." },
-    { "id": "absorb", "name": "Absorb a god", "domain": "The Heavens", "tier": "C", "target": "god", "kind": "good", "visible": true, "desc": "Its worshippers turn to you; the god becomes one of your faces." }
+    { "id": "absorb", "name": "Absorb a god", "domain": "The Heavens", "tier": "C", "target": "god", "kind": "good", "visible": true, "desc": "Its worshippers turn to you; the god becomes one of your faces." },
+    {"id": "nudge_wind", "name": "A gust of wind", "domain": "Moments", "tier": "W", "target": "moment", "param": "side", "kind": "neutral", "visible": false, "desc": "Tip a waiting Moment toward one side: no one will know it was you."},
+    {"id": "nudge_fog", "name": "A thick fog", "domain": "Moments", "tier": "W", "target": "moment", "param": "side", "kind": "neutral", "visible": false, "desc": "Tip a waiting Moment toward one side: no one will know it was you."},
+    {"id": "nudge_stumble", "name": "A stumble", "domain": "Moments", "tier": "W", "target": "moment", "param": "side", "kind": "neutral", "visible": false, "desc": "Tip a waiting Moment toward one side: no one will know it was you."},
+    {"id": "nudge_courage", "name": "A moment of courage", "domain": "Moments", "tier": "W", "target": "moment", "param": "side", "kind": "neutral", "visible": false, "desc": "Tip a waiting Moment toward one side: no one will know it was you."},
+    {"id": "nudge_doubt", "name": "A seed of doubt", "domain": "Moments", "tier": "W", "target": "moment", "param": "side", "kind": "neutral", "visible": false, "desc": "Tip a waiting Moment toward one side: no one will know it was you."},
+    {"id": "nudge_misfire", "name": "A misfire", "domain": "Moments", "tier": "W", "target": "moment", "param": "side", "kind": "neutral", "visible": false, "desc": "Tip a waiting Moment toward one side: no one will know it was you."},
+    {"id": "nudge_herd", "name": "A distracting herd", "domain": "Moments", "tier": "W", "target": "moment", "param": "side", "kind": "neutral", "visible": false, "desc": "Tip a waiting Moment toward one side: no one will know it was you."},
+    {"id": "nudge_fever", "name": "A fever breaks", "domain": "Moments", "tier": "W", "target": "moment", "param": "side", "kind": "neutral", "visible": false, "desc": "Tip a waiting Moment toward one side: no one will know it was you."},
+    {"id": "nudge_sign", "name": "A sign in the sky", "domain": "Moments", "tier": "B", "target": "moment", "param": "side", "kind": "neutral", "visible": true, "desc": "Tip a waiting Moment toward one side: a sign everyone sees."},
+    {"id": "nudge_storm", "name": "A storm", "domain": "Moments", "tier": "B", "target": "moment", "param": "side", "kind": "neutral", "visible": true, "desc": "Tip a waiting Moment toward one side: a sign everyone sees."}
   ],
   "quests": [
     { "id": "slay", "name": "Slay a dragon", "trait": "COURAGE" },

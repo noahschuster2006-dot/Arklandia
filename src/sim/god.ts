@@ -24,9 +24,11 @@ import { findColonySite, newSettlement, recomputeCatchments } from "./systems/se
 import { climateOf } from "./systems/climate";
 import { projectsOf, startWork } from "./systems/works";
 import { HEAVEN_EFFECTS, claimAct, denied, heavenIncome, warInHeaven } from "./systems/pantheons";
+import { MOMENT_EFFECTS } from "./momentPowers";
+import { momentEmit, onMoment, openMoment, setMomentWitness } from "./moments";
 
 export type Tier = "W" | "B" | "Wo" | "C" | "Cr";
-export type TargetKind = "character" | "house" | "settlement" | "faction" | "dragon" | "volcano" | "faith" | "culture" | "tile" | "world" | "god";
+export type TargetKind = "character" | "house" | "settlement" | "faction" | "dragon" | "volcano" | "faith" | "culture" | "tile" | "world" | "god" | "moment";
 export interface PowerDef {
   id: string;
   name: string;
@@ -101,7 +103,7 @@ export function castPower(state: SimState, rng: Rng, act: Act, record = true): {
   const g = godOf(state);
   const why = canCast(state, p);
   if (why) return { ok: false, msg: why };
-  const fx = EFFECTS[p.id] ?? HEAVEN_EFFECTS[p.id];
+  const fx = EFFECTS[p.id] ?? HEAVEN_EFFECTS[p.id] ?? MOMENT_EFFECTS[p.id];
   if (!fx) return { ok: false, msg: "That power is not yet in the world." };
   // each act draws from its own stream, so a refused act leaves no trace and a replay matches exactly
   void rng;
@@ -111,6 +113,8 @@ export function castPower(state: SimState, rng: Rng, act: Act, record = true): {
   if (!res) return { ok: false, msg: "Nothing happened: the target is beyond this power." };
   if (!state.setup.sandbox) g.favor -= powerCost(p);
   if (record) g.acts.push({ ...act, year: act.year });
+  // a nudge on a waiting Moment is told when the Moment resolves (§34.3)
+  if (res.silent) return { ok: true, msg: res.text };
   // the act enters history; visible acts are credited to a god, and believed
   const e = emit(state, { type: "divine_act", imp: p.tier === "W" ? 2 : p.tier === "B" ? 3 : 4, ...res.where, text: res.text, divine: p.visible ? "seen" : "hidden" });
   if (p.visible) witness(state, r, p, res.where.factions ?? [], res.where.settlements?.[0]);
@@ -119,9 +123,17 @@ export function castPower(state: SimState, rng: Rng, act: Act, record = true): {
 
 export interface FxResult {
   text: string;
+  /** nothing enters the chronicle now (a nudge: told when its Moment resolves) */
+  silent?: boolean;
   where: { tile: number; chars?: number[]; settlements?: number[]; factions?: number[]; dragons?: number[]; volcanoes?: number[]; houses?: number[] };
 }
 export type Fx = (state: SimState, rng: Rng, act: Act, p: PowerDef) => FxResult | null;
+
+// a sign sent into a Moment is witnessed when the Moment resolves, if it came true
+setMomentWitness((state, power, factions, at) => {
+  const p = POWER_BY_ID[power];
+  if (p) witness(state, new Rng(hashSeed(state.setup.seed, "witness", state.year, power, at ?? -1)), p, factions, at);
+});
 
 /** Peoples who saw a miracle come to believe in (or fear) the god that did it (§2.4). */
 function witness(state: SimState, rng: Rng, p: PowerDef, factions: number[], at?: number): void {
@@ -210,20 +222,50 @@ function champions(state: SimState, rng: Rng, g: GodState): void {
     // the quest reweights their choices; it does not script them (§2.5)
     const drive = c.traits[T[def.trait]];
     if (!rng.chance(0.04 * (0.4 + drive))) continue;
-    const ok = rng.chance(0.35 + drive * 0.5);
-    const out = ok ? questSuccess(state, rng, c, q.quest) : null;
-    if (ok && out) {
-      delete g.quests[id];
-      c.deeds.push(emit(state, { type: "quest_done", imp: 4, tile: out.tile, chars: [c.id], text: out.text }).id);
-    } else if (!ok && rng.chance(0.25)) {
-      const s = state.settlements[c.settlement];
-      if (q.quest === "slay" || q.quest === "bond") killCharacter(state, c, "killed by a dragon on a god's quest");
-      else delete g.quests[id];
-      emit(state, { type: "quest_failed", imp: 3, tile: s?.tile ?? -1, chars: [c.id],
-        text: c.died >= 0 ? `${c.name} went up the mountain on the Hand's errand and did not come back.` : `${c.name} gave up the quest to ${def.name.toLowerCase()}; the Hand was silent after that.` });
-    }
+    // the turning point of the quest waits for the turn of the year: a Decisive Moment (§34.3)
+    const pOk = 0.35 + drive * 0.5;
+    const s = state.settlements[c.settlement];
+    openMoment(state, {
+      kind: "quest", imp: 4, tile: s?.tile ?? -1, place: s?.name ?? "the wilds",
+      title: `${c.name}'s quest: ${def.name.toLowerCase()}`,
+      stakes: q.quest === "slay" || q.quest === "bond" ? `The champion's life: a dragon does not forgive failure.` : `The Hand's errand, and the champion's name.`,
+      sides: [c.name, "fate"],
+      refs: { chars: [c.id], settlements: s ? [s.id] : [], factions: [c.faction], houses: c.house >= 0 ? [c.house] : [] },
+      outcomes: [{ id: "done", p: pOk, side: 0 }, { id: "fail", p: 1 - pOk, side: 1 }],
+      data: { champion: c.id, quest: q.quest },
+    });
   }
 }
+
+onMoment("quest", {
+  valid: (state, m) => {
+    const g = godOf(state);
+    const id = m.data.champion as number;
+    return state.characters[id]?.died < 0 && g.champions.includes(id) && g.quests[id]?.quest === m.data.quest;
+  },
+  resolve: (state, rng, m, outcome) => {
+    const g = godOf(state);
+    const c = state.characters[m.data.champion as number];
+    const quest = m.data.quest as string;
+    const def = QUESTS.find((x) => x.id === quest)!;
+    const out = outcome === "done" ? questSuccess(state, rng, c, quest) : null;
+    if (out) {
+      delete g.quests[c.id];
+      c.deeds.push(momentEmit(state, m, { type: "quest_done", imp: 4, tile: out.tile, chars: [c.id], text: out.text }).id);
+      return;
+    }
+    const s = state.settlements[c.settlement];
+    if (outcome === "fail" && rng.chance(0.25)) {
+      if (quest === "slay" || quest === "bond") killCharacter(state, c, "killed by a dragon on a god's quest");
+      else delete g.quests[c.id];
+      momentEmit(state, m, { type: "quest_failed", imp: 3, tile: s?.tile ?? -1, chars: [c.id],
+        text: c.died >= 0 ? `${c.name} went up the mountain on the Hand's errand and did not come back.` : `${c.name} gave up the quest to ${def.name.toLowerCase()}; the Hand was silent after that.` });
+    } else {
+      momentEmit(state, m, { type: "quest_setback", imp: 2, tile: s?.tile ?? -1, chars: [c.id],
+        text: `${c.name} was turned back on the quest to ${def.name.toLowerCase()}, but did not give up.` });
+    }
+  },
+});
 
 function questSuccess(state: SimState, rng: Rng, c: Character, quest: string): { text: string; tile: number } | null {
   const s = state.settlements[c.settlement];

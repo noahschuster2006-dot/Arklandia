@@ -8,6 +8,8 @@ import { cultureMap } from "../sim/knownWorld";
 import { codexList, techTree, withPortraits, worldOverview } from "../sim/codex";
 import { buildFrame, cityInfo, factionOwnership, inspect } from "../sim/view";
 import type { FromWorker, ToWorker } from "./protocol";
+import { momentsOf } from "../sim/moments";
+import { SAGA_COLORS, memberName, momentView, pendingMoments, sagaBriefs, sagaInvolves, sagaStops, sagaTimeline, storiesWorthWatching, type Saga } from "../sim/sagas";
 
 let sim: Simulation | null = null;
 let yps = 0;
@@ -24,6 +26,38 @@ let lastCulture = 0;
 let lastClimateVer = 0;
 /** snapshots before each act, for Undo within the year */
 const undo: { year: number; snap: ReturnType<Simulation["snapshot"]> }[] = [];
+
+// ---- Saga Mode (§34): the followed stories live here, beside the world, and never change its history ----
+let sagas: Saga[] = [];
+let nextSaga = 0;
+let sagaOn = true;
+/** stop for every great Moment (importance 4+), followed or not */
+let holdGreat = false;
+let lastResolved = -1;
+const autoFollowed = new Set<number>();
+/** the Moments time already stopped for (so a stop is made once) */
+const heldFor = new Set<number>();
+function toHold(): number[] {
+  if (!sim || !sagaOn) return [];
+  const st = sim.state;
+  const ids: number[] = [];
+  for (const m of momentsOf(st).pending) {
+    if (heldFor.has(m.id)) continue;
+    if ((holdGreat && m.imp >= 4) || sagas.some((s) => sagaStops(st, s, m))) ids.push(m.id);
+  }
+  return ids;
+}
+/** One step; true if time must stop for a Moment. */
+function stepOnce(): boolean {
+  sim!.step();
+  const ids = toHold();
+  if (!ids.length) return false;
+  for (const id of ids) heldFor.add(id);
+  if (heldFor.size > 500) heldFor.clear();
+  yps = 0;
+  post({ type: "held", ids });
+  return true;
+}
 
 const post = (m: FromWorker, transfer: Transferable[] = []) => (self as unknown as Worker).postMessage(m, transfer);
 
@@ -54,6 +88,20 @@ function sendFrame() {
     yearsSinceFrame = 0;
     lastFrameAt = now;
   }
+  // Saga Mode: the waiting Moments, those resolved since the last frame, and the followed sagas
+  const st = sim.state;
+  frame.moments = pendingMoments(st, sagas);
+  const M = momentsOf(st);
+  frame.resolved = M.recent.filter((m) => m.id > lastResolved).map((m) => momentView(st, m, sagas)).filter((m) => m.sagas.length || m.hands.some((h) => h.god < 0) || heldFor.has(m.id));
+  if (M.recent.length) lastResolved = Math.max(lastResolved, M.recent[M.recent.length - 1].id);
+  // champions are sagas from the start (§34.5)
+  for (const c of frame.god.champions) {
+    if (autoFollowed.has(c.id)) continue;
+    autoFollowed.add(c.id);
+    if (!sagas.some((x) => x.members.length === 1 && x.members[0].kind === "character" && x.members[0].id === c.id))
+      sagas.push({ id: nextSaga++, members: [{ kind: "character", id: c.id }], name: c.name, hook: "Your champion, and the Hand's errand.", since: st.year, color: SAGA_COLORS[sagas.length % SAGA_COLORS.length], stops: "turning" });
+  }
+  frame.sagas = sagaBriefs(st, sagas);
   post({ type: "frame", frame, yearsPerSecondActual: rate }, transfer);
 }
 
@@ -64,20 +112,21 @@ function loop() {
   const budgetEnd = now + 40; // ms of work per slice
   if (yps === Infinity) {
     while (performance.now() < budgetEnd && sim.year < sim.state.setup.runLength) {
-      sim.step();
       yearsSinceFrame++;
+      if (stepOnce()) break;
     }
   } else {
     carry += ((now - lastTick) / 1000) * yps;
     carry = Math.min(carry, yps * 0.5 + 1);
     while (carry >= 1 && performance.now() < budgetEnd && sim.year < sim.state.setup.runLength) {
-      sim.step();
       carry--;
       yearsSinceFrame++;
+      if (stepOnce()) break;
     }
   }
   lastTick = now;
   sendFrame();
+  if (yps <= 0) return;
   if (sim.year >= sim.state.setup.runLength) {
     yps = 0;
     return;
@@ -109,6 +158,11 @@ self.onmessage = (ev: MessageEvent<ToWorker>) => {
         lastCulture = 0;
         lastClimateVer = 0;
         undo.length = 0;
+        sagas = [];
+        nextSaga = 0;
+        heldFor.clear();
+        autoFollowed.clear();
+        lastResolved = -1;
         post({ type: "ready", year: sim.year });
         sendFrame();
         break;
@@ -117,7 +171,7 @@ self.onmessage = (ev: MessageEvent<ToWorker>) => {
         break;
       case "step":
         if (!sim) return;
-        for (let i = 0; i < m.years; i++) sim.step();
+        for (let i = 0; i < m.years; i++) if (stepOnce()) break;
         sendFrame();
         break;
       case "city":
@@ -194,6 +248,54 @@ self.onmessage = (ev: MessageEvent<ToWorker>) => {
         post({ type: "reply", reqId: m.reqId, data: { ok: true, msg: res.msg, events } });
         break;
       }
+      case "follow": {
+        if (!sim) return;
+        const st = sim.state;
+        const same = sagas.find((x) => x.members.length === m.members.length && x.members.every((a, i) => a.kind === m.members[i].kind && a.id === m.members[i].id));
+        if (same) {
+          post({ type: "reply", reqId: m.reqId, data: same });
+          break;
+        }
+        const names = m.members.map((x) => memberName(st, x));
+        const saga: Saga = {
+          id: nextSaga++, members: m.members, name: m.name ?? names.join(" and "),
+          hook: m.hook ?? (m.members.length > 1 ? "A rivalry." : ""), since: st.year,
+          color: SAGA_COLORS[sagas.length % SAGA_COLORS.length], stops: m.members.length > 1 || m.members[0].kind === "character" ? "turning" : "decisive",
+        };
+        sagas.push(saga);
+        sendFrame();
+        post({ type: "reply", reqId: m.reqId, data: saga });
+        break;
+      }
+      case "unfollow":
+        sagas = sagas.filter((x) => x.id !== m.id);
+        sendFrame();
+        break;
+      case "sagaStops": {
+        const sg = sagas.find((x) => x.id === m.id);
+        if (sg) sg.stops = m.stops;
+        sendFrame();
+        break;
+      }
+      case "sagaMode":
+        sagaOn = m.on;
+        holdGreat = m.great;
+        break;
+      case "saga": {
+        if (!sim) return;
+        const sg = sagas.find((x) => x.id === m.id);
+        const st = sim.state;
+        post({ type: "reply", reqId: m.reqId, data: sg ? {
+          brief: sagaBriefs(st, [sg])[0],
+          timeline: sagaTimeline(st, sg, 80),
+          moments: momentsOf(st).recent.filter((x) => sagaInvolves(st, sg, x.refs)).slice(-12).map((x) => momentView(st, x, sagas)),
+        } : null });
+        break;
+      }
+      case "stories":
+        if (!sim) return;
+        post({ type: "reply", reqId: m.reqId, data: storiesWorthWatching(sim.state, sagas) });
+        break;
       case "inspect":
         if (!sim) return;
         post({ type: "inspect", reqId: m.reqId, info: inspect(sim.state, m.kind, m.id) });

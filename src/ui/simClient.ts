@@ -4,6 +4,13 @@ import type { ChronicleEntry } from "../sim/state";
 import type { CodexQuery, CodexResult, TechTree, WorldOverview } from "../sim/codex";
 import type { CultureMap } from "../sim/knownWorld";
 import type { SimSetup } from "../sim/state";
+import type { MomentView, Saga, SagaBrief, SagaMember, SagaStops, StoryHint } from "../sim/sagas";
+
+export interface SagaDetail {
+  brief: SagaBrief;
+  timeline: ChronicleEntry[];
+  moments: MomentView[];
+}
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 import type { CityInfo, Frame, InspectInfo, Ref } from "../sim/view";
@@ -17,6 +24,8 @@ export class SimClient {
   private pendingReply = new Map<number, (d: unknown) => void>();
   onFrame: (f: Frame, rate: number) => void = () => {};
   onReady: () => void = () => {};
+  /** time stopped for Decisive Moments (§34.3) */
+  onHeld: (ids: number[]) => void = () => {};
 
   constructor() {
     this.worker = new Worker(new URL("../worker/simWorker.ts", import.meta.url), { type: "module" });
@@ -24,6 +33,7 @@ export class SimClient {
       const m = ev.data;
       if (m.type === "frame") this.onFrame(m.frame, m.yearsPerSecondActual);
       else if (m.type === "ready") this.onReady();
+      else if (m.type === "held") this.onHeld(m.ids);
       else if (m.type === "inspect") {
         this.pending.get(m.reqId)?.(m.info);
         this.pending.delete(m.reqId);
@@ -86,6 +96,25 @@ export class SimClient {
   }
   glimpse(): Promise<{ ok: boolean; msg: string; events: ChronicleEntry[] }> {
     return this.ask({ type: "glimpse" });
+  }
+  // ---- Saga Mode (§34) ----
+  follow(members: SagaMember[], name?: string, hook?: string): Promise<Saga> {
+    return this.ask({ type: "follow", members, name, hook });
+  }
+  unfollow(id: number) {
+    this.send({ type: "unfollow", id });
+  }
+  sagaStops(id: number, stops: SagaStops) {
+    this.send({ type: "sagaStops", id, stops });
+  }
+  sagaMode(on: boolean, great: boolean) {
+    this.send({ type: "sagaMode", on, great });
+  }
+  saga(id: number): Promise<SagaDetail | null> {
+    return this.ask({ type: "saga", id });
+  }
+  stories(): Promise<StoryHint[]> {
+    return this.ask({ type: "stories" });
   }
   inspect(kind: Ref["kind"], id: number): Promise<InspectInfo | null> {
     const reqId = ++this.reqId;

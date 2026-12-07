@@ -1,0 +1,32 @@
+{
+  "_comment": "Decisive Moments (GAME_DESIGN.md §34). kinds: the events that wait at the turn of the year, with their outcome labels; side = which party an outcome favours (0 or 1). nudges: the god's small acts that tip the odds: shift is added to the log-odds of every outcome of the chosen side; kinds lists where the nudge makes sense; {side} is the favoured party, {other} the opponent, {place} where it happens. Powers of the same ids live in powers.json (domain 'Moments', target 'moment').",
+  "kinds": {
+    "siege": { "name": "Siege", "outcomes": { "fall": "the town falls", "hold": "the walls hold" } },
+    "raid": { "name": "Dragon raid", "outcomes": { "slain": "the dragon is slain", "driven": "it is wounded and driven off", "burned": "the town burns", "feeds": "it feeds and flies away" } },
+    "egg_theft": { "name": "Egg theft", "outcomes": { "stolen": "the egg is stolen", "caught": "the thief is caught by the dragons" } },
+    "succession": { "name": "Succession crisis", "outcomes": { "heir": "the heir keeps the throne", "usurper": "the rival seizes it" } },
+    "quest": { "name": "Quest", "outcomes": { "done": "the quest is achieved", "fail": "the quest fails" } }
+  },
+  "nudges": [
+    { "id": "nudge_wind", "name": "A gust of wind", "tier": "W", "shift": 0.45, "visible": false, "kinds": ["siege", "raid", "egg_theft"],
+      "text": "A sudden gust of wind at {place} turned the day for {side}." },
+    { "id": "nudge_fog", "name": "A thick fog", "tier": "W", "shift": 0.5, "visible": false, "kinds": ["siege", "egg_theft", "raid"],
+      "text": "A fog came down over {place} out of a clear sky, and {side} used it." },
+    { "id": "nudge_stumble", "name": "A stumble", "tier": "W", "shift": 0.4, "visible": false, "kinds": ["siege", "succession", "egg_theft", "quest", "raid"],
+      "text": "At the worst moment one of {other} stumbled." },
+    { "id": "nudge_courage", "name": "A moment of courage", "tier": "W", "shift": 0.55, "visible": false, "kinds": ["siege", "raid", "succession", "egg_theft", "quest"],
+      "text": "Courage came over {side} like a warm wind." },
+    { "id": "nudge_doubt", "name": "A seed of doubt", "tier": "W", "shift": 0.5, "visible": false, "kinds": ["siege", "succession", "quest", "raid"],
+      "text": "Doubt crept into the hearts of {other}." },
+    { "id": "nudge_misfire", "name": "A misfire", "tier": "W", "shift": 0.45, "visible": false, "kinds": ["siege", "raid"],
+      "text": "Weapons failed {other} at {place}: a snapped string, a jammed gate, powder gone damp." },
+    { "id": "nudge_herd", "name": "A distracting herd", "tier": "W", "shift": 0.6, "visible": false, "kinds": ["raid", "egg_theft"],
+      "text": "A herd of elk broke from the woods below {place} and drew the dragon's eye." },
+    { "id": "nudge_fever", "name": "A fever breaks", "tier": "W", "shift": 0.5, "visible": false, "kinds": ["succession", "quest"],
+      "text": "A fever broke in the night, and {side} rose clear-headed." },
+    { "id": "nudge_sign", "name": "A sign in the sky", "tier": "B", "shift": 1.1, "visible": true, "kinds": ["siege", "raid", "succession", "egg_theft", "quest"],
+      "text": "A sign blazed in the sky over {place}; everyone took it to mean that the gods were with {side}." },
+    { "id": "nudge_storm", "name": "A storm", "tier": "B", "shift": 1.2, "visible": true, "kinds": ["siege", "raid"],
+      "text": "A storm broke over {place} at the height of it, and fell hardest on {other}." }
+  ]
+}

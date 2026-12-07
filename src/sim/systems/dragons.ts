@@ -1,9 +1,10 @@
 // Dragons and volcanoes (§5, §6, §20 F8/F9, §28): lifecycle, breeding, hunger and provocation raids,
 // Burning Flights, the Dragon Calendar, eruptions and supervolcanoes, succession and wanderers.
+import { momentEmit, onMoment, openMoment, resolving } from "../moments";
 import { eggsAddled, isSpared } from "../god";
 import { townMagic, type ElementId } from "./magic";
 import dragonData from "../../data/dragons.json";
-import { emit, first, grim } from "../chronicle";
+import { emit, first, grim, type EmitInput } from "../chronicle";
 import { CLIMATE } from "./climate";
 import type { Rng } from "../rng";
 import type { Dragon, DragonSpeciesId, Settlement, SimState } from "../state";
@@ -605,9 +606,6 @@ export function raid(state: SimState, rng: Rng, d: Dragon, s: Settlement, why: "
   const str = stageStrength(state, d) * (why === "vengeance" ? 1.8 : 1);
   const pop = settlementPop(s);
   const juvenile = age(state, d) < AGE.YOUNG;
-  const peopleShare = juvenile ? 0.15 : 1 - sp.herdBias * 0.7;
-  // behind a Dragon-Gate (§25) a raid does a third of the harm
-  const gate = s.buildings.includes("gw_dragon_gate") ? 0.3 : 1;
   // a mage kin to the dragon's breath may calm it (§21.2)
   const kin = townMagic(state, s, sp.element as ElementId);
   if (kin > 0 && rng.chance(Math.min(0.6, kin * 0.06))) {
@@ -619,7 +617,58 @@ export function raid(state: SimState, rng: Rng, d: Dragon, s: Settlement, why: "
     }
     return 0;
   }
-  const deaths = killPeople(s, Math.min(pop * 0.1, (pop * 0.004 + 4) * str * peopleShare * rng.range(0.4, 1.6) * gate));
+  // a raid on a capital, a great town, or by a named dragon is a Decisive Moment: it waits for the god (§34.3)
+  const notable = why === "vengeance" || d.legendary || (!!d.name && age(state, d) >= AGE.ADULT) || state.factions[s.faction]?.capital === s.id || pop > 5000;
+  if (notable && !juvenile) {
+    const o = raidOdds(state, d, s, str);
+    const label = cap(dragonLabel(state, d));
+    openMoment(state, {
+      kind: "raid", imp: d.legendary || pop > 20000 ? 4 : 3, tile: s.tile, place: s.name,
+      title: `${label} over ${s.name}`,
+      stakes: `${Math.round(pop).toLocaleString()} souls${d.legendary ? `, and a legend of the skies (${d.kills.toLocaleString()} killed)` : ""}.`,
+      sides: [`the people of ${s.name}`, label],
+      refs: { dragons: [d.id], settlements: [s.id], factions: [s.faction] },
+      outcomes: [
+        { id: "slain", p: o.pKill, side: 0 },
+        { id: "driven", p: Math.min(0.5, Math.max(0.05, o.pKill * 3)), side: 0 },
+        { id: "burned", p: o.pBurn, side: 1 },
+        { id: "feeds", p: Math.max(0.05, 1 - o.pKill - Math.max(0.05, o.pKill * 3) - o.pBurn), side: 1 },
+      ],
+      data: { dragon: d.id, town: s.id, why },
+    });
+    return 0;
+  }
+  return strike(state, rng, d, s, why, "");
+}
+
+function raidOdds(state: SimState, d: Dragon, s: Settlement, str: number): { pKill: number; pBurn: number } {
+  const sp = DRAGON_SPECIES[d.species];
+  const def = defenseOf(state, s);
+  const a = age(state, d);
+  const toughness = a < AGE.YOUNG ? 0.4 : a < AGE.ADULT ? 1 : a < AGE.ELDER ? 1.6 : 2.4;
+  let pKill = (0.001 + def * 0.025 + (settlementPop(s) > 5000 ? 0.003 : 0)) / toughness / (d.legendary ? 2 : 1);
+  if (d.species === "SUN_DRAGON") pKill *= 0.6;
+  const pBurn = a < AGE.YOUNG ? 0 : (sp.burnChance * str * 0.6) / (1 + townMagic(state, s, "FROST") * 0.3);
+  return { pKill, pBurn: Math.min(0.8, pBurn) };
+}
+
+onMoment("raid", {
+  valid: (state, m) => state.dragons[m.data.dragon as number]?.died < 0 && !!state.settlements[m.data.town as number]?.alive,
+  resolve: (state, rng, m, outcome) => {
+    strike(state, rng, state.dragons[m.data.dragon as number], state.settlements[m.data.town as number], m.data.why as "hunger", outcome);
+  },
+});
+
+/** The raid itself; forced = a Moment's outcome ("" rolls as it goes). */
+function strike(state: SimState, rng: Rng, d: Dragon, s: Settlement, why: "hunger" | "provoked" | "vengeance", forced: string): number {
+  const sp = DRAGON_SPECIES[d.species];
+  const str = stageStrength(state, d) * (why === "vengeance" ? 1.8 : 1);
+  const pop = settlementPop(s);
+  const juvenile = age(state, d) < AGE.YOUNG;
+  const peopleShare = juvenile ? 0.15 : 1 - sp.herdBias * 0.7;
+  const gate = s.buildings.includes("gw_dragon_gate") ? 0.3 : 1;
+  const m = forced ? resolving() : null;
+  const deaths = killPeople(s, Math.min(pop * 0.1, (pop * 0.004 + 4) * str * peopleShare * rng.range(0.4, 1.6) * gate) * (forced === "driven" ? 0.35 : forced === "burned" ? 1.4 : 1));
   d.kills += deaths;
   d.raids++;
   // a Greedy elder carries off the town's wealth to its hoard (§28)
@@ -634,7 +683,7 @@ export function raid(state: SimState, rng: Rng, d: Dragon, s: Settlement, why: "
   const pm = pressureMap(state);
   pm[s.id] = (pm[s.id] ?? 0) + 0.2 * str;
   let burned = false;
-  if (!juvenile && rng.chance((sp.burnChance * str * 0.6) / (1 + townMagic(state, s, "FROST") * 0.3))) {
+  if (forced ? forced === "burned" : !juvenile && rng.chance((sp.burnChance * str * 0.6) / (1 + townMagic(state, s, "FROST") * 0.3))) {
     s.burned++;
     burned = true;
     burnRecords(rng, s, 0.15);
@@ -651,7 +700,7 @@ export function raid(state: SimState, rng: Rng, d: Dragon, s: Settlement, why: "
   let pKill = (0.001 + def * 0.025 + (pop > 5000 ? 0.003 : 0)) / toughness / (d.legendary ? 2 : 1);
   if (d.species === "SUN_DRAGON") pKill *= 0.6;
   let outcome = "";
-  if (rng.chance(pKill)) {
+  if (forced ? forced === "slain" : rng.chance(pKill)) {
     if (sp.regen && !guns && rng.chance(sp.regen)) {
       d.wounds++;
       d.avoid[s.id] = state.year + 50;
@@ -668,18 +717,18 @@ export function raid(state: SimState, rng: Rng, d: Dragon, s: Settlement, why: "
         text: `Guns brought down ${dragonLabel(state, d)} over ${s.name}: the first dragon slain by gunpowder.` });
       if (firstKill) return deaths;
     }
-  } else if (rng.chance(pKill * 3)) {
+  } else if (forced ? forced === "driven" : rng.chance(pKill * 3)) {
     d.wounds++;
     d.avoid[s.id] = state.year + 50;
     outcome = `It was wounded and fled, and did not come back.`;
   }
   const big = deaths >= 60 || outcome !== "";
-  if (!big && !rng.chance(0.08)) return deaths;
+  if (!big && !m && !rng.chance(0.08)) return deaths;
   const verb = why === "provoked" ? "came down on" : why === "vengeance" ? "took vengeance on" : "raided";
   const harm = deaths
     ? grim(state, `${deaths.toLocaleString()} were killed${burned ? " and the town burned" : ""}`, `there were ${deaths > 100 ? "heavy " : ""}losses`)
     : burned ? "the granaries burned" : "it took the herds";
-  emit(state, {
+  (m ? (e: EmitInput) => momentEmit(state, m, e) : (e: EmitInput) => emit(state, e))({
     type: "raid", imp: deaths >= 400 || (outcome && d.legendary) ? 4 : big ? 3 : 2, tile: s.tile, dragons: [d.id], settlements: [s.id],
     factions: [s.faction], deaths,
     text: `${cap(dragonLabel(state, d))} ${verb} ${s.name}; ${harm}.${outcome ? " " + outcome : ""}`,
