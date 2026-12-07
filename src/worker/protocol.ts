@@ -24,7 +24,8 @@ export type ToWorker =
   | { type: "sagaStops"; id: number; stops: SagaStops }
   | { type: "sagaMode"; on: boolean; great: boolean }
   | { type: "saga"; reqId: number; id: number }
-  | { type: "stories"; reqId: number };
+  | { type: "stories"; reqId: number }
+  | { type: "atlas"; reqId: number };
 
 export type FromWorker =
   | { type: "ready"; year: number }

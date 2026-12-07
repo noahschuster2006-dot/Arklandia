@@ -3,6 +3,7 @@ import type { ChronicleEntry } from "../sim/state";
 /// <reference lib="webworker" />
 import { heavensSummary } from "../sim/heavensView";
 import { castPower } from "../sim/god";
+import { AtlasRecorder } from "../sim/atlas";
 import { Simulation } from "../sim/sim";
 import { cultureMap } from "../sim/knownWorld";
 import { codexList, techTree, withPortraits, worldOverview } from "../sim/codex";
@@ -29,6 +30,8 @@ const undo: { year: number; snap: ReturnType<Simulation["snapshot"]> }[] = [];
 
 // ---- Saga Mode (§34): the followed stories live here, beside the world, and never change its history ----
 let sagas: Saga[] = [];
+/** the time-lapse atlas (A1): kept beside the sim */
+const atlas = new AtlasRecorder();
 let nextSaga = 0;
 let sagaOn = true;
 /** stop for every great Moment (importance 4+), followed or not */
@@ -50,6 +53,7 @@ function toHold(): number[] {
 /** One step; true if time must stop for a Moment. */
 function stepOnce(): boolean {
   sim!.step();
+  atlas.maybeRecord(sim!.state);
   const ids = toHold();
   if (!ids.length) return false;
   for (const id of ids) heldFor.add(id);
@@ -160,6 +164,8 @@ self.onmessage = (ev: MessageEvent<ToWorker>) => {
         undo.length = 0;
         sagas = [];
         nextSaga = 0;
+        atlas.reset();
+        atlas.record(sim.state);
         heldFor.clear();
         autoFollowed.clear();
         lastResolved = -1;
@@ -292,6 +298,10 @@ self.onmessage = (ev: MessageEvent<ToWorker>) => {
         } : null });
         break;
       }
+      case "atlas":
+        if (!sim) return;
+        post({ type: "reply", reqId: m.reqId, data: atlas.data(sim.state) });
+        break;
       case "stories":
         if (!sim) return;
         post({ type: "reply", reqId: m.reqId, data: storiesWorthWatching(sim.state, sagas) });

@@ -27,6 +27,7 @@ import { HeavensPanel } from "./ui/heavensPanel";
 import { SagaUI } from "./ui/sagas";
 import { DuelScene } from "./ui/duelScene";
 import { EventScene, sceneKindOf } from "./ui/eventScene";
+import { AtlasPanel } from "./ui/atlas";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -56,6 +57,7 @@ let powers: PowersUI;
 let sagas: SagaUI;
 let duel: DuelScene;
 let scene: EventScene;
+let atlas: AtlasPanel;
 /** the speed to go back to when a held Moment unfolds (0: one year, as by +1) */
 let heldResume = 0;
 let heavens: HeavensPanel;
@@ -175,6 +177,10 @@ async function newWorld(next: Partial<SimSetup> | number) {
   setSpeed(0);
   // The worker generates the same world from the same seed; the UI keeps its own copy for drawing.
   world = generateWorld(worldParamsFor(fullSetup(setup)));
+  if (atlas) {
+    void atlas.toggle(false);
+    atlas.world = world;
+  }
   flightsByTile = tileFlightChains(world);
   view.setWorld(world);
   view.setMode(mode);
@@ -647,6 +653,7 @@ function applySettings(st: Settings) {
   heavens?.setReduced(st.reducedMotion);
   if (duel) duel.reduced = st.reducedMotion;
   if (scene) scene.reduced = st.reducedMotion;
+  if (atlas) atlas.reduced = st.reducedMotion;
   if (st.palette !== paletteMode) {
     setPaletteMode(st.palette);
     if (world) {
@@ -784,6 +791,21 @@ async function main() {
     b.onclick = () => sagas.toggle();
     document.getElementById("heavens-btn")!.after(b);
   }
+  atlas = new AtlasPanel(sim);
+  atlas.world = world;
+  atlas.reduced = settings.reducedMotion;
+  {
+    const b = document.createElement("button");
+    b.id = "atlas-btn";
+    b.className = "group";
+    b.title = "Atlas: the whole history of the map, replayed decade by decade";
+    b.textContent = "🗺 Atlas";
+    b.onclick = () => {
+      if (!atlas.open) setSpeed(0);
+      void atlas.toggle();
+    };
+    document.getElementById("sagas-btn")!.after(b);
+  }
   // time stops for a Decisive Moment (§34.3)
   sim.onHeld = (ids) => {
     heldResume = speed;
@@ -834,7 +856,7 @@ async function main() {
   if (import.meta.env.DEV) {
     // Test hook for automated screenshots.
     Object.assign(window, {
-      __ark: { newWorld, heavens: () => heavens, sagas: () => sagas, enterCity, exitCity, seeAs, unsee, view, getWorld: () => world, select: onSelectTile, sim, setSpeed, showEntity, year: () => year, towns: () => towns, duel: () => duel, scene: () => scene },
+      __ark: { newWorld, heavens: () => heavens, sagas: () => sagas, enterCity, exitCity, seeAs, unsee, view, getWorld: () => world, select: onSelectTile, sim, setSpeed, showEntity, year: () => year, towns: () => towns, duel: () => duel, scene: () => scene, atlas: () => atlas },
     });
   }
   const fromHash = /seed=(\d+)/.exec(location.hash);

@@ -1119,7 +1119,20 @@ Liberties taken in M8h:
   - Any importance-3+ entry with a scene has a ▶ button in the Chronicle to replay it.
 - At most 2 scenes wait in a queue; scenes never overlap a duel. Setting: "Scenes for the greatest moments".
 
-Next: A1 atlas and A4 family tree.
+**A1 (done): time-lapse atlas.**
+- The worker keeps a decade-by-decade record (`sim/atlas.ts`): who held each tile (run-length coded), every realm's
+  centre and size, every town's people, and the decade's greatest headline. Past 700 frames it thins the record
+  and halves its pace, so a full 10,000-year run stays small. Rewinding drops the frames past the new year.
+- 🗺 Atlas (top bar) pauses time and opens the replay. You can play or pause, scrub, and pick a pace (1–10
+  decades/s). The map shows the world's biomes, each realm's tint and borders, towns sized by their people, the ten
+  largest realm names, the year, and the decade's headline. Keys: Space, ←/→, Esc.
+- **Export video** replays the whole history and saves it as a WebM file.
+- **Liberties:**
+  - WebM video instead of GIF: browsers record WebM natively; a GIF encoder would add a dependency for a worse file.
+  - The base map uses today's land and biomes (sea-level change is not replayed).
+  - Saga-only filtering is left for A5.
+
+Next: A4 family tree.
 
 **Expansion backlog:** Halflings/Gnomes, Merfolk, sapient elder Sun Dragons.
 

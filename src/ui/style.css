@@ -584,3 +584,12 @@ ul.bestiary li div { color: var(--muted, #b8b0a0); }
 body.reduced-motion #scene { animation: none; }
 .chron-list .replay { margin-left: 6px; padding: 0 5px; font-size: 9px; line-height: 14px; border-radius: 3px; background: rgba(232,194,100,0.15); border: 1px solid rgba(232,194,100,0.35); color: #e8c264; cursor: pointer; vertical-align: 1px; }
 .chron-list .replay:hover { background: rgba(232,194,100,0.35); }
+/* time-lapse atlas (A1) */
+#atlas { position: fixed; inset: var(--top, 60px) 0 0 0; z-index: 8; background: rgba(8,10,14,0.97); display: flex; flex-direction: column; color: #f4ead8; }
+#atlas .atlas-bar { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+#atlas .atlas-bar input[type=range] { flex: 1; }
+#atlas .atlas-year { font-family: var(--serif); min-width: 90px; color: #f3d9a4; }
+#atlas .atlas-stage { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+#atlas .atlas-stage canvas { max-width: 100%; max-height: 100%; box-shadow: 0 6px 30px rgba(0,0,0,0.6); }
+#atlas .atlas-head { padding: 6px 14px 10px; font-family: var(--serif); text-align: center; min-height: 1.6em; color: #d8cdb8; }
+#atlas.recording .atlas-bar::after { content: "● recording"; color: #e0574f; font-size: 0.85em; }

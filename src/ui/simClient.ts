@@ -1,4 +1,5 @@
 // UI-side handle on the simulation worker.
+import type { AtlasData } from "../sim/atlas";
 import type { HeavensSummary } from "../sim/heavensView";
 import type { ChronicleEntry } from "../sim/state";
 import type { CodexQuery, CodexResult, TechTree, WorldOverview } from "../sim/codex";
@@ -112,6 +113,9 @@ export class SimClient {
   }
   saga(id: number): Promise<SagaDetail | null> {
     return this.ask({ type: "saga", id });
+  }
+  atlas(): Promise<AtlasData> {
+    return this.ask({ type: "atlas" }) as Promise<AtlasData>;
   }
   stories(): Promise<StoryHint[]> {
     return this.ask({ type: "stories" });
