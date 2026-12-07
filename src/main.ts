@@ -28,6 +28,7 @@ import { SagaUI } from "./ui/sagas";
 import { DuelScene } from "./ui/duelScene";
 import { EventScene, sceneKindOf } from "./ui/eventScene";
 import { AtlasPanel } from "./ui/atlas";
+import { FamilyTreePanel } from "./ui/familyTree";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -58,6 +59,7 @@ let sagas: SagaUI;
 let duel: DuelScene;
 let scene: EventScene;
 let atlas: AtlasPanel;
+let ftree: FamilyTreePanel;
 /** the speed to go back to when a held Moment unfolds (0: one year, as by +1) */
 let heldResume = 0;
 let heavens: HeavensPanel;
@@ -181,6 +183,7 @@ async function newWorld(next: Partial<SimSetup> | number) {
     void atlas.toggle(false);
     atlas.world = world;
   }
+  ftree?.close();
   flightsByTile = tileFlightChains(world);
   view.setWorld(world);
   view.setMode(mode);
@@ -500,6 +503,8 @@ function bindInspector() {
     if (crumb) return goHistory(Number(crumb.dataset.crumb));
     const see = target.closest("[data-seeas]") as HTMLElement | null;
     if (see) return void seeAs(Number(see.dataset.seeas));
+    const ft = target.closest("[data-ftree]") as HTMLElement | null;
+    if (ft) return void ftree.show(Number(ft.dataset.ftree), "new", ft.dataset.focus ? Number(ft.dataset.focus) : undefined);
     const tree = target.closest("[data-tree]") as HTMLElement | null;
     if (tree) return codex.showTree(Number(tree.dataset.tree));
     const enter = target.closest("[data-city]") as HTMLElement | null;
@@ -781,6 +786,11 @@ async function main() {
     focusTile: (t) => view.focusTile(t),
     resume: () => (heldResume > 0 ? setSpeed(heldResume) : sim.step(1)),
     glimpse: () => void powers.glimpse(),
+    familyTree: (h) => void ftree.show(h),
+    atlas: (factions, title) => {
+      setSpeed(0);
+      void atlas.toggle(true, { factions, title });
+    },
   });
   {
     const b = document.createElement("button");
@@ -791,6 +801,8 @@ async function main() {
     b.onclick = () => sagas.toggle();
     document.getElementById("heavens-btn")!.after(b);
   }
+  ftree = new FamilyTreePanel(sim);
+  ftree.onOpen = (kind, id) => void showEntity(kind, id);
   atlas = new AtlasPanel(sim);
   atlas.world = world;
   atlas.reduced = settings.reducedMotion;
@@ -856,7 +868,7 @@ async function main() {
   if (import.meta.env.DEV) {
     // Test hook for automated screenshots.
     Object.assign(window, {
-      __ark: { newWorld, heavens: () => heavens, sagas: () => sagas, enterCity, exitCity, seeAs, unsee, view, getWorld: () => world, select: onSelectTile, sim, setSpeed, showEntity, year: () => year, towns: () => towns, duel: () => duel, scene: () => scene, atlas: () => atlas },
+      __ark: { newWorld, heavens: () => heavens, sagas: () => sagas, enterCity, exitCity, seeAs, unsee, view, getWorld: () => world, select: onSelectTile, sim, setSpeed, showEntity, year: () => year, towns: () => towns, duel: () => duel, scene: () => scene, atlas: () => atlas, ftree: () => ftree },
     });
   }
   const fromHash = /seed=(\d+)/.exec(location.hash);

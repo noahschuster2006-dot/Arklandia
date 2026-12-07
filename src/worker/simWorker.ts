@@ -4,6 +4,7 @@ import type { ChronicleEntry } from "../sim/state";
 import { heavensSummary } from "../sim/heavensView";
 import { castPower } from "../sim/god";
 import { AtlasRecorder } from "../sim/atlas";
+import { familyTree } from "../sim/familyTree";
 import { Simulation } from "../sim/sim";
 import { cultureMap } from "../sim/knownWorld";
 import { codexList, techTree, withPortraits, worldOverview } from "../sim/codex";
@@ -298,6 +299,10 @@ self.onmessage = (ev: MessageEvent<ToWorker>) => {
         } : null });
         break;
       }
+      case "familyTree":
+        if (!sim) return;
+        post({ type: "reply", reqId: m.reqId, data: familyTree(sim.state, m.house) });
+        break;
       case "atlas":
         if (!sim) return;
         post({ type: "reply", reqId: m.reqId, data: atlas.data(sim.state) });

@@ -30,6 +30,10 @@ export interface SagaHooks {
   duel: (m: MomentView) => void;
   /** play the scene of a resolved Moment (A2) */
   scene?: (m: MomentView) => void;
+  /** open a House's family tree (A4) */
+  familyTree?: (house: number) => void;
+  /** replay the atlas showing only these realms (A1) */
+  atlas?: (factions: number[], title: string) => void;
 }
 
 interface Settings {
@@ -303,7 +307,9 @@ export class SagaUI {
       `<div class="sg-detail" style="--sc:${s.color}"><h2><span class="sg-dot" style="background:${s.color}"></span>${esc(s.name)}</h2>` +
       (s.hook ? `<div class="sub hook">${esc(s.hook)}</div>` : "") +
       `<div class="stakes">${esc(s.stakes)}</div>` +
-      `<div class="sg-members">${s.members.map((m) => `<a class="ref" data-member="${m.kind}:${m.id}">${m.kind === "war" ? "the war" : `open ${m.kind}`}</a>`).join(" · ")}</div>` +
+      `<div class="sg-members">${s.members.map((m) => `<a class="ref" data-member="${m.kind}:${m.id}">${m.kind === "war" ? "the war" : `open ${m.kind}`}</a>` +
+        (m.kind === "house" && this.hooks.familyTree ? ` · <a class="ref" data-ftree-saga="${m.id}">family tree</a>` : "")).join(" · ")}` +
+        (this.hooks.atlas && d.timeline.some((e) => e.factions?.length) ? ` · <a class="ref" data-saga-atlas>atlas</a>` : "") + `</div>` +
       moments +
       `<h3>Timeline</h3><ol class="sg-timeline">${d.timeline.slice().reverse().map((e) => `<li class="imp${e.imp}"><span class="yr">${e.year}</span><a data-entry="${e.id}">${e.divine ? `<span class="divine${e.divine === "hidden" ? " unseen" : ""}">${e.divine === "seen" ? "✦" : "✧"}</span>` : ""}${esc(e.text)}</a></li>`).join("") || `<li class="sub">Nothing has happened in this tale yet.</li>`}</ol></div>`;
     this.panel.scrollTop = scroll;
@@ -350,6 +356,17 @@ export class SagaUI {
       const e = this.timeline.find((x) => x.id === Number(el!.dataset.entry));
       if (e) this.hooks.pickEntry(e);
       return;
+    }
+    if ((el = q("[data-ftree-saga]"))) return this.hooks.familyTree?.(Number(el.dataset.ftreeSaga));
+    if (q("[data-saga-atlas]")) {
+      // the realms this tale is about: those its timeline names most
+      const n = new Map<number, number>();
+      // (recent and important entries weigh more, so a tale's own realm outranks old enemies)
+      const last = this.timeline.reduce((m, e) => Math.max(m, e.year), 0);
+      for (const e of this.timeline) for (const f of e.factions ?? []) n.set(f, (n.get(f) ?? 0) + e.imp * (last - e.year < 100 ? 2 : 1));
+      const top = [...n].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([f]) => f);
+      const s = this.sagas.find((x) => x.id === this.detail);
+      return this.hooks.atlas?.(top, s?.name ?? "");
     }
     if ((el = q("[data-member]"))) {
       const [kind, id] = el.dataset.member!.split(":");

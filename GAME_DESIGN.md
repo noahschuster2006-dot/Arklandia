@@ -1130,9 +1130,44 @@ Liberties taken in M8h:
 - **Liberties:**
   - WebM video instead of GIF: browsers record WebM natively; a GIF encoder would add a dependency for a worse file.
   - The base map uses today's land and biomes (sea-level change is not replayed).
-  - Saga-only filtering is left for A5.
+  - Filtering to one saga came with A5.
 
-Next: A4 family tree.
+**A4 (done): family-tree viewer.**
+- "Open the family tree ▸" on every House card, and on a character's card, which centres the tree on them.
+- `sim/familyTree.ts` lays out each member under their parent of the same House. Each card shows:
+  - a portrait, life years, title or role, and marks (🐉 rider, ✦ mage, ⚔ champion);
+  - their dragon;
+  - their spouse with the spouse's House; a spouse of another species or culture is marked ⚭ in green, with their
+    people.
+- A member who founded a **cadet branch** shows "⤷ House X". Click it to open that branch's tree; Back returns, and
+  the branch's header links to its parent House.
+- The side bar lists the line's **dragons** (and their riders) and all its cadet branches.
+- "Only lines that go on" (on by default for Houses of 60+ members) hides lines that ended without living heirs or
+  branches. Any card folds or unfolds its descendants. Zoom with +/− or Ctrl+wheel; portraits are drawn as they
+  scroll into view, so a 900-member House stays smooth.
+- **Liberties and observations:**
+  - The tree also opens from a House saga (see A5).
+  - Marriages across species are rare in practice: they need the hybrid people to exist first (§9.6), and notables
+    marry within their realm. Cross-culture marriages are also rare (2 of ~2,000 by Y1000, seed 11). Revisit in the
+    M9 balance pass.
+
+**A5 (done): story threads.** `storyThreads()` in `sim/sagas.ts` reads the record and the state and finds stories
+as they form. It is read-only: finding a story never changes it. It finds:
+- **holy wars** still being fought;
+- **feuds**: two living Houses whose blood met at least twice in 300 years in duels, usurpations or contested thrones;
+- **a House rising**: 10–80 years old and already ruling a realm;
+- **a House failing**: 150+ years old and 30+ strong, down to its last one or two;
+- **a dragon's grudge** against a living town.
+
+These join the first-pass list ("Stories worth watching", now up to 14), each with its hook and a Follow button;
+once followed, a story has its own timeline.
+
+In the saga panel:
+- a House member links to its **family tree** (A4);
+- any saga with realms opens the **atlas** filtered to it (A1). It shows only the tale's realms, picked from its
+  timeline with recent and important entries weighted more, tinted and named while the rest fade.
+
+Next: M9 tune and polish, then packaging the game for easy download and play.
 
 **Expansion backlog:** Halflings/Gnomes, Merfolk, sapient elder Sun Dragons.
 

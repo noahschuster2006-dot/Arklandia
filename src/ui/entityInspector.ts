@@ -113,6 +113,7 @@ function character(i: CharacterInfo) {
     (i.magic ? row("Magic", `<span class="swatch" style="background:${i.magic.color}"></span>${esc(i.magic.element)}, ${["", "first", "second", "third", "fourth", "fifth", "sixth"][i.magic.rank] ?? i.magic.rank} rank · ${i.magic.learned ? "learned from a Codex" : "gifted"}${MAGE_FATE[i.magic.fate] ? ` · ${MAGE_FATE[i.magic.fate]}` : ""}${i.magic.codex ? " · wrote a Codex" : ""}`) : "") +
     `<h3>Traits</h3><div class="traits">${traits}</div>` +
     `<h3>Children</h3>${charList(i.children)}` +
+    (i.house ? `<button class="tree-btn" data-ftree="${i.house.id}" data-focus="${i.id}">Open the family tree ▸</button>` : "") +
     `<h3>Deeds</h3>${eventList(i.deeds)}`
   );
 }
@@ -127,6 +128,7 @@ function house(i: HouseInfo) {
     row("Founder", link(i.founder)) +
     row("Seat", link(i.seat)) +
     row("Dead members", num(i.dead)) +
+    `<button class="tree-btn" data-ftree="${i.id}">Open the family tree ▸</button>` +
     (i.branches.length ? `<h3>Cadet branches</h3><div class="chips">${i.branches.map((b) => link(b)).join(" ")}</div>` : "") +
     `<h3>Living members</h3>${charList(i.living, "None. The line has ended.")}` +
     `<h3>History</h3>${eventList(i.events)}`

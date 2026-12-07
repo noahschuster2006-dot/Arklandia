@@ -328,5 +328,64 @@ export function storiesWorthWatching(state: SimState, sagas: Saga[]): StoryHint[
     const [a, b] = top[0].split(":").map(Number);
     add({ members: [{ kind: "faction", id: a }, { kind: "faction", id: b }], name: `${state.factions[a].name} and ${state.factions[b].name}`, hook: `${top[1]} wars between them, and counting.` });
   }
-  return out.slice(0, 10);
+  // threads found in the record (A5): holy wars, feuds between Houses, a House rising or failing, a dragon's grudge
+  for (const h of storyThreads(state)) add(h);
+  return out.slice(0, 14);
+}
+
+/** Ongoing stories spotted in the Chronicle and the state (A5). Read-only: finding a story never changes it. */
+export function storyThreads(state: SimState): StoryHint[] {
+  const out: StoryHint[] = [];
+  // holy wars still being fought
+  for (const w of wars(state)) {
+    if (w.end >= 0 || !w.name.startsWith("Holy War")) continue;
+    const a = state.factions[w.a], b = state.factions[w.b];
+    out.push({ members: [{ kind: "war", id: w.id }], name: w.name, hook: `${a?.name ?? "The faithful"} against ${b?.name ?? "the unbelievers"}, for ${w.cause}, since Y${w.start}.` });
+    break;
+  }
+  // feuds: two Houses whose blood keeps meeting in duels, usurpations and contested thrones
+  const since = state.year - 300;
+  const pairs = new Map<string, { n: number; first: number }>();
+  for (let i = state.chronicle.length - 1; i >= 0; i--) {
+    const e = state.chronicle[i];
+    if (e.year < since) break;
+    if (e.type !== "duel" && e.type !== "usurpation" && e.type !== "succession_crisis") continue;
+    const hs = new Set<number>(e.houses ?? []);
+    for (const c of e.chars ?? []) { const h = state.characters[c]?.house; if (h !== undefined && h >= 0) hs.add(h); }
+    const list = [...hs].filter((h) => state.houses[h]).sort((x, y) => x - y);
+    for (let x = 0; x < list.length; x++) for (let y = x + 1; y < list.length; y++) {
+      const k = `${list[x]}:${list[y]}`;
+      const p = pairs.get(k) ?? { n: 0, first: e.year };
+      p.n++;
+      p.first = Math.min(p.first, e.year);
+      pairs.set(k, p);
+    }
+  }
+  const feud = [...pairs].filter(([k, p]) => p.n >= 2 && k.split(":").every((h) => state.houses[Number(h)].extinct < 0)).sort((a, b) => b[1].n - a[1].n)[0];
+  if (feud) {
+    const [a, b] = feud[0].split(":").map((x) => state.houses[Number(x)]);
+    out.push({ members: [{ kind: "house", id: a.id }, { kind: "house", id: b.id }], name: `${a.name} and ${b.name}`, hook: `A feud: ${feud[1].n} times their blood has met in steel or over a throne since Y${feud[1].first}.` });
+  }
+  // a House rising: young, and already wearing a crown
+  const rising = state.factions.filter((f) => f.alive && state.houses[f.rulingHouse] && state.houses[f.rulingHouse].extinct < 0 && state.year - state.houses[f.rulingHouse].founded < 80 && state.year - state.houses[f.rulingHouse].founded >= 10)
+    .sort((a, b) => b.pop - a.pop)[0];
+  if (rising) {
+    const h = state.houses[rising.rulingHouse];
+    out.push({ members: [{ kind: "house", id: h.id }], name: `House ${h.name}`, hook: `Founded only ${state.year - h.founded} years ago, and already wearing the crown of ${rising.name}.` });
+  }
+  // a House failing: once great, now down to its last few
+  const failing = state.houses.filter((h) => h.extinct < 0 && h.living > 0 && h.living <= 2 && h.members.length >= 30 && state.year - h.founded > 150)
+    .sort((a, b) => b.members.length - a.members.length)[0];
+  if (failing) out.push({ members: [{ kind: "house", id: failing.id }], name: `House ${failing.name}`, hook: `${failing.members.length} have borne its name since Y${Math.max(0, failing.founded)}; ${failing.living === 1 ? "one remains" : "two remain"}.` });
+  // a dragon's grudge against one town
+  for (const id of state.livingDragons) {
+    const d = state.dragons[id];
+    if (!d.name) continue;
+    const g = Object.entries(d.grudge).filter(([, y]) => y > state.year).map(([t]) => state.settlements[Number(t)]).find((t) => t?.alive);
+    if (g) {
+      out.push({ members: [{ kind: "dragon", id: d.id }], name: d.name, hook: `It keeps coming back to ${g.name}.` });
+      break;
+    }
+  }
+  return out;
 }

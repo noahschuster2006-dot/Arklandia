@@ -29,6 +29,8 @@ export class AtlasPanel {
   private recorder: MediaRecorder | null = null;
   world: World | null = null;
   reduced = false;
+  /** a saga's realms (A5): only these are tinted and named */
+  private focus: Set<number> | null = null;
 
   constructor(private host: AtlasHost) {
     this.el = document.createElement("div");
@@ -77,7 +79,9 @@ export class AtlasPanel {
     return !this.el.classList.contains("hidden");
   }
 
-  async toggle(on = !this.open): Promise<void> {
+  async toggle(on = !this.open, focus?: { factions: number[]; title: string }): Promise<void> {
+    this.focus = on && focus?.factions.length ? new Set(focus.factions) : null;
+    this.el.querySelector(".atlas-bar b")!.textContent = this.focus ? `Atlas · ${focus!.title}` : "Atlas";
     if (!on) {
       this.setPlaying(false);
       this.el.classList.add("hidden");
@@ -166,9 +170,11 @@ export class AtlasPanel {
     c.drawImage(this.base, 0, 0);
     const colors = new Map(f.realms.map((r) => [r.id, r.color]));
     c.globalAlpha = 0.55;
+    const fx = this.focus;
     for (let t = 0; t < g.count; t++) {
       const o = this.owner[t];
       if (o < 0) continue;
+      c.globalAlpha = !fx ? 0.55 : fx.has(o) ? 0.75 : 0.1;
       c.fillStyle = `#${(colors.get(o) ?? 0x999999).toString(16).padStart(6, "0")}`;
       this.hex(c, t);
     }
@@ -201,11 +207,11 @@ export class AtlasPanel {
       c.fill();
     }
     // the great realms' names
-    const big = [...f.realms].sort((a, b) => b.area - a.area).slice(0, 10);
+    const big = fx ? f.realms.filter((r) => fx.has(r.id)) : [...f.realms].sort((a, b) => b.area - a.area).slice(0, 10);
     c.textAlign = "center";
     c.textBaseline = "middle";
     for (const r of big) {
-      if (r.area < 6) continue;
+      if (r.area < 6 && !fx) continue;
       const size = Math.max(10, Math.min(22, 8 + Math.sqrt(r.area) * 1.1));
       c.font = `600 ${size}px Georgia, serif`;
       c.lineWidth = 3;
