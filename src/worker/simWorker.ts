@@ -92,7 +92,7 @@ function sendFrame() {
   const st = sim.state;
   frame.moments = pendingMoments(st, sagas);
   const M = momentsOf(st);
-  frame.resolved = M.recent.filter((m) => m.id > lastResolved).map((m) => momentView(st, m, sagas)).filter((m) => m.sagas.length || m.hands.some((h) => h.god < 0) || heldFor.has(m.id));
+  frame.resolved = M.recent.filter((m) => m.id > lastResolved).map((m) => momentView(st, m, sagas)).filter((m) => m.sagas.length || m.hands.some((h) => h.god === -1) || heldFor.has(m.id) || !!m.duel?.renowned);
   if (M.recent.length) lastResolved = Math.max(lastResolved, M.recent[M.recent.length - 1].id);
   // champions are sagas from the start (§34.5)
   for (const c of frame.god.champions) {

@@ -71,7 +71,7 @@ export class HeavensPanel {
     const d = this.data;
     (this.root.querySelector(".hv-head .sub") as HTMLElement).textContent = !d.active
       ? "True God: no idols have been raised; only your Throne stands here."
-      : `${d.pantheons.filter((p) => !p.faded).length} living heavens · ${d.believers.toLocaleString()} believe in you${d.war >= 0 ? " · WAR IN HEAVEN" : ""}`;
+      : `${d.pantheons.filter((p) => !p.faded).length} living heavens · ${d.believers.toLocaleString()} believe in you${d.war >= 0 ? " · WAR IN HEAVEN" : ""}${d.godWars.length ? ` · ${d.godWars.map((w) => w.name).join(" · ")}` : ""}`;
     this.layout();
   }
 
@@ -180,6 +180,17 @@ export class HeavensPanel {
       this.god(c, d, t * slow, k);
     }
     c.globalAlpha = 1;
+    // wars of the gods (§35.6): lightning crackles between the two
+    for (const gw of this.data?.godWars ?? []) {
+      const a = pos.get(gw.a), b = pos.get(gw.b);
+      if (!a || !b || Math.sin(t * 5 + gw.a) < 0.3) continue;
+      c.strokeStyle = "rgba(255,150,110,0.9)";
+      c.lineWidth = 2 * k;
+      c.beginPath();
+      c.moveTo(a.x, a.y);
+      for (let i = 1; i <= 10; i++) c.lineTo(a.x + ((b.x - a.x) * i) / 10 + (Math.random() - 0.5) * 24 * k, a.y + ((b.y - a.y) * i) / 10 + (Math.random() - 0.5) * 24 * k);
+      c.stroke();
+    }
     // War in Heaven: lightning between the usurper and the Throne
     if (war) {
       const u = pos.get(this.data!.war);

@@ -26,6 +26,8 @@ export interface SagaHooks {
   resume: () => void;
   /** the label of an entity, for the rivalry button */
   glimpse: () => void;
+  /** play a watched duel (§35.8) */
+  duel: (m: MomentView) => void;
 }
 
 interface Settings {
@@ -137,7 +139,9 @@ export class SagaUI {
     }
     // a held Moment that resolved shows its outcome
     for (const r of f.resolved ?? []) {
-      if (this.held.includes(r.id) || r.hands.some((h) => h.god < 0)) {
+      // a duel plays its scene when it is watched: followed in a saga, held for the god, or touched by its hand
+      if (r.duel && r.resolved && (r.sagas.length || this.held.includes(r.id) || r.hands.some((h) => h.god === -1))) this.hooks.duel(r);
+      if (this.held.includes(r.id) || r.hands.some((h) => h.god === -1)) {
         this.result = r;
         this.resultAt = performance.now();
       }
@@ -288,7 +292,7 @@ export class SagaUI {
       ? `<h3>Decisive Moments</h3><ul class="sg-moments">${d.moments.map((m) => {
         const side = m.odds.find((o) => o.id === m.resolved)?.side ?? -1;
         const p = m.odds.find((o) => o.id === m.resolved)?.p ?? 0;
-        return `<li><b>${esc(m.title)}</b> <span class="sub">Y${m.year}</span><div>${m.resolved ? `${esc(KINDS[m.kind]?.outcomes[m.resolved] ?? m.resolved)} <span class="sub">(${Math.round(p * 100)}%${side >= 0 ? `, for ${esc(m.sides[side])}` : ""})</span>` : `<span class="sub">it passed</span>`}${m.hands.some((h) => h.god < 0) ? ` <span class="divine" title="You laid a hand on it">✦</span>` : ""}</div></li>`;
+        return `<li><b>${esc(m.title)}</b> <span class="sub">Y${m.year}</span><div>${m.resolved ? `${esc(label(m, m.resolved))} <span class="sub">(${Math.round(p * 100)}%${side >= 0 ? `, for ${esc(m.sides[side])}` : ""})</span>` : `<span class="sub">it passed</span>`}${m.hands.some((h) => h.god === -1) ? ` <span class="divine" title="You laid a hand on it">✦</span>` : ""}</div></li>`;
       }).join("")}</ul>`
       : "";
     this.panel.innerHTML = `<div class="sg-head"><button data-back>‹ Sagas</button><button class="close" data-close aria-label="Close">×</button></div>` +
@@ -392,7 +396,7 @@ export class SagaUI {
       this.card.className = `panel resolved side${side}`;
       this.card.innerHTML = `<button class="close" data-x aria-label="Close">×</button>` +
         `<div class="mo-kind">${esc(KINDS[r.kind]?.name ?? r.kind)} · Year ${r.year}</div><h2>${esc(r.title)}</h2>` +
-        (r.resolved ? `<div class="mo-outcome">${esc(cap(KINDS[r.kind]?.outcomes[r.resolved] ?? r.resolved))}<span class="sub"> · it had ${Math.round((o?.p ?? 0) * 100)}% odds</span></div>` : `<div class="mo-outcome sub">The moment passed: its cause was gone before the year turned.</div>`) +
+        (r.resolved ? `<div class="mo-outcome">${esc(cap(label(r, r.resolved)))}<span class="sub"> · it had ${Math.round((o?.p ?? 0) * 100)}% odds</span></div>` : `<div class="mo-outcome sub">The moment passed: its cause was gone before the year turned.</div>`) +
         (r.text ? `<p class="mo-text">${esc(r.text)}</p>` : "") +
         `<div class="mo-actions"><button data-x>Close</button></div>`;
       return;
@@ -401,10 +405,10 @@ export class SagaUI {
     if (!m) return this.hideCard();
     const g = this.god;
     const favor = g?.sandbox ? Infinity : g?.favor ?? 0;
-    const bar = m.odds.map((o) => `<span class="mo-seg side${o.side}" style="flex:${Math.max(0.5, o.p * 100)}" title="${esc(KINDS[m.kind]?.outcomes[o.id] ?? o.id)}: ${Math.round(o.p * 100)}%"></span>`).join("");
-    const legend = m.odds.map((o) => `<li class="side${o.side}"><span class="sw"></span>${esc(cap(KINDS[m.kind]?.outcomes[o.id] ?? o.id))} <b>${o.p < 0.01 ? "<1" : Math.round(o.p * 100)}%</b></li>`).join("");
+    const bar = m.odds.map((o) => `<span class="mo-seg side${o.side}" style="flex:${Math.max(0.5, o.p * 100)}" title="${esc(label(m, o.id))}: ${Math.round(o.p * 100)}%"></span>`).join("");
+    const legend = m.odds.map((o) => `<li class="side${o.side}"><span class="sw"></span>${esc(cap(label(m, o.id)))} <b>${o.p < 0.01 ? "<1" : Math.round(o.p * 100)}%</b></li>`).join("");
     const hands = m.hands.length
-      ? `<ul class="mo-hands">${m.hands.map((h) => `<li class="side${h.side}">${h.god < 0 ? `<span class="divine">✦</span>` : `<span class="godhand">☁</span>`} ${esc(h.text)}</li>`).join("")}</ul>`
+      ? `<ul class="mo-hands">${m.hands.map((h) => `<li class="side${h.side}">${h.god === -1 ? `<span class="divine">✦</span>` : h.god === -2 ? `<span class="mortal">⚔</span>` : `<span class="godhand">☁</span>`} ${esc(h.text)}</li>`).join("")}</ul>`
       : "";
     const nudges = NUDGES.filter((n) => n.kinds.includes(m.kind));
     const col = (side: 0 | 1) => {
@@ -412,7 +416,7 @@ export class SagaUI {
       return `<div class="mo-col side${side}"><div class="mo-side"><b>${esc(m.sides[side])}</b> <span class="sub">${Math.round(now * 100)}%</span></div>` +
         nudges.map((n) => {
           const c = TIERS[n.tier]?.cost ?? 0;
-          const laid = m.hands.some((h) => h.god < 0 && h.power === n.id && h.side === side);
+          const laid = m.hands.some((h) => h.god === -1 && h.power === n.id && h.side === side);
           const after = this.preview(m, side, n.shift);
           return `<button class="mo-nudge${n.visible ? " seen" : ""}" data-nudge="${n.id}" data-side="${side}" ${laid || c > favor ? "disabled" : ""} title="${n.visible ? "A sign everyone sees: if it comes true, it is believed" : "Unseen: no one will know"} · ${c} Favor">` +
             `${esc(n.name)}<span class="delta">${laid ? "laid" : `→ ${Math.round(after * 100)}%`}</span><span class="cost">${c}</span></button>`;
@@ -425,7 +429,7 @@ export class SagaUI {
     const queue = this.held.length > 1 ? `<span class="mo-queue"><button data-prev ${this.shown ? "" : "disabled"}>‹</button> ${this.shown + 1} of ${this.held.length} <button data-next ${this.shown < this.held.length - 1 ? "" : "disabled"}>›</button></span>` : "";
     // the last outcome stays in view a moment when time stops again at once
     const prev = r && performance.now() - this.resultAt < 9000 && r.resolved
-      ? `<div class="mo-prev side${r.odds.find((x) => x.id === r.resolved)?.side ?? -1}"><b>${esc(r.title)}:</b> ${esc(cap(KINDS[r.kind]?.outcomes[r.resolved] ?? r.resolved))}.${r.text ? ` <span class="sub">${esc(r.text)}</span>` : ""}</div>` : "";
+      ? `<div class="mo-prev side${r.odds.find((x) => x.id === r.resolved)?.side ?? -1}"><b>${esc(r.title)}:</b> ${esc(cap(label(r, r.resolved)))}.${r.text ? ` <span class="sub">${esc(r.text)}</span>` : ""}</div>` : "";
     this.card.className = "panel";
     this.card.innerHTML = prev + `<button class="close" data-x aria-label="Close (the Moment still waits)">×</button>` +
       `<div class="mo-kind">${esc(KINDS[m.kind]?.name ?? m.kind)} · Year ${m.year} · ${m.sagas.map((id) => this.dot(id)).join("")}${queue}</div>` +
@@ -497,3 +501,5 @@ export class SagaUI {
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** an outcome's words, with the sides' names in them */
+const label = (m: MomentView, id: string) => (KINDS[m.kind]?.outcomes[id] ?? id).replace(/\{a\}/g, m.sides[0]).replace(/\{b\}/g, m.sides[1]);

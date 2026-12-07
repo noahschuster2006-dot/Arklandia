@@ -8,7 +8,7 @@ import data from "../../data/pantheons.json";
 import { emit, first, grim } from "../chronicle";
 import { TECH_INDEX } from "../content";
 import { personName } from "../culture";
-import { applyPower, godOf, POWER_BY_ID, powerCost, type Fx, type FxResult, type PowerDef } from "../god";
+import { applyPower, godOf, powerCost, type Fx, type FxResult, type PowerDef } from "../god";
 import type { Rng } from "../rng";
 import { drift } from "../soundChanges";
 import type { Character, ChronicleEntry, Faction, SimState } from "../state";
@@ -127,7 +127,7 @@ export interface Myth {
   sourceYear: number;
   year: number;
 }
-interface Heavens {
+export interface Heavens {
   gods: Deity[];
   pantheons: Pantheon[];
   myths: Myth[];
@@ -143,8 +143,8 @@ export const godsActive = (state: SimState) => state.setup.divinity !== "TRUE_GO
 export const heavensOf = (state: SimState): Heavens =>
   ((state.ext.heavens as Heavens) ??= { gods: [], pantheons: [], myths: [], exp: {}, last: -1, mythed: {}, rulers: {}, war: -1 });
 export const godName = (g: Deity, culture = -1) => g.names[culture] ?? g.name;
-const alive = (g: Deity) => g.faded < 0;
-const godsOf = (H: Heavens, p: Pantheon) => H.gods.filter((g) => g.pantheon === p.id && alive(g));
+export const alive = (g: Deity) => g.faded < 0;
+export const godsOf = (H: Heavens, p: Pantheon) => H.gods.filter((g) => g.pantheon === p.id && alive(g));
 const cultureLabel = (state: SimState, p: Pantheon) => state.cultures[p.culture]?.name ?? "the old people";
 
 // ---- birth of gods --------------------------------------------------------------------------------------
@@ -265,7 +265,7 @@ function culturesOf(state: SimState, e: ChronicleEntry): number[] {
   }
   return out;
 }
-const pantheonOfCulture = (state: SimState, H: Heavens, c: number): Pantheon | undefined => H.pantheons[state.cultures[c]?.pantheon ?? -1];
+export const pantheonOfCulture = (state: SimState, H: Heavens, c: number): Pantheon | undefined => H.pantheons[state.cultures[c]?.pantheon ?? -1];
 
 /** What happens to a people becomes their gods' domains, and some events touch the Heavens directly. */
 function scanEvents(state: SimState, rng: Rng, H: Heavens): void {
@@ -617,7 +617,7 @@ function stages(state: SimState, rng: Rng, H: Heavens): void {
   }
 }
 
-const tileOfPantheon = (state: SimState, p: Pantheon) => state.settlements[state.factions[p.reach[0] ?? -1]?.capital ?? -1]?.tile ?? -1;
+export const tileOfPantheon = (state: SimState, p: Pantheon) => state.settlements[state.factions[p.reach[0] ?? -1]?.capital ?? -1]?.tile ?? -1;
 
 function styleFor(state: SimState, rng: Rng, H: Heavens, p: Pantheon): StyleDef {
   const c = state.cultures[p.culture];
@@ -1017,7 +1017,6 @@ export const HEAVEN_EFFECTS: Record<string, Fx> = {
   },
 };
 export const HEAVEN_POWER_IDS = Object.keys(HEAVEN_EFFECTS);
-void POWER_BY_ID;
 
 // ---- other gods' hands on a Decisive Moment (§34.3) ----------------------------------------------------
 const HAND_DOMAINS: Record<string, string[]> = {

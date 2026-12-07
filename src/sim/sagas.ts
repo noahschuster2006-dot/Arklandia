@@ -5,6 +5,9 @@ import { godOf } from "./god";
 import { momentsOf, odds, type Moment } from "./moments";
 import type { ChronicleEntry, SimState } from "./state";
 import { T } from "./state";
+import { DRAGON_SPECIES } from "./systems/dragons";
+import { portraitSeed, type PortraitSeed } from "./view";
+import { armsOf } from "./systems/arms";
 import { wars } from "./systems/politics";
 
 export type SagaKind = "character" | "house" | "faction" | "dragon" | "war";
@@ -186,13 +189,39 @@ export interface MomentView {
   refs: Moment["refs"];
   /** sagas it belongs to */
   sagas: number[];
+  /** a duel's two fighters (§35.8), for the duel scene */
+  duel?: { renowned: boolean; why: string; fighters: DuelFighter[] };
   /** after resolution: outcome id ("" = it passed) and what the Chronicle said */
   resolved?: string;
   text?: string;
 }
+export interface DuelFighter {
+  kind: "character" | "dragon";
+  id: number;
+  name: string;
+  portrait?: PortraitSeed;
+  /** a dragon's colour and age */
+  color?: string;
+  age?: number;
+  legendary?: boolean;
+  /** what they carry (§35.2) */
+  arm: string;
+}
+function fighter(state: SimState, kind: string, id: number): DuelFighter {
+  if (kind === "dragon") {
+    const d = state.dragons[id];
+    return { kind: "dragon", id, name: d.name || "the dragon", color: DRAGON_SPECIES[d.species]?.color ?? "#c55", age: state.year - d.born, legendary: d.legendary, arm: "fire and claw" };
+  }
+  const c = state.characters[id];
+  return { kind: "character", id, name: c.name, portrait: portraitSeed(state, c), arm: armsOf(state, c).name };
+}
 export function momentView(state: SimState, m: Moment, sagas: Saga[]): MomentView {
   const entry = m.entry !== undefined ? state.chronicle.find((e) => e.id === m.entry) : undefined;
+  const duel = m.kind === "duel"
+    ? { renowned: !!m.data.renowned, why: String(m.data.why), fighters: [fighter(state, String(m.data.ak), m.data.a as number), fighter(state, String(m.data.bk), m.data.b as number)] }
+    : undefined;
   return {
+    duel,
     id: m.id, kind: m.kind, title: m.title, stakes: m.stakes, place: m.place, tile: m.tile, imp: m.imp, year: m.year, sides: m.sides,
     odds: odds(m), hands: m.hands.map((h) => ({ side: h.side, text: h.text, god: h.god, power: h.power, shift: h.shift })), refs: m.refs,
     sagas: sagas.filter((s) => sagaInvolves(state, s, m.refs)).map((s) => s.id),

@@ -1,6 +1,7 @@
 // Dragons and volcanoes (§5, §6, §20 F8/F9, §28): lifecycle, breeding, hunger and provocation raids,
 // Burning Flights, the Dragon Calendar, eruptions and supervolcanoes, succession and wanderers.
 import { momentEmit, onMoment, openMoment, resolving } from "../moments";
+import { openDuel } from "./duels";
 import { eggsAddled, isSpared } from "../god";
 import { townMagic, type ElementId } from "./magic";
 import dragonData from "../../data/dragons.json";
@@ -622,7 +623,7 @@ export function raid(state: SimState, rng: Rng, d: Dragon, s: Settlement, why: "
   if (notable && !juvenile) {
     const o = raidOdds(state, d, s, str);
     const label = cap(dragonLabel(state, d));
-    openMoment(state, {
+    const raidM = openMoment(state, {
       kind: "raid", imp: d.legendary || pop > 20000 ? 4 : 3, tile: s.tile, place: s.name,
       title: `${label} over ${s.name}`,
       stakes: `${Math.round(pop).toLocaleString()} souls${d.legendary ? `, and a legend of the skies (${d.kills.toLocaleString()} killed)` : ""}.`,
@@ -636,6 +637,16 @@ export function raid(state: SimState, rng: Rng, d: Dragon, s: Settlement, why: "
       ],
       data: { dragon: d.id, town: s.id, why },
     });
+    // a hero may walk out to meet a legend of the skies (§35.8)
+    if ((d.legendary || d.kills > 200) && rng.chance(0.35)) {
+      const hero = state.living.map((x) => state.characters[x])
+        .filter((c) => c.settlement === s.id && c.died < 0 && c.traits[T.COURAGE] > 0.8 && state.year - c.born >= 16 && state.year - c.born < 60)
+        .sort((x, y) => y.traits[T.COURAGE] - x.traits[T.COURAGE])[0];
+      if (hero) openDuel(state, { kind: "character", id: hero.id }, { kind: "dragon", id: d.id }, "monster", {
+        place: s.name, tile: s.tile, faction: s.faction, link: raidM, linkSide: [0, 1],
+        stakes: `${hero.name}'s life, and ${s.name}.`,
+      });
+    }
     return 0;
   }
   return strike(state, rng, d, s, why, "");

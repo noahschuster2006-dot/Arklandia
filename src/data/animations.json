@@ -2277,6 +2277,211 @@
      "delay": 0
     }
    ]
+  },
+  "duel": {
+   "cat": "war",
+   "fx": [
+    {
+     "p": "clash",
+     "at": "tile",
+     "a": "realm0",
+     "b": "realm0"
+    },
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#ffe0a0",
+     "delay": 0.6
+    },
+    {
+     "p": "glyph",
+     "glyph": "swords",
+     "at": "tile",
+     "color": "#ffe0a0",
+     "delay": 0.8
+    }
+   ]
+  },
+  "god_battle": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "shockwave",
+     "at": "tile",
+     "color": "#ff9a6e"
+    },
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#fff2c0",
+     "delay": 0.2
+    },
+    {
+     "p": "glyph",
+     "glyph": "star",
+     "at": "tile",
+     "color": "#ff9a6e",
+     "delay": 0.5
+    }
+   ]
+  },
+  "god_war_end": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#ffd27a"
+    },
+    {
+     "p": "glyph",
+     "glyph": "crown",
+     "at": "tile",
+     "color": "#ffd27a",
+     "delay": 0.4
+    }
+   ]
+  },
+  "usurpation": {
+   "cat": "society",
+   "fx": [
+    {
+     "p": "shockwave",
+     "at": "tile",
+     "color": "#c0504d"
+    },
+    {
+     "p": "glyph",
+     "glyph": "crown",
+     "at": "tile",
+     "color": "#c0504d",
+     "delay": 0.4
+    }
+   ]
+  },
+  "succession_crisis": {
+   "cat": "society",
+   "fx": [
+    {
+     "p": "glyph",
+     "glyph": "crown",
+     "at": "tile",
+     "color": "#d9b45a"
+    }
+   ]
+  },
+  "quest_setback": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "glyph",
+     "glyph": "star",
+     "at": "tile",
+     "color": "#b0a080"
+    }
+   ]
+  },
+  "afterlife_ghost": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#bfe8ff"
+    },
+    {
+     "p": "glyph",
+     "glyph": "eye",
+     "at": "tile",
+     "color": "#bfe8ff",
+     "delay": 0.4
+    }
+   ]
+  },
+  "afterlife_saint": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#ffe9a8"
+    },
+    {
+     "p": "glyph",
+     "glyph": "star",
+     "at": "tile",
+     "color": "#ffe9a8",
+     "delay": 0.4
+    }
+   ]
+  },
+  "afterlife_reborn": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#c8ffc8"
+    },
+    {
+     "p": "glyph",
+     "glyph": "star",
+     "at": "tile",
+     "color": "#c8ffc8",
+     "delay": 0.4
+    }
+   ]
+  },
+  "afterlife_ancestor": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#d8c8a8"
+    },
+    {
+     "p": "glyph",
+     "glyph": "star",
+     "at": "tile",
+     "color": "#d8c8a8",
+     "delay": 0.4
+    }
+   ]
+  },
+  "afterlife_revenant": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#a0ffb0"
+    },
+    {
+     "p": "glyph",
+     "glyph": "skull",
+     "at": "tile",
+     "color": "#a0ffb0",
+     "delay": 0.4
+    }
+   ]
+  },
+  "afterlife_star": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#ffffff"
+    },
+    {
+     "p": "glyph",
+     "glyph": "star",
+     "at": "tile",
+     "color": "#ffffff",
+     "delay": 0.4
+    }
+   ]
   }
  }
 }

@@ -25,6 +25,7 @@ import { SimClient } from "./ui/simClient";
 import { PowersUI } from "./ui/powers";
 import { HeavensPanel } from "./ui/heavensPanel";
 import { SagaUI } from "./ui/sagas";
+import { DuelScene } from "./ui/duelScene";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -52,6 +53,7 @@ const sim = new SimClient();
 let chronicle: ChroniclePanel;
 let powers: PowersUI;
 let sagas: SagaUI;
+let duel: DuelScene;
 /** the speed to go back to when a held Moment unfolds (0: one year, as by +1) */
 let heldResume = 0;
 let heavens: HeavensPanel;
@@ -638,6 +640,7 @@ function applySettings(st: Settings) {
   Object.assign(view.fx.enabled, st.fx);
   view.city.dayNight = st.dayNight;
   heavens?.setReduced(st.reducedMotion);
+  if (duel) duel.reduced = st.reducedMotion;
   if (st.palette !== paletteMode) {
     setPaletteMode(st.palette);
     if (world) {
@@ -747,7 +750,10 @@ async function main() {
     },
     watching: () => watching,
   });
+  duel = new DuelScene();
+  duel.onPick = (kind, id) => void showEntity(kind, id);
   sagas = new SagaUI(sim, {
+    duel: (m) => duel.play(m),
     toast,
     pick: (kind, id) => void showEntity(kind, id),
     pickEntry: (e) => pickChronicle(e),
@@ -813,7 +819,7 @@ async function main() {
   if (import.meta.env.DEV) {
     // Test hook for automated screenshots.
     Object.assign(window, {
-      __ark: { newWorld, heavens: () => heavens, sagas: () => sagas, enterCity, exitCity, seeAs, unsee, view, getWorld: () => world, select: onSelectTile, sim, setSpeed, showEntity, year: () => year, towns: () => towns },
+      __ark: { newWorld, heavens: () => heavens, sagas: () => sagas, enterCity, exitCity, seeAs, unsee, view, getWorld: () => world, select: onSelectTile, sim, setSpeed, showEntity, year: () => year, towns: () => towns, duel: () => duel },
     });
   }
   const fromHash = /seed=(\d+)/.exec(location.hash);

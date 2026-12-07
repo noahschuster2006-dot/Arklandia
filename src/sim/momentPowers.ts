@@ -11,7 +11,7 @@ for (const n of NUDGES) {
     if (!m || !n.kinds.includes(m.kind)) return null;
     const side = act.param === "1" ? 1 : 0;
     // the same nudge cannot be laid twice on one side
-    if (m.hands.some((h) => h.god < 0 && h.power === n.id && h.side === side)) return null;
+    if (m.hands.some((h) => h.god === -1 && h.power === n.id && h.side === side)) return null;
     const before = sideOdds(m, side);
     m.hands.push({ side, shift: n.shift, text: nudgeText(n, m, side), god: -1, power: n.id });
     const after = sideOdds(m, side);

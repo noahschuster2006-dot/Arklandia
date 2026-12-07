@@ -1,6 +1,8 @@
 // Notable characters, Houses, marriage, births, deaths, roles, succession (§8, §20 F2, F7).
 import { emit } from "../chronicle";
 import { momentEmit, onMoment, openMoment } from "../moments";
+import { openDuel } from "./duels";
+import { soulDeparts } from "./afterlife";
 import { SPECIES, TUNING } from "../content";
 import { houseName, personName } from "../culture";
 import type { Rng } from "../rng";
@@ -151,6 +153,7 @@ export function killCharacter(state: SimState, c: Character, cause: string): voi
   if (c.died >= 0) return;
   c.died = state.year;
   c.deathCause = cause;
+  soulDeparts(state, c, cause);
   const h = state.houses[c.house];
   if (h) {
     h.living--;
@@ -386,6 +389,14 @@ function contest(state: SimState, rng: Rng, f: Faction, heir: Character, adults:
     .filter((c) => c.id !== heir.id && adults(c) && c.traits[T.AMBITION] > 0.72 && claim(c) > claim(heir) + 0.15);
   if (!rivals.length || !rng.chance(0.45)) return;
   const rival = rivals.sort((a, b) => claim(b) - claim(a))[0];
+  // a trial by combat settles some claims (§35.8)
+  if (heir.traits[T.COURAGE] > 0.55 && rival.traits[T.COURAGE] > 0.55 && rng.chance(0.3)) {
+    const capS = state.settlements[f.capital];
+    openDuel(state, { kind: "character", id: heir.id }, { kind: "character", id: rival.id }, "throne", {
+      place: capS?.name ?? f.name, tile: capS?.tile ?? -1, faction: f.id, stakes: `The throne of ${f.name}; the loser dies.`,
+    });
+    return;
+  }
   const kin = rival.house === heir.house;
   const p = Math.max(0.1, Math.min(0.7, 0.2 + (claim(rival) - claim(heir)) * 0.4 + (age(state, heir) < SPECIES[heir.species].maturity + 4 ? 0.1 : 0)));
   const cap = state.settlements[f.capital];

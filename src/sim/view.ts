@@ -2,6 +2,7 @@
 import { deityInfo, faithGods, type DeityInfo } from "./heavensView";
 export type { DeityInfo } from "./heavensView";
 import type { MomentView, SagaBrief } from "./sagas";
+import { afterlifeView, type AfterlifeView } from "./systems/afterlife";
 import { godOf, godReputation, forgotten, maxChampions, QUESTS } from "./god";
 import { ELEMENT_BY_ID, learnedOf, magesOf } from "./systems/magic";
 import { MOUNT_BY_ID, mountsOf } from "./systems/mounts";
@@ -407,6 +408,8 @@ export interface FaithInfo {
   realms: Ref[];
   /** its gods, in the False Idols and Mixed modes (§32) */
   gods: { pantheon: string; style: string; gods: Ref[] } | null;
+  /** where its dead go (§35.5) */
+  afterlife: (AfterlifeView & { famousRefs: Ref[] }) | null;
   daughters: Ref[];
   events: ChronicleEntry[];
 }
@@ -793,6 +796,10 @@ function faithInfo(state: SimState, id: number): FaithInfo | null {
     })(),
     holySite: townRef(state, fa.holySite), founder: charRef(state, fa.founder),
     followers: fa.followers, peakFollowers: fa.peakFollowers, color: fa.color, realms, daughters, events, gods: faithGods(state, fa.id),
+    afterlife: (() => {
+      const a = afterlifeView(state, fa.id);
+      return a ? { ...a, famousRefs: a.famous.map((c) => charRef(state, c)).filter((r): r is Ref => !!r) } : null;
+    })(),
   };
 }
 

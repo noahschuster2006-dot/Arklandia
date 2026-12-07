@@ -20,7 +20,7 @@ export interface MomentHand {
   side: 0 | 1;
   shift: number;
   text: string;
-  /** a god of the pantheons (§32), or -1 for the player-god */
+  /** a god of the pantheons (§32), -1 for the player-god, -2 for a mortal deed (a duel won before the battle) */
   god: number;
   power?: string;
 }
@@ -88,9 +88,10 @@ export function onMoment(kind: string, def: ResolverDef): void {
 
 // other gods' hands (§34.3): set by the pantheons, so this module does not depend on them
 type Hands = (state: SimState, rng: Rng, m: Moment) => MomentHand[];
-let rivalHands: Hands | null = null;
+const handProviders: Hands[] = [];
+/** Add a source of other hands on new Moments (the pantheons' gods, the momentum of wars in the Heavens). */
 export function setRivalHands(fn: Hands): void {
-  rivalHands = fn;
+  handProviders.push(fn);
 }
 // believers who saw a sign come to the god that sent it: set by god.ts (it owns witnessing)
 type Witness = (state: SimState, power: string, factions: number[], at?: number) => void;
@@ -118,7 +119,10 @@ export function openMoment(state: SimState, input: MomentInput): Moment {
     data: input.data ?? {},
     refs: { chars: r.chars ?? [], settlements: r.settlements ?? [], factions: r.factions ?? [], dragons: r.dragons ?? [], houses: r.houses ?? [], volcanoes: r.volcanoes ?? [] },
   };
-  if (rivalHands) m.hands.push(...rivalHands(state, new Rng(hashSeed(state.setup.seed, "hands", m.key)), m));
+  if (handProviders.length) {
+    const r = new Rng(hashSeed(state.setup.seed, "hands", m.key));
+    for (const fn of handProviders) m.hands.push(...fn(state, r, m));
+  }
   M.pending.push(m);
   return m;
 }
@@ -141,8 +145,11 @@ export const sideOdds = (m: Moment, side: 0 | 1) => odds(m).filter((o) => o.side
 export function resolveMoments(state: SimState): void {
   const M = momentsOf(state);
   if (!M.pending.length) return;
-  const due = M.pending;
+  // duels and battles in the Heavens come first: their outcome tips the Moments linked to them (§35.6, §35.8)
+  const first = (m: Moment) => (m.kind === "duel" || m.kind === "heaven_battle" ? 0 : 1);
+  const due = M.pending.slice().sort((a, b) => first(a) - first(b) || a.id - b.id);
   M.pending = [];
+  dueNow = due;
   for (const m of due) {
     const def = RESOLVERS[m.kind];
     if (!def || (def.valid && !def.valid(state, m))) {
@@ -168,7 +175,7 @@ export function resolveMoments(state: SimState): void {
         current = null;
       }
       const side = m.outcomes.find((o) => o.id === pick)?.side ?? -1;
-      const mine = m.hands.filter((h) => h.god < 0);
+      const mine = m.hands.filter((h) => h.god === -1);
       if (mine.length) {
         M.nudged++;
         if (mine.some((h) => h.side === side)) {
@@ -181,16 +188,25 @@ export function resolveMoments(state: SimState): void {
     }
     M.recent.push(m);
   }
+  dueNow = [];
   if (M.recent.length > 80) M.recent.splice(0, M.recent.length - 80);
 }
 
 let current: Moment | null = null;
+let dueNow: Moment[] = [];
+/** A Moment resolving later this same turn (for a duel or a battle in the Heavens to tip it). */
+export const laterMoment = (id: number) => dueNow.find((m) => m.id === id && m.resolved === undefined);
+/** Lay a mortal or divine hand on a Moment that has not resolved yet. */
+export function tip(state: SimState, id: number, hand: MomentHand): void {
+  const m = laterMoment(id) ?? findPending(state, id);
+  if (m) m.hands.push(hand);
+}
 /** Emit a moment's outcome: the hands that tipped it are told first, and the entry is marked divine. */
 export function momentEmit(state: SimState, m: Moment, e: EmitInput): ChronicleEntry {
   const side = m.outcomes.find((o) => o.id === m.resolved)?.side ?? -1;
   const helped = m.hands.filter((h) => h.side === side);
   const prefix = helped.map((h) => h.text).join(" ");
-  const mine = helped.filter((h) => h.god < 0);
+  const mine = helped.filter((h) => h.god === -1);
   const divine = mine.length ? (mine.some((h) => h.power && NUDGE_BY_ID[h.power]?.visible) ? "seen" : "hidden") : e.divine;
   const entry = emit(state, { ...e, text: prefix ? `${prefix} ${e.text}` : e.text, divine, imp: Math.max(e.imp, m.imp - 1) });
   if (m.entry === undefined) m.entry = entry.id;

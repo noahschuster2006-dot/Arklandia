@@ -1004,7 +1004,36 @@ Liberties taken in M8 phase 3a:
 - Duels, plague arrival, witch trials and War-in-Heaven battles are not Moments yet; the per-saga map banner and the
   1 year/s slow-down are left for A2 scenes.
 
-Next: M8 phase 3b: A2 event scenes, then A1 atlas and A4 family tree; then §35 (user request v0.9).
+**M8e (done): duels, wars of the gods, afterlives (§35.5, §35.6, §35.8).**
+- **Duels** (`systems/duels.ts`) are Decisive Moments: generals meeting before a siege (the winner's side gets a
+  hand on the siege), trial by combat for some contested thrones (the loser dies; the winner rules), and heroes
+  walking out against legendary dragons during a raid (a slain dragon ends the raid; a slain hero tips it). Odds
+  come from courage, cunning, leadership, age, champion status, arms (§35.2, a placeholder until M8f) and belief
+  in a glorious death. Renowned duels are importance 4. About one duel a decade in a grown world.
+- **Duel scene** (`ui/duelScene.ts`): watched duels (followed in a saga, held for the god or nudged) play a full
+  scene: the two fighters (portraits on figures, or a rearing dragon), health bars, blows paced by the odds,
+  sparks, the hands laid on it, the fall of the loser and the Chronicle's line. Skip button; short in reduced motion.
+- **Wars of the gods** (`systems/godWars.ts`, False Idols and Mixed): every decade, gods of tier 2+ of pantheons
+  whose realms touch may go to war (cause: their peoples' war, a holy place, worshippers, an old hymn). Battles in
+  the Heavens are Moments by might (belief × tier); the winner's peoples get 15 years of momentum (a hand on their
+  sieges and duels), the loser's land gets omens. The quarrel spills down: relations between the two faiths'
+  realms sour and holy wars break out. A war ends at three battles' lead or after 40 years; the victor gains
+  belief and the loser's temples empty. The Heavens view draws lightning between warring gods.
+- **Afterlives** (`data/afterlives.json`, `systems/afterlife.ts`): 12 afterlives (Hall of the Brave, Weighing of
+  Hearts, Turning Wheel, Grey House, Land of the Fathers, Long Sleep in Stone, Return to the Trees, Halls under
+  the Sea, the Dragon's Fire, Road of Stars, Nothing at All, the Palm of the Hand for the Cult of the Hand), chosen
+  per faith from its people, pantheon style, gods' domains and dragon stance (daughter faiths mostly keep their
+  mother's). Each notable's death sends them to the honored or the others by the faith's rule (battle, piety,
+  kindness, kin, craft, courage, deeds). Effects: realm military (×0.98–1.08), duel skill, and the famous dead
+  returning as ghosts, saints, the reborn, ancestors, revenants or stars; the god of death or ancestors gains belief
+  from its dead. Faith cards show the afterlife, its dead and its most famous souls.
+
+Liberties taken in M8e:
+- Only notables are counted as souls (not every commoner). Arms add a small era bonus to duels until M8f.
+- Feud duels between rival Houses and duels against mythical creatures wait for M8g.
+
+Next: M8f (design system and arms), M8g (mythical creatures and Bestiary), M8h (animation variants); A2 event
+scenes, A1 atlas and A4 family tree after that.
 
 **Expansion backlog:** Halflings/Gnomes, Merfolk, sapient elder Sun Dragons.
 

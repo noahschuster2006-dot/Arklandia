@@ -1,6 +1,8 @@
 // Civilisation (§11, §3.3, §12.3): contact and tech diffusion, relations, wars and sieges, civil war and
 // fracture (the Ashgrove pattern), ocean voyages, and the rediscovery of the Lost Homeland.
 import { momentEmit, onMoment, openMoment } from "../moments";
+import { openDuel } from "./duels";
+import { afterlifeMilitary } from "./afterlife";
 import { godMilitary } from "../god";
 import { magicMilitary } from "./magic";
 import { mountMilitary, mountReach } from "./mounts";
@@ -168,7 +170,7 @@ function computeStrength(state: SimState, f: Faction): number {
   const g = general(state, f);
   const morale = 0.7 + (g ? g.traits[T.COURAGE] * 0.3 + g.traits[T.LEADERSHIP] * 0.3 : 0.2);
   const riders = ((state.ext.riderPower as Record<number, number>) ?? {})[f.id] ?? 0;
-  return soldiers * tech * armour * morale * peopleMods(state, f).military * mountMilitary(state, f) * magicMilitary(state, f) * godMilitary(state, f) + riders * 350;
+  return soldiers * tech * armour * morale * peopleMods(state, f).military * mountMilitary(state, f) * magicMilitary(state, f) * godMilitary(state, f) * afterlifeMilitary(state, f) + riders * 350;
 }
 
 function frontTown(state: SimState, attacker: Faction, defender: Faction): Settlement | null {
@@ -225,7 +227,7 @@ function warStep(state: SimState, rng: Rng, w: War) {
     const wasCapital = defender.capital === target.id;
     const lastTown = factionSettlements(state, defender).length === 1;
     const pop = settlementPop(target);
-    openMoment(state, {
+    const siege = openMoment(state, {
       kind: "siege", imp: wasCapital || lastTown || pop > 20000 ? 4 : 3, tile: target.tile, place: target.name,
       title: `The siege of ${target.name}`,
       stakes: lastTown ? `${target.name} is the last town of ${defender.name}: if it falls, the realm ends.`
@@ -236,6 +238,14 @@ function warStep(state: SimState, rng: Rng, w: War) {
       outcomes: [{ id: "fall", p: pTake, side: 0 }, { id: "hold", p: 1 - pTake, side: 1 }],
       data: { war: w.id, attacker: attacker.id, defender: defender.id, target: target.id, gen: gen?.id ?? -1, dead: battleDead },
     });
+    // champions may meet between the lines before the assault (§35.8)
+    const dgen = general(state, defender);
+    if (gen && gen.died < 0 && dgen && dgen.id !== gen.id && rng.chance(0.06 + Math.max(0, gen.traits[T.COURAGE] + dgen.traits[T.COURAGE] - 1) * 0.15)) {
+      openDuel(state, { kind: "character", id: gen.id }, { kind: "character", id: dgen.id }, "champions", {
+        place: target.name, tile: target.tile, faction: attacker.id, link: siege, linkSide: [0, 1],
+        stakes: `The heart of both armies before the walls of ${target.name}.`,
+      });
+    }
   }
   // exhaustion: wars rarely last more than a few decades
   const exhaustion = years / 40 + w.deaths / Math.max(1000, (A.pop + B.pop) * 0.15);

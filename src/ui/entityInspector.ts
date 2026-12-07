@@ -176,6 +176,9 @@ function faith(i: FaithInfo) {
     `<h3>Teaching</h3><ul class="tenets"><li>${esc(i.dragonStance.charAt(0).toUpperCase() + i.dragonStance.slice(1))}.</li>` +
     (i.flightStance ? `<li>${esc(i.flightStance.charAt(0).toUpperCase() + i.flightStance.slice(1))}.</li>` : `<li class="note">It has not yet said whether the Burning Flights may be steered.</li>`) +
     (i.magicStance ? `<li>${esc(i.magicStance.charAt(0).toUpperCase() + i.magicStance.slice(1))}.</li>` : `<li class="note">It has not yet had to judge a gift of magic.</li>`) + `</ul>` +
+    (i.afterlife ? `<h3>Afterlife</h3><div><b>${esc(i.afterlife.name.replace(/^./, (c) => c.toUpperCase()))}</b></div><div class="sub">${esc(i.afterlife.desc)}</div>` +
+      row("The dead", i.afterlife.honored === i.afterlife.others ? `${num(i.afterlife.honoredCount + i.afterlife.othersCount)} notable souls in ${esc(i.afterlife.honored)}` : `${num(i.afterlife.honoredCount)} in ${esc(i.afterlife.honored)} · ${num(i.afterlife.othersCount)} in ${esc(i.afterlife.others)}`) +
+      (i.afterlife.famousRefs.length ? `<div class="chips">${i.afterlife.famousRefs.map((r) => `<span class="chip">${link(r)}</span>`).join("")}</div>` : "") : "") +
     (i.gods ? `<h3>Gods</h3><div class="sub">${esc(i.gods.pantheon)} · ${esc(i.gods.style)}</div><div class="chips">${i.gods.gods.map((r) => `<span class="chip">${link(r)}</span>`).join("") || `<span class="note">No god yet; only spirits.</span>`}</div>` : "") +
     (i.realms.length ? `<h3>Realms of the faith</h3><div class="chips">${i.realms.map((r) => `<span class="chip">${link(r)}</span>`).join("")}</div>` : "") +
     (i.daughters.length ? `<h3>Churches born of it</h3><div class="chips">${i.daughters.map((r) => `<span class="chip">${link(r)}</span>`).join("")}</div>` : "") +

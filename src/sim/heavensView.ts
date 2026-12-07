@@ -1,5 +1,6 @@
 // What the UI sees of the Heavens (§32): a god's card, the Codex lists of gods, pantheons and myths, and the
 // summary drawn by the Heavens view. Pure reads of the sim state; no DOM.
+import { activeGodWars } from "./systems/godWars";
 import type { ChronicleEntry, SimState } from "./state";
 import { DOMAIN_BY_ID, STAGE_NAMES, STANCE_TEXT, STYLE_BY_ID, TIER_NAMES, godName, heavensOf, type Deity } from "./systems/pantheons";
 import { godOf, godReputation } from "./god";
@@ -119,6 +120,8 @@ export interface HeavensSummary {
   favor: number;
   believers: number;
   war: number;
+  /** wars between gods (§35.6) */
+  godWars: { a: number; b: number; name: string; score: number }[];
   pantheons: { id: number; name: string; style: string; realm: string; stage: number; grandeur: number; worshippers: number; faded: boolean; servants: number; usurpers: number; gods: HeavensGod[] }[];
 }
 
@@ -130,6 +133,7 @@ export function heavensSummary(state: SimState): HeavensSummary {
   for (const [fid, b] of Object.entries(g0.belief)) believers += (state.faiths[Number(fid)]?.followers ?? 0) * b;
   return {
     active: state.setup.divinity !== "TRUE_GOD", divinity: state.setup.divinity, favor: Math.floor(g0.favor), believers: Math.round(believers), war: H.war,
+    godWars: activeGodWars(state).map((w) => ({ a: w.a, b: w.b, name: w.name, score: w.score })),
     pantheons: H.pantheons.filter((p) => p.stage >= 2 || p.faded >= 0).map((p) => {
       const gods = H.gods.filter((g) => g.pantheon === p.id && (g.faded < 0 || p.faded >= 0));
       return {
