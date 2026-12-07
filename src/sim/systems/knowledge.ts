@@ -84,17 +84,21 @@ export function factionHasRecord(state: SimState, f: Faction, kind: string, subj
   return false;
 }
 
-export function decayRecords(state: SimState): void {
+/** Records fade; `years` lets the system run every few years with the same total decay. */
+export function decayRecords(state: SimState, years = 1): void {
   for (const s of state.settlements) {
     if (!s.alive || !s.records.length) continue;
     const elves = s.pops.some((p) => p.species === "ELF" && p.count > 5);
-    for (const r of s.records) {
-      let d = DECAY[r.medium];
-      if (r.medium === "ELVEN" && !elves) d = 0.01;
-      if (s.buildings.includes("gw_great_library")) d *= 0.1;
+    const lib = (s.buildings.includes("gw_great_library") ? 0.1 : 1) * years;
+    const recs = s.records;
+    let k = 0;
+    for (let i = 0; i < recs.length; i++) {
+      const r = recs[i];
+      const d = (r.medium === "ELVEN" && !elves ? 0.01 : DECAY[r.medium]) * lib;
       r.integrity -= d;
+      if (r.integrity > 0.05) recs[k++] = r;
     }
-    s.records = s.records.filter((r) => r.integrity > 0.05);
+    recs.length = k;
   }
 }
 
@@ -253,7 +257,7 @@ export function techStep(state: SimState, rng: Rng): void {
     const diversity = peopleMods(state, f).diversity;
     const stall = (state.ext.researchStall as Record<number, number>)?.[f.id] ?? 0;
     const rp = TUNING.RESEARCH_SCALE * Math.sqrt(f.pop) * (0.5 + traits[T.CURIOSITY]) * literacy * sp.research *
-      (1 + diversity * 0.4) * (1 - stall) * (goldenAge(state, f) ? 1.5 : 1) + ((state.ext.studyPoints as Record<number, number>)?.[f.id] ?? 0);
+      (1 + diversity * 0.4) * (1 - stall) * (goldenAge(state, f) ? 1.5 : 1) * ((state.ext.eraPace as number | undefined) ?? 1) + ((state.ext.studyPoints as Record<number, number>)?.[f.id] ?? 0);
 
     if (ts.target < 0 || ts.known[ts.target]) ts.target = chooseTarget(state, f, res, rng);
     if (ts.target < 0) continue;

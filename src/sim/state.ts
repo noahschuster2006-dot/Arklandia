@@ -303,6 +303,8 @@ export interface SimSetup {
   chronicleIntensity: "UNFLINCHING" | "RESTRAINED";
   /** mythical creatures (§35.3) */
   mythic?: "OFF" | "RARE" | "COMMON";
+  /** research speed multiplier (F10): 0.5 slow ages, 1 normal, 2 fast */
+  eraPace?: number;
   wager: { kind: string; value: string | number; confidence: number }[];
   /** the god's acts to replay, by year (§2.1: same seed + same acts = same history) */
   acts?: { year: number; power: string; target: number; param?: string }[];

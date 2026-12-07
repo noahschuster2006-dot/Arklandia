@@ -26,7 +26,12 @@ export type ToWorker =
   | { type: "saga"; reqId: number; id: number }
   | { type: "stories"; reqId: number }
   | { type: "atlas"; reqId: number }
-  | { type: "familyTree"; reqId: number; house: number };
+  | { type: "familyTree"; reqId: number; house: number }
+  | { type: "legends"; reqId: number }
+  | { type: "wiki"; reqId: number; title: string }
+  // save files (M9b): the worker packs the world; loading rebuilds it from the file
+  | { type: "save"; reqId: number; name: string }
+  | { type: "load"; reqId: number; file: Blob };
 
 export type FromWorker =
   | { type: "ready"; year: number }

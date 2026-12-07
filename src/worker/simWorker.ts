@@ -5,6 +5,11 @@ import { heavensSummary } from "../sim/heavensView";
 import { castPower } from "../sim/god";
 import { AtlasRecorder } from "../sim/atlas";
 import { familyTree } from "../sim/familyTree";
+import { legends, wikiData } from "../sim/legends";
+import { earnedAchievements } from "../sim/achievements";
+import { readSaveBody, readSaveHeader, writeSave } from "./saveFile";
+import type { SimState } from "../sim/state";
+import type { AtlasFrame } from "../sim/atlas";
 import { Simulation } from "../sim/sim";
 import { cultureMap } from "../sim/knownWorld";
 import { codexList, techTree, withPortraits, worldOverview } from "../sim/codex";
@@ -95,6 +100,15 @@ function sendFrame() {
   }
   // Saga Mode: the waiting Moments, those resolved since the last frame, and the followed sagas
   const st = sim.state;
+  // achievements, every ten years (none in Sandbox, where anything can be edited)
+  if (Math.abs(st.year - achYear) >= 10 && !st.setup.sandbox) {
+    achYear = st.year;
+    const got = earnedAchievements(st, achSent);
+    if (got.length) {
+      for (const id of got) achSent.add(id);
+      frame.achievements = got;
+    }
+  }
   frame.moments = pendingMoments(st, sagas);
   const M = momentsOf(st);
   frame.resolved = M.recent.filter((m) => m.id > lastResolved).map((m) => momentView(st, m, sagas)).filter((m) => m.sagas.length || m.hands.some((h) => h.god === -1) || heldFor.has(m.id) || !!m.duel?.renowned);
@@ -148,6 +162,71 @@ function setSpeed(v: number) {
   if (yps > 0) loop();
 }
 
+interface SaveBody {
+  state: SimState;
+  rngs: [string, [number, number, number, number]][];
+  sagas: Saga[];
+  nextSaga: number;
+  autoFollowed: number[];
+  lastResolved: number;
+  atlas: { frames: AtlasFrame[]; every: number };
+}
+
+/** achievements this world has already reported (§30) */
+const achSent = new Set<string>();
+let achYear = -Infinity;
+function resetStreams() {
+  achSent.clear();
+  achYear = -Infinity;
+  lastChronicleId = -1;
+  lastOwner = null;
+  lastFrameYear = -1;
+  lastCulture = 0;
+  lastClimateVer = 0;
+  undo.length = 0;
+  heldFor.clear();
+  autoFollowed.clear();
+  lastResolved = -1;
+}
+
+async function saveWorld(reqId: number, name: string) {
+  if (!sim) return;
+  const st = sim.state;
+  const { world, ...rest } = st;
+  const { grid: _grid, ...w } = world;
+  const body: SaveBody = {
+    state: { ...rest, world: w } as unknown as SimState, rngs: sim.rngStates(), sagas, nextSaga,
+    autoFollowed: [...autoFollowed], lastResolved, atlas: { frames: atlas.frames, every: atlas.every },
+  };
+  const blob = await writeSave({ v: 1, name, year: st.year, seed: st.setup.seed, mode: st.setup.startMode, saved: new Date().toISOString(), setup: st.setup as unknown as Record<string, unknown>, mods: (globalThis as unknown as { __arkModsApplied?: string[] }).__arkModsApplied ?? [] }, body);
+  post({ type: "reply", reqId, data: blob });
+}
+
+async function loadWorld(reqId: number, file: Blob) {
+  const header = await readSaveHeader(file);
+  if (!header) return post({ type: "reply", reqId, data: { error: "This is not an Arklandia save." } });
+  if (timer) clearTimeout(timer);
+  timer = null;
+  yps = 0;
+  const body = await readSaveBody<SaveBody>(file);
+  // the world's fixed parts (the hex grid) come from the seed; everything that changed comes from the file
+  const fresh = new Simulation(header.setup);
+  fresh.restore({ state: { ...body.state, world: { ...body.state.world, grid: fresh.state.world.grid } } as SimState, rngs: body.rngs });
+  sim = fresh;
+  resetStreams();
+  // the Chronicle panel gets the latest entries only (the rest stay in the Codex and the inspectors)
+  const ch = sim.state.chronicle;
+  lastChronicleId = ch.length > 300 ? ch[ch.length - 301].id : -1;
+  sagas = body.sagas ?? [];
+  nextSaga = body.nextSaga ?? sagas.length;
+  for (const id of body.autoFollowed ?? []) autoFollowed.add(id);
+  lastResolved = body.lastResolved ?? -1;
+  atlas.load(body.atlas?.frames ?? [], body.atlas?.every ?? 10);
+  post({ type: "reply", reqId, data: { year: sim.state.year } });
+  post({ type: "ready", year: sim.year });
+  sendFrame();
+}
+
 self.onmessage = (ev: MessageEvent<ToWorker>) => {
   const m = ev.data;
   try {
@@ -157,19 +236,11 @@ self.onmessage = (ev: MessageEvent<ToWorker>) => {
         timer = null;
         yps = 0;
         sim = new Simulation(m.setup);
-        lastChronicleId = -1;
-        lastOwner = null;
-        lastFrameYear = -1;
-        lastCulture = 0;
-        lastClimateVer = 0;
-        undo.length = 0;
+        resetStreams();
         sagas = [];
         nextSaga = 0;
         atlas.reset();
         atlas.record(sim.state);
-        heldFor.clear();
-        autoFollowed.clear();
-        lastResolved = -1;
         post({ type: "ready", year: sim.year });
         sendFrame();
         break;
@@ -299,6 +370,20 @@ self.onmessage = (ev: MessageEvent<ToWorker>) => {
         } : null });
         break;
       }
+      case "save":
+        void saveWorld(m.reqId, m.name).catch((err) => post({ type: "error", message: String(err) }));
+        break;
+      case "load":
+        void loadWorld(m.reqId, m.file).catch((err) => post({ type: "reply", reqId: m.reqId, data: { error: String(err) } }));
+        break;
+      case "legends":
+        if (!sim) return;
+        post({ type: "reply", reqId: m.reqId, data: legends(sim.state) });
+        break;
+      case "wiki":
+        if (!sim) return;
+        post({ type: "reply", reqId: m.reqId, data: wikiData(sim.state, m.title) });
+        break;
       case "familyTree":
         if (!sim) return;
         post({ type: "reply", reqId: m.reqId, data: familyTree(sim.state, m.house) });

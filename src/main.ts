@@ -29,6 +29,13 @@ import { DuelScene } from "./ui/duelScene";
 import { EventScene, sceneKindOf } from "./ui/eventScene";
 import { AtlasPanel } from "./ui/atlas";
 import { FamilyTreePanel } from "./ui/familyTree";
+import { SavesPanel } from "./ui/saves";
+import { LegendsPanel } from "./ui/legends";
+import { Achievements } from "./ui/achievements";
+import { Music, type MusicFocus } from "./ui/music";
+import { ModsPanel } from "./ui/modsPanel";
+import { Tutorial, TUTORIAL_SETUP } from "./ui/tutorial";
+import type { SetupChoice } from "./ui/setup";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -169,7 +176,8 @@ function setLoading(on: boolean, text = "Shaping the world…") {
 const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 
 let setup: Partial<SimSetup> = {};
-async function newWorld(next: Partial<SimSetup> | number) {
+/** a new world from a setup, or (with `file`) a saved one taken up again */
+async function newWorld(next: Partial<SimSetup> | number, file?: Blob) {
   setup = typeof next === "number" ? { ...setup, seed: next } : next;
   const seed = setup.seed ?? 1;
   setLoading(true);
@@ -205,7 +213,11 @@ async function newWorld(next: Partial<SimSetup> | number) {
   ($("seed") as HTMLInputElement).value = String(seed);
   const code = encodeSetup({ ...setup, seed: undefined } as Partial<SimSetup>);
   history.replaceState(null, "", `#seed=${seed}${code && code !== "e30" ? `&s=${code}` : ""}`);
-  sim.init(setup);
+  if (file) {
+    const r = await sim.load(file);
+    if ("error" in r) toast(r.error);
+    else year = r.year;
+  } else sim.init(setup);
   setLoading(false);
 }
 
@@ -252,7 +264,44 @@ function applyClimateTiles(t: NonNullable<Frame["tiles"]>) {
   }, wait);
 }
 
+let achievements: Achievements | null = null;
+let tutorial: Tutorial | null = null;
+/** start what the setup screen chose: a world, or the tutorial's world with its guide (§31) */
+async function begin(choice: SetupChoice): Promise<void> {
+  if (choice.tutorial) {
+    await newWorld({ ...TUTORIAL_SETUP } as Partial<SimSetup>);
+    tutorial?.start();
+    return;
+  }
+  tutorial?.stop();
+  await newWorld(choice);
+}
+const worldName = () => `${(setup.startMode ?? "WRECK").replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase())}, seed ${setup.seed ?? 1}`;
+/** the town nearest the middle of the view chooses the music (§31) */
+function musicFocus(): MusicFocus | null {
+  if (!world || !towns.length) return null;
+  const { w, h } = view.screenSize;
+  const c = cityId >= 0 ? towns.find((t) => t.id === cityId)?.tile ?? -1 : view.screenToTile(w / 2, h / 2);
+  if (c < 0) return null;
+  const g = world.grid;
+  let best = towns[0], bd = Infinity;
+  for (const t of towns) {
+    const dx = g.cx[t.tile] - g.cx[c], dy = g.cy[t.tile] - g.cy[c];
+    const d = dx * dx + dy * dy;
+    if (d < bd) {
+      bd = d;
+      best = t;
+    }
+  }
+  const near = Math.sqrt(bd) < 12;
+  const f = factions.get(best.faction);
+  return { culture: best.culture, species: best.species, era: best.era, war: !!f?.atWar, plague: best.plague, coastal: best.coastal || !near, crowd: near ? Math.min(1, Math.log10(Math.max(10, best.pop)) / 5) : 0 };
+}
+const music = new Music(musicFocus);
 function onFrame(f: Frame, rate: number) {
+  if (f.achievements) achievements?.unlock(f.achievements, worldName(), f.year);
+  music.onFrame(f);
+  tutorial?.onFrame(f);
   if (f.cultures.length) kits.add(f.cultures);
   if (f.tiles) applyClimateTiles(f.tiles);
   year = f.year;
@@ -607,7 +656,7 @@ function buildToolbar() {
   // UI only; the sim stays seeded
   $("random").onclick = async () => {
     setSpeed(0);
-    newWorld(await openSetup($("setup"), { ...setup, seed: Math.floor(Math.random() * 1_000_000) }, () => Math.floor(Math.random() * 1_000_000)));
+    void begin(await openSetup($("setup"), { ...setup, seed: Math.floor(Math.random() * 1_000_000) }, () => Math.floor(Math.random() * 1_000_000)));
   };
 
   $("play").onclick = () => setSpeed(speed > 0 ? 0 : lastSpeed);
@@ -636,6 +685,7 @@ function buildToolbar() {
     }
     else if (e.key === "h" && !e.ctrlKey && !e.metaKey) heavens.toggle();
     else if (e.key === "g" && !e.ctrlKey && !e.metaKey) sagas.toggle();
+    else if (!e.ctrlKey && !e.metaKey && !e.altKey && hotkeys[e.key]) hotkeys[e.key]();
     else if (e.key === ".") {
       setSpeed(0);
       sim.step(1);
@@ -644,6 +694,9 @@ function buildToolbar() {
     }
   });
 }
+
+/** single-key shortcuts for the panels (A7 keyboard navigation), filled in as the panels are built */
+const hotkeys: Record<string, () => void> = {};
 
 /** Accessibility and animation settings (A7). */
 const settings = loadSettings();
@@ -659,6 +712,7 @@ function applySettings(st: Settings) {
   if (duel) duel.reduced = st.reducedMotion;
   if (scene) scene.reduced = st.reducedMotion;
   if (atlas) atlas.reduced = st.reducedMotion;
+  music.setVolumes(st.music, st.ambient);
   if (st.palette !== paletteMode) {
     setPaletteMode(st.palette);
     if (world) {
@@ -810,13 +864,76 @@ async function main() {
     const b = document.createElement("button");
     b.id = "atlas-btn";
     b.className = "group";
-    b.title = "Atlas: the whole history of the map, replayed decade by decade";
+    b.title = "Atlas: the whole history of the map, replayed decade by decade (A)";
     b.textContent = "🗺 Atlas";
     b.onclick = () => {
       if (!atlas.open) setSpeed(0);
       void atlas.toggle();
     };
     document.getElementById("sagas-btn")!.after(b);
+  }
+  const saves = new SavesPanel({
+    save: (name) => sim.save(name),
+    load: async (file, header) => {
+      setSpeed(0);
+      await newWorld(header.setup as Partial<SimSetup>, file);
+      toast(`📂 Took up “${header.name}” at Year ${header.year}.`);
+      // a world made with other mods may not play on the same (§30)
+      const now = globalThis.__arkMods?.report.applied ?? [];
+      const then = header.mods ?? [];
+      if (then.join() !== now.join()) toast(`🧩 This world was made with ${then.length ? then.join(", ") : "no mods"}; now loaded: ${now.length ? now.join(", ") : "none"}. Its history may differ.`);
+    },
+    defaultName: () => `${(setup.startMode ?? "WRECK").replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase())}, seed ${setup.seed ?? 1}, Y${year}`,
+    toast,
+  });
+  {
+    const b = document.createElement("button");
+    b.id = "saves-btn";
+    b.className = "group";
+    b.title = "Save this world, or take up a saved one (S)";
+    b.textContent = "💾 Saves";
+    b.onclick = () => {
+      if (!saves.open) setSpeed(0);
+      saves.toggle();
+    };
+    document.getElementById("atlas-btn")!.after(b);
+  }
+  const worldTitle = worldName;
+  achievements = new Achievements(toast);
+  tutorial = new Tutorial({ mode: () => mode, speed: () => speed, setSpeed, focusTile: (t) => view.focusTile(t) });
+  const legendsPanel = new LegendsPanel({
+    legends: () => sim.legends(),
+    wiki: (title) => sim.wiki(title),
+    snapshot: (y, f, t, w, fresh) => atlas.snapshot(y, f, t, w, fresh),
+    jump: (y, factions, title) => {
+      setSpeed(0);
+      void legendsPanel.toggle(false);
+      void atlas.toggle(true, { factions, title }, y);
+    },
+    pick: (kind, id) => {
+      if (kind === "war") return;
+      void legendsPanel.toggle(false);
+      void showEntity(kind as Ref["kind"], id);
+    },
+    title: worldTitle,
+    achievements: () => achievements?.toggle(true),
+    toast,
+  });
+  hotkeys.a = () => document.getElementById("atlas-btn")?.click();
+  hotkeys.l = () => document.getElementById("legends-btn")?.click();
+  hotkeys.s = () => document.getElementById("saves-btn")?.click();
+  hotkeys.k = () => achievements?.toggle();
+  {
+    const b = document.createElement("button");
+    b.id = "legends-btn";
+    b.className = "group";
+    b.title = "Legends: the greatest stories of this world so far, and the wiki export (L)";
+    b.textContent = "📖 Legends";
+    b.onclick = () => {
+      if (!legendsPanel.open) setSpeed(0);
+      void legendsPanel.toggle();
+    };
+    document.getElementById("atlas-btn")!.after(b);
   }
   // time stops for a Decisive Moment (§34.3)
   sim.onHeld = (ids) => {
@@ -829,6 +946,18 @@ async function main() {
   codex.onHeavens = () => heavens.toggle(true);
   bindGlobalSearch();
   buildSettings($("settings"), settings, applySettings);
+  {
+    const mods = new ModsPanel(toast);
+    $("settings").addEventListener("click", (e) => {
+      if ((e.target as HTMLElement).closest("[data-tutorial]")) {
+        ($("settings") as HTMLDetailsElement).open = false;
+        return void begin({ tutorial: true });
+      }
+      if (!(e.target as HTMLElement).closest("[data-mods]")) return;
+      ($("settings") as HTMLDetailsElement).open = false;
+      mods.toggle(true);
+    });
+  }
   applySettings(settings);
   $("seenby").addEventListener("click", (e) => {
     if ((e.target as HTMLElement).closest("button")) unsee();
@@ -868,7 +997,7 @@ async function main() {
   if (import.meta.env.DEV) {
     // Test hook for automated screenshots.
     Object.assign(window, {
-      __ark: { newWorld, heavens: () => heavens, sagas: () => sagas, enterCity, exitCity, seeAs, unsee, view, getWorld: () => world, select: onSelectTile, sim, setSpeed, showEntity, year: () => year, towns: () => towns, duel: () => duel, scene: () => scene, atlas: () => atlas, ftree: () => ftree },
+      __ark: { newWorld, heavens: () => heavens, sagas: () => sagas, enterCity, exitCity, seeAs, unsee, view, getWorld: () => world, select: onSelectTile, sim, setSpeed, showEntity, year: () => year, towns: () => towns, duel: () => duel, scene: () => scene, atlas: () => atlas, ftree: () => ftree, saves: () => saves, music: () => music },
     });
   }
   const fromHash = /seed=(\d+)/.exec(location.hash);
@@ -877,7 +1006,7 @@ async function main() {
   const first: Partial<SimSetup> = { ...(shared ?? {}), seed: fromHash ? Number(fromHash[1]) : 1 };
   // a shared link starts straight away; a fresh visit opens the setup screen over the default world
   await newWorld(first);
-  if (!fromHash) newWorld(await openSetup($("setup"), first, () => Math.floor(Math.random() * 1_000_000)));
+  if (!fromHash) void begin(await openSetup($("setup"), first, () => Math.floor(Math.random() * 1_000_000)));
 }
 
 main();

@@ -1167,7 +1167,95 @@ In the saga panel:
 - any saga with realms opens the **atlas** filtered to it (A1). It shows only the tale's realms, picked from its
   timeline with recent and important entries weighted more, tinted and named while the rest fade.
 
-Next: M9 tune and polish, then packaging the game for easy download and play.
+**M9b save/load (done).** A world can be saved and loaded at any year.
+- Format (`worker/saveFile.ts`): an `ARK1` line, a one-line JSON header (name, year, seed, mode, date, setup), then
+  the gzipped state. Typed arrays, Maps, Sets and non-finite numbers are tagged so they survive JSON.
+- The terrain grid is not stored: it is rebuilt from the seed and setup on load. The save keeps the full state, every
+  PRNG stream's position, the followed sagas and the atlas frames, so a loaded world plays on exactly as it would
+  have (tested: identical after 200 more years). A Y300 save is about 0.7 MB.
+- The 💾 Saves panel keeps named slots in the browser (IndexedDB), and exports and imports `.ark` files.
+
+**M9 tuning (first passes; liberties noted).**
+- **Batch runner:** `npm run batch -- --modes WRECK,TWILIGHT_OF_DRAGONS --seeds 1-8 --years 10000 --jobs 4 --out
+  report.md` plays seeds headless in parallel and checks them against the per-mode sheets in `data/balance.json`
+  (min/max, share of seeds, happened, by year). `sim/metrics.ts` samples each run. "Lost" techs are counted two ways:
+  lost to the whole world (`lost.*`) and lost by any one realm (`realmLost.*`).
+- **Performance:** about 40 years/s headless over 10,000 years (32–54 by seed), against §17's 85. Gains came from
+  caches (active wars, generals, living mages), faster hex neighbourhoods, and spreading slow work out. Liberties:
+  record decay runs every 4 years (4 years' worth at once), and calendars spread between realms every 5 years.
+- **Wreck vs §17, 8 seeds (w5):**
+  - ✅ founding Houses gone (all by ~Y920); iron lost by ~Y38; calendar ~Y124; gunpowder ~Y1050; 15–30k dragons
+    hatched; dark ages and weaponized flights; the founding city unburned in 2 of 8.
+  - ✅ **all 7 dragon species survive in 8/8** and ~300 dragons are alive (was 0–58).
+  - Near: riders at the end 9 (target 10–25); golden ages 6 (target 1–5); dragons killed ~9k (target 4–8k);
+    printing ~Y3660 and steam ~Y5000, but they vary widely by seed.
+  - ❌ humans ~12M (target 50–100M), though the world holds ~38M: Orc-Men and Dwarves take much of it, and pure Orcs
+    are absorbed into Orc-Men by ~Y8000. Electricity is never reached (Era VI is optional, off by default).
+  - ❌ steam is never lost to the whole world; single realms lose it often (~200 times per run).
+- **Liberties in this pass:**
+  - Dragons: young mortality lowered (juvenile 0.015, young 0.005).
+  - A world-scale scarcity factor (up to ×3 on breeding and young survival when fewer than ~450 are alive).
+  - The survival floor is per species, plants a clutch of 2–3 eggs, and can bring a kind back for up to 400 years
+    after its last dragon died. It uses any remote volcano when its climate no longer exists.
+  - None of these dragon recoveries apply in a Twilight start.
+  - Techs: research scale 0.11; Era IV costs ×1.5 and Era V ×1.4 (printing 190k, universities 220k, steam 560k);
+    industrial maintenance lowered so mid-sized realms can keep it; industry raises food more (steam ×2, rail and
+    smelting ×3).
+  - **Era pace** setup option (Slow 0.5 / Normal 1 / Fast 1.6), multiplying research (F10).
+  - A rider "golden age" is a run of 50+ years with 25+ riders.
+
+**M9b polish (done):**
+- **A6 Legends page:** 📖 Legends (L) shows the top 50 stories so far.
+  - Scoring: `sim/legends.ts` scores every person, House, dragon, realm, town and great war named in the Chronicle by
+    its ten greatest moments. Moments are weighted by importance, the dead, reversals and firsts; at most three of
+    one kind count; a long story counts more.
+  - The page caps each kind so no single kind fills it.
+  - Each story gets a title, a line of facts, its greatest moments (at most two of one kind), the people named, a
+    map still from its peak year (tale's realms tinted, place ringed), and "Jump to Y…" in the atlas.
+- **A6 wiki export:** Export wiki saves the whole run as one HTML file that works offline (~10 MB at Y1350).
+  - Pages: people (top 700), Houses, dragons, realms, towns, great wars, peoples, cultures and faiths.
+  - Each page has portraits, arms or dragon figures, linked facts, and its Chronicle entries with the names linked.
+  - Also: the world map, the Legends with their maps, an index per kind, and name search.
+  - Liberty: one file rather than a folder of pages, so it is a single download.
+- **A7:**
+  - The atlas follows the colour-blind palette.
+  - Relief gets a colour-blind ramp that is readable by lightness alone.
+  - Keys open the panels: A atlas, L legends, S saves, K achievements; G sagas and H heavens as before.
+- **Achievements (§30):** 33 data-driven checks in `data/achievements.json` (types: year, first, tech, pop,
+  species, stat, god acts, custom).
+  - The worker checks them every 10 years and never in Sandbox.
+  - The browser keeps them across worlds, with a toast when one is earned and a list under 🏆 (K).
+  - Faction Mode ones wait for M10.
+- **Adaptive music and ambient sound (§31):** `ui/music.ts`, synthesized live with Web Audio (no recordings).
+  - It follows the town nearest the centre of the view.
+  - Scale: from the culture and people (e.g. Elves lydian, Dwarves low aeolian or phrygian, Orcs phrygian dominant).
+  - Instruments by era: frame drum, flute and vocal drone → lute, strings and timpani → brass and machine ticks.
+  - Layers: war drums and a faster pulse for a realm at war; sparse and low in plague or the dark years; a drone
+    for the dark years; a low build as a Burning Flight nears, and a swell as it launches.
+  - Stingers: a chime per magic element, a four-note motif per rider House, a drum roll for great wars.
+  - Ambient: sea, wind, crowd by town size, volcanic rumble, wingbeats during flights.
+  - Music and ambient volume are in Settings. Sound starts on the first click or key (browser rule).
+  - Liberty: synthesized rather than recorded stems.
+- **Mods (§30):** a mod is a JSON file of changes to the content files (`src/mods.ts`; format in
+  `public/mods/README.md`, with an example).
+  - Merge rules: lists with ids merge entry by entry (override fields, add new entries with every required field,
+    `$remove`); other values replace values of the same kind; problems are reported and skipped.
+  - Sources: the game's `mods/` folder (listed in `mods/index.json`) and files imported in ⚙ Settings → 🧩 Mods,
+    which has on/off switches, load order and the problems found.
+  - Loading: mods are merged before the game loads, in the page (`src/boot.ts`) and in the worker
+    (`worker/boot.ts`); changes apply on reload.
+  - Saves record the mods a world was made with and warn when they differ.
+  - Liberty: no scripting hooks yet (as §30 allows).
+- **Tutorial (§31):** 🎓 Learn to play on the setup screen (or ⚙ Settings → Start the tutorial). It plays Wreck –
+  Humans on seed 1 with a coach card that points at the right control.
+  - Teaching steps: the Wreck, map modes, letting time run, the powers (✦), Sagas, Legends and the Atlas.
+  - Story steps wait for the real moments and stop time for each lesson: books copied onto clay, iron lost, the
+    first Burning Year (switch to the Dragons mode), a scribe's calendar, the first split into realms, a stolen egg.
+  - Each story step has a fallback year and a "not yet" text if its moment is late.
+  - At Y500: "now play the rest yourself", and the same world goes on.
+- **Still open:** share codes (a save is a file for now).
+
+Next: M10 Faction Mode, then packaging the game for easy download and play.
 
 **Expansion backlog:** Halflings/Gnomes, Merfolk, sapient elder Sun Dragons.
 
@@ -1192,6 +1280,8 @@ Next: M9 tune and polish, then packaging the game for easy download and play.
 | Animation (v0.7) | **The whole world is animated, and every action and reaction has an animation** (§33.7). Data-driven recipes, cosmetic only, speed-aware. |
 | Saga Mode (v0.8) | **The god can follow chosen stories and influence even small events.** Important battles and turning points do not resolve at once: they become Decisive Moments that wait for the god, with odds that nudges can shift (§34). |
 | Living world expansion (v0.9) | **One design system for every living thing (1,000+ designs per body part); arms by era for every race, culture and person; mythical creatures placed by gods or born of the land; 100+ creatures, legends and beasts per race, culture and faith; afterlives by faith; wars of the gods spilling into holy wars, the winner's culture usually winning; every event animated with 10 variants; watched death duels.** Catalogs are data + seeded grammars, since cultures and faiths are born in play; mythic creatures default to Rare with an Off option (§35). |
+| M9 balance liberties | Dragons recover from scarcity and a kind can return from a hidden clutch for up to 400 years (never in Twilight); tech costs and research pace retuned; Era pace option; batch metrics count steam lost per realm as well as worldwide (see M9 notes in §18). |
+| M9b liberties | Wiki export is one offline HTML file; music is synthesized live rather than recorded stems; mods are JSON merges without scripting. |
 | Divinity modes | True God (default), **False Idols**, Mixed. Peoples invent gods modelled on real-world religious development; the gods manifest in the Heavens, have powers that scale with worship, and each interprets the player differently (§32) |
 
 ---

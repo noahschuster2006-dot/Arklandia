@@ -57,6 +57,8 @@ export interface FactionView {
   faith: number;
   faithColor: number;
   speciesColor: number;
+  /** fighting a war now (for the music's war layer, §31) */
+  atWar: boolean;
 }
 
 export interface Frame {
@@ -86,6 +88,8 @@ export interface Frame {
   tiles?: { land: Uint8Array; biome: Uint8Array };
   /** ruins not built over (§24) */
   ruins: { tile: number; settlement: number; name: string; year: number; found: boolean }[];
+  /** achievements newly earned in this world (§30) */
+  achievements?: string[];
   /** Saga Mode (§34), filled in by the worker: waiting Moments, Moments resolved since the last frame, the sagas */
   moments?: MomentView[];
   resolved?: MomentView[];
@@ -215,6 +219,7 @@ function factionView(state: SimState, f: Faction, towns: TownView[]): FactionVie
     faith: f.faith,
     faithColor: state.faiths[f.faith]?.color ?? 0x777777,
     speciesColor: parseInt((SPECIES[f.species].color ?? "#888888").slice(1), 16),
+    atWar: f.wars.some((w) => ((state.ext.wars as { end: number }[] | undefined)?.[w]?.end ?? 0) < 0),
   };
 }
 

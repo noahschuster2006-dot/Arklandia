@@ -1,12 +1,16 @@
 // The time-lapse atlas (A1): the whole political map replayed decade by decade, with realms' names where they
 // stood, towns sized by their people, and each decade's headline. Play, scrub, change the pace, and export the
 // replay as a video (WebM, recorded from the canvas in the browser).
-import biomeData from "../data/biomes.json";
 import { SQRT3, HexGrid } from "../sim/hex";
 import { decodeOwner, type AtlasData, type AtlasFrame } from "../sim/atlas";
 import type { World } from "../sim/types";
+import { BIOME_COLORS } from "../render/palette";
 
-const BIOME_COLORS = (biomeData as unknown as { biomes: { color: string }[] }).biomes.map((b) => b.color);
+// the live map palette, so the colour-blind set (A7) applies here too
+const biomeCss = (b: number) => {
+  const c = BIOME_COLORS[b];
+  return c ? `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})` : "#888";
+};
 
 export interface AtlasHost {
   atlas(): Promise<AtlasData>;
@@ -79,7 +83,7 @@ export class AtlasPanel {
     return !this.el.classList.contains("hidden");
   }
 
-  async toggle(on = !this.open, focus?: { factions: number[]; title: string }): Promise<void> {
+  async toggle(on = !this.open, focus?: { factions: number[]; title: string }, year?: number): Promise<void> {
     this.focus = on && focus?.factions.length ? new Set(focus.factions) : null;
     this.el.querySelector(".atlas-bar b")!.textContent = this.focus ? `Atlas · ${focus!.title}` : "Atlas";
     if (!on) {
@@ -94,9 +98,53 @@ export class AtlasPanel {
     this.buildBase();
     const scrub = this.el.querySelector<HTMLInputElement>("[data-a=scrub]")!;
     scrub.max = String(Math.max(0, this.data.frames.length - 1));
-    this.show(0);
-    this.setPlaying(true);
+    if (year === undefined) {
+      this.show(0);
+      this.setPlaying(true);
+    } else {
+      // open at a year, still (the Legends page's "jump to this year")
+      this.setPlaying(false);
+      this.show(this.frameAt(year));
+    }
   }
+
+  private frameAt(year: number): number {
+    const fr = this.data?.frames ?? [];
+    let best = 0;
+    for (let k = 0; k < fr.length; k++) if (Math.abs(fr[k].year - year) < Math.abs(fr[best].year - year)) best = k;
+    return best;
+  }
+
+  /** A small still of the map at a year (the Legends page): the tale's realms tinted, the place marked. */
+  async snapshot(year: number, factions: number[], tile: number, width = 260, fresh = false): Promise<HTMLCanvasElement | null> {
+    if (!this.world) return null;
+    if (!this.data || fresh) {
+      this.data = await this.host.atlas();
+      this.grid = new HexGrid(this.data.width, this.data.height);
+      this.snapBase = null;
+    }
+    const d = this.data, g = this.grid!;
+    if (!d.frames.length) return null;
+    const scale = width / g.unitWidth;
+    if (!this.snapBase || this.snapBase.width !== Math.ceil(g.unitWidth * scale)) this.snapBase = this.paintBase(scale);
+    const cv = document.createElement("canvas");
+    cv.width = this.snapBase.width;
+    cv.height = this.snapBase.height;
+    const c = cv.getContext("2d")!;
+    const f = d.frames[this.frameAt(year)];
+    const owner = decodeOwner(f.runs, g.count);
+    this.paint(c, this.snapBase, scale, f, owner, factions.length ? new Set(factions) : null, false);
+    if (tile >= 0 && tile < g.count) {
+      const x = g.cx[tile] * scale, y = g.cy[tile] * scale;
+      c.strokeStyle = "#ffd66b";
+      c.lineWidth = 2;
+      c.beginPath();
+      c.arc(x, y, Math.max(5, scale * 2.2), 0, Math.PI * 2);
+      c.stroke();
+    }
+    return cv;
+  }
+  private snapBase: HTMLCanvasElement | null = null;
 
   private setPlaying(on: boolean): void {
     this.playing = on && !!this.data?.frames.length;
@@ -126,13 +174,18 @@ export class AtlasPanel {
 
   /** the land, drawn once: each tile a hex in its biome's colour */
   private buildBase(): void {
-    const g = this.grid!, w = this.world!;
+    const g = this.grid!;
     const stage = this.el.querySelector(".atlas-stage") as HTMLElement;
     const maxW = Math.max(400, stage.clientWidth - 20), maxH = Math.max(300, stage.clientHeight - 20);
     this.scale = Math.max(3, Math.min(maxW / g.unitWidth, maxH / g.unitHeight));
-    const W = Math.ceil(g.unitWidth * this.scale), H = Math.ceil(g.unitHeight * this.scale);
-    this.cv.width = W;
-    this.cv.height = H;
+    this.base = this.paintBase(this.scale);
+    this.cv.width = this.base.width;
+    this.cv.height = this.base.height;
+  }
+
+  private paintBase(scale: number): HTMLCanvasElement {
+    const g = this.grid!, w = this.world!;
+    const W = Math.ceil(g.unitWidth * scale), H = Math.ceil(g.unitHeight * scale);
     const b = document.createElement("canvas");
     b.width = W;
     b.height = H;
@@ -140,14 +193,14 @@ export class AtlasPanel {
     c.fillStyle = "#16263a";
     c.fillRect(0, 0, W, H);
     for (let i = 0; i < g.count; i++) {
-      c.fillStyle = w.tiles.land[i] ? BIOME_COLORS[w.tiles.biome[i]] ?? "#888" : "#1d3550";
-      this.hex(c, i);
+      c.fillStyle = w.tiles.land[i] ? biomeCss(w.tiles.biome[i]) : "#1d3550";
+      this.hex(c, i, scale);
     }
-    this.base = b;
+    return b;
   }
 
-  private hex(c: CanvasRenderingContext2D, i: number): void {
-    const g = this.grid!, s = this.scale;
+  private hex(c: CanvasRenderingContext2D, i: number, s = this.scale): void {
+    const g = this.grid!;
     const x = g.cx[i] * s, y = g.cy[i] * s, r = s * 1.02;
     c.beginPath();
     for (let k = 0; k < 6; k++) {
@@ -166,32 +219,35 @@ export class AtlasPanel {
     const f = d.frames[this.i];
     const g = this.grid!;
     this.owner = decodeOwner(f.runs, g.count, this.owner ?? undefined);
-    const c = this.cv.getContext("2d")!;
-    c.drawImage(this.base, 0, 0);
+    this.paint(this.cv.getContext("2d")!, this.base, this.scale, f, this.owner, this.focus, true);
+    this.caption(f);
+  }
+
+  private paint(c: CanvasRenderingContext2D, base: HTMLCanvasElement, scale: number, f: AtlasFrame, owner: Int32Array, fx: Set<number> | null, yearMark: boolean): void {
+    const g = this.grid!;
+    c.drawImage(base, 0, 0);
     const colors = new Map(f.realms.map((r) => [r.id, r.color]));
-    c.globalAlpha = 0.55;
-    const fx = this.focus;
     for (let t = 0; t < g.count; t++) {
-      const o = this.owner[t];
+      const o = owner[t];
       if (o < 0) continue;
       c.globalAlpha = !fx ? 0.55 : fx.has(o) ? 0.75 : 0.1;
       c.fillStyle = `#${(colors.get(o) ?? 0x999999).toString(16).padStart(6, "0")}`;
-      this.hex(c, t);
+      this.hex(c, t, scale);
     }
     c.globalAlpha = 1;
     // borders: where a neighbour belongs to another realm
     c.strokeStyle = "rgba(20,14,10,0.75)";
-    c.lineWidth = Math.max(1, this.scale * 0.18);
+    c.lineWidth = Math.max(1, scale * 0.18);
     c.beginPath();
     for (let t = 0; t < g.count; t++) {
-      const o = this.owner[t];
+      const o = owner[t];
       if (o < 0) continue;
       for (let k = 0; k < 3; k++) {
         const n = g.neighbors[t * 6 + k];
-        if (n < 0 || this.owner[n] === o) continue;
+        if (n < 0 || owner[n] === o) continue;
         if (Math.abs(g.cx[n] - g.cx[t]) > SQRT3 * 2) continue;
-        const mx = ((g.cx[t] + g.cx[n]) / 2) * this.scale, my = ((g.cy[t] + g.cy[n]) / 2) * this.scale;
-        const dx = (g.cy[n] - g.cy[t]) * this.scale * 0.55, dy = -(g.cx[n] - g.cx[t]) * this.scale * 0.55;
+        const mx = ((g.cx[t] + g.cx[n]) / 2) * scale, my = ((g.cy[t] + g.cy[n]) / 2) * scale;
+        const dx = (g.cy[n] - g.cy[t]) * scale * 0.55, dy = -(g.cx[n] - g.cx[t]) * scale * 0.55;
         c.moveTo(mx - dx, my - dy);
         c.lineTo(mx + dx, my + dy);
       }
@@ -200,10 +256,10 @@ export class AtlasPanel {
     // towns
     for (let k = 0; k < f.towns.length; k += 2) {
       const t = f.towns[k], pop = f.towns[k + 1];
-      const r = Math.max(1.2, Math.min(this.scale * 0.9, Math.sqrt(pop) / 18));
+      const r = Math.max(1.2, Math.min(scale * 0.9, Math.sqrt(pop) / 18));
       c.fillStyle = "#f4ead8";
       c.beginPath();
-      c.arc(g.cx[t] * this.scale, g.cy[t] * this.scale, r, 0, Math.PI * 2);
+      c.arc(g.cx[t] * scale, g.cy[t] * scale, r, 0, Math.PI * 2);
       c.fill();
     }
     // the great realms' names
@@ -212,14 +268,15 @@ export class AtlasPanel {
     c.textBaseline = "middle";
     for (const r of big) {
       if (r.area < 6 && !fx) continue;
-      const size = Math.max(10, Math.min(22, 8 + Math.sqrt(r.area) * 1.1));
+      const size = Math.max(8, Math.min(22, 8 + Math.sqrt(r.area) * 1.1) * Math.min(1, scale / 6));
       c.font = `600 ${size}px Georgia, serif`;
       c.lineWidth = 3;
       c.strokeStyle = "rgba(10,8,6,0.8)";
-      c.strokeText(r.name, r.cx * this.scale, r.cy * this.scale);
+      c.strokeText(r.name, r.cx * scale, r.cy * scale);
       c.fillStyle = "#f8f0e0";
-      c.fillText(r.name, r.cx * this.scale, r.cy * this.scale);
+      c.fillText(r.name, r.cx * scale, r.cy * scale);
     }
+    if (!yearMark) return;
     // the year, large, on the map itself (so it is in an exported video)
     c.font = "600 28px Georgia, serif";
     c.textAlign = "left";
@@ -228,7 +285,6 @@ export class AtlasPanel {
     c.strokeText(`Year ${f.year}`, 16, 34);
     c.fillStyle = "#f3d9a4";
     c.fillText(`Year ${f.year}`, 16, 34);
-    this.caption(f);
   }
 
   private caption(f: AtlasFrame): void {

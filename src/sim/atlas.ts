@@ -29,6 +29,13 @@ export class AtlasRecorder {
     this.last = -Infinity;
   }
 
+  /** take up a saved record again */
+  load(frames: AtlasFrame[], every: number): void {
+    this.frames = frames;
+    this.every = every;
+    this.last = frames.length ? frames[frames.length - 1].year : -Infinity;
+  }
+
   /** after each step: keep a snapshot when its decade has come */
   maybeRecord(state: SimState): void {
     const y = state.year;

@@ -42,7 +42,7 @@ export interface SystemDef {
   every?: number;
 }
 
-const SYSTEMS: SystemDef[] = [];
+export const SYSTEMS: SystemDef[] = [];
 export function registerSystem(s: SystemDef): void {
   const i = SYSTEMS.findIndex((x) => x.id === s.id);
   if (i >= 0) SYSTEMS[i] = s;
@@ -154,6 +154,10 @@ export class Simulation {
     const state = { ...structuredClone(rest), world: { ...structuredClone(wrest), grid } } as SimState;
     return { state, rngs: [...this.rngs].map(([k, r]) => [k, r.getState()]) };
   }
+  /** every random stream's state, for save files */
+  rngStates(): [string, [number, number, number, number]][] {
+    return [...this.rngs].map(([k, r]) => [k, r.getState()]);
+  }
   restore(snap: { state: SimState; rngs: [string, [number, number, number, number]][] }): void {
     this.state = snap.state;
     this.rngs.clear();
@@ -209,7 +213,8 @@ registerSystem({ id: "harvest", order: 10, run: (sim) => rollHarvests(sim.state,
 registerSystem({ id: "growth", order: 40, run: (sim) => growSettlements(sim.state, sim.rng("growth")) });
 registerSystem({ id: "lifecycle", order: 41, run: (sim) => lifeCycle(sim.state, sim.rng("life")) });
 registerSystem({ id: "actions", order: 50, run: (sim) => characterActions(sim.state, sim.rng("actions")) });
-registerSystem({ id: "records", order: 60, run: (sim) => decayRecords(sim.state) });
+// records fade slowly: decaying them every 4 years (4 years' worth at once) saves time on a long run
+registerSystem({ id: "records", order: 60, every: 4, run: (sim) => decayRecords(sim.state, 4) });
 registerSystem({ id: "factionpop", order: 61, run: (sim) => updateFactionPop(sim.state) });
 registerSystem({ id: "tech", order: 62, run: (sim) => techStep(sim.state, sim.rng("tech")) });
 registerSystem({ id: "spreadrecords", order: 63, run: (sim) => spreadRecords(sim.state, sim.rng("records")) });

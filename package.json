@@ -8,10 +8,12 @@
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
     "worldstats": "tsx scripts/worldstats.ts",
-    "simrun": "tsx scripts/simrun.ts"
+    "simrun": "tsx scripts/simrun.ts",
+    "batch": "tsx scripts/batch.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
     "tsx": "^4.23.15",
     "typescript": "5.9",
     "vite": "^8.4.1"

@@ -123,7 +123,7 @@ export const LINE_BONUS: Record<SpeciesId, Record<string, number>> = Object.from
 export const TUNING = {
   /** people per land tile at food multiplier 1, before biome and fertility */
   KBASE: 130,
-  RESEARCH_SCALE: 0.16,
+  RESEARCH_SCALE: 0.11,
   MAINT_FAIL_YEARS: 10,
   NOTABLE_CAP: 6000,
   COLONY_PRESSURE: 0.78,

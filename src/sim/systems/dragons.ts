@@ -345,7 +345,7 @@ export function supervolcano(state: SimState, rng: Rng, vid: number): void {
   names[`super_${state.year}`] = name;
   emit(state, {
     type: "supervolcano", imp: 5, tile: v.tile, volcanoes: [v.id], deaths: dead,
-    text: `${v.name} tore itself open. Ash darkened the whole sky for ${years} years: ${name}. ${grim(state, `${dead.toLocaleString()} died in the first days around the mountain; the hunger that followed reached every coast, and the starving ate what they could.`, `Heavy losses followed near the mountain and famine everywhere.`)}`,
+    text: `${v.name} tore itself open. Ash darkened the whole sky for ${years} years: ${name}. ${grim(state, `${dead ? `${dead.toLocaleString()} died in the first days around the mountain; the` : "No one lived near the mountain, but the"} hunger that followed reached every coast, and the starving ate what they could.`, `${dead ? "Heavy losses followed near the mountain and famine" : "Famine followed"} everywhere.`)}`,
   });
 }
 
@@ -379,6 +379,10 @@ export function dragonLife(state: SimState, rng: Rng): void {
     const sp = state.dragons[id].species;
     speciesCount[sp] = (speciesCount[sp] ?? 0) + 1;
   }
+  // world-scale density dependence (M9 tuning): when few dragons are left the hunting is easy and the young
+  // thrive, so a hunted population recovers toward a few hundred instead of dwindling away
+  // (not in a Twilight start, where the last dragons are meant to be able to vanish)
+  const scarce = state.ext.noHiddenClutches ? 1 : Math.max(1, Math.min(3, (450 * abundance) / Math.max(1, state.livingDragons.length)));
   for (const id of state.livingDragons) {
     const d = state.dragons[id];
     if (d.died >= 0) continue;
@@ -387,14 +391,16 @@ export function dragonLife(state: SimState, rng: Rng): void {
     const vol = d.lair >= 0 ? world.volcanoes[d.lair] : null;
     // mortality
     let m: number;
-    if (a < AGE.JUVENILE) m = 0.033;
-    else if (a < AGE.YOUNG) m = 0.014;
+    // (M9 tuning: more hatchlings live to breed, so a hunted population can hold; crowded lairs still cap it)
+    if (a < AGE.JUVENILE) m = 0.015;
+    else if (a < AGE.YOUNG) m = 0.005;
     else if (a < AGE.ADULT) m = 0.003;
     else if (a < AGE.ELDER) m = 0.0015;
     else m = 0.003 + 0.12 * Math.max(0, (a - AGE.ELDER) / (sp.lifespan - AGE.ELDER)) ** 4;
     // young dragons starve and fight in crowded lairs, and thrive in empty ones (density dependence)
     if (a < AGE.YOUNG && vol) m *= 0.45 + 0.55 * Math.min(2, adultsAt(state, d.lair).length / vol.sizeTier);
     if (a < AGE.YOUNG && vol && vol.heat < 0.3) m *= 1.5;
+    if (a < AGE.YOUNG) m /= scarce;
     if (d.lair < 0 && d.tamedAt < 0) m *= a < AGE.YOUNG ? 2 : 1.6;
     if (d.tamedAt >= 0) m *= 0.6; // fed and sheltered
     m *= 1 + d.wounds * 0.25;
@@ -433,7 +439,7 @@ export function dragonLife(state: SimState, rng: Rng): void {
       const rare = kin < 8 ? 3 : kin < 20 ? 1.8 : 1; // hidden clutches: the survival floor (§6.8)
       // a volcano whose climate has drifted away from its kind breeds poorly (§23)
       const misfit = vol.climate !== sp.climate && vol.climate !== "PEAK" ? CLIMATE.misfitBreeding : 1;
-      const p = (adults < vol.sizeTier ? 0.25 : 0.025) * abundance * rare * misfit / (1 + pending * 0.5);
+      const p = (adults < vol.sizeTier ? 0.25 : 0.025) * abundance * rare * misfit * scarce / (1 + pending * 0.5);
       if (rng.chance(p) && hasMate(state, d)) layClutch(state, rng, vol.id, d.id);
     }
     // cold or dead volcanoes are slowly abandoned, and so are those whose climate no longer suits the kind
@@ -445,17 +451,30 @@ export function dragonLife(state: SimState, rng: Rng): void {
     if (d.lair < 0 && d.tamedAt < 0 && a >= AGE.YOUNG && (d.lair === WANDERING || rng.chance(0.1))) wander(state, rng, d);
   }
 
-  // Survival floor (§6.8): a nearly-gone kind may still have a clutch hidden somewhere remote.
-  for (const spId of Object.keys(speciesCount) as DragonSpeciesId[]) {
-    const n = speciesCount[spId];
-    if (n > 4 || !rng.chance(0.03)) continue;
+  // Survival floor (§6.8): a nearly-gone kind may still have a clutch hidden somewhere remote. A kind with no living
+  // dragon is not yet gone for good: for some centuries a forgotten clutch can still hatch (M9 tuning: species were
+  // dying out in most seeds, against §17's "all 7 survive in >= 70%"). Not in a Twilight start.
+  const gone = (state.ext.dragonKindGone as Record<string, number>) ?? (state.ext.dragonKindGone = {});
+  for (const spId of Object.keys(DRAGON_SPECIES) as DragonSpeciesId[]) {
+    const n = (speciesCount[spId] ?? 0) + state.eggs.reduce((t, e) => t + (e.species === spId && e.heldBy < 0 ? 1 : 0), 0);
+    if (n > 0) delete gone[spId];
+    else if (gone[spId] === undefined) gone[spId] = state.year;
+    if (n > 6 || state.ext.noHiddenClutches) continue;
+    if (n === 0 && (state.ext.noHiddenClutches || state.year - gone[spId] > 400)) continue;
+    if (!rng.chance(n === 0 ? 0.015 : 0.04)) continue;
     const climate = DRAGON_SPECIES[spId].climate;
-    const lairs = world.volcanoes.filter((v) => v.climate === climate && v.state === "ACTIVE" && v.heat >= 0.4 && settlementsNear(state, v.tile, 3).length === 0);
+    const remote = (v: (typeof world.volcanoes)[number]) => v.state === "ACTIVE" && v.heat >= 0.4 && settlementsNear(state, v.tile, 3).length === 0;
+    let lairs = world.volcanoes.filter((v) => v.climate === climate && remote(v));
+    // the climate has moved on (§23): any remote fire-mountain will do, the peaks first
+    if (!lairs.length) lairs = world.volcanoes.filter((v) => v.climate === "PEAK" && remote(v));
+    if (!lairs.length) lairs = world.volcanoes.filter(remote);
     if (!lairs.length) continue;
     const v = rng.pick(lairs);
-    newDragon(state, rng, spId, v.id, state.year);
-    state.dragonStats.hatched++;
-    state.dragonStats.hatchedBySpecies[spId] = (state.dragonStats.hatchedBySpecies[spId] ?? 0) + 1;
+    // a clutch, not a lone dragon: enough for the kind to find mates again when it hatches (M9 tuning)
+    const n2 = rng.int(2, 3);
+    for (let k = 0; k < n2; k++) {
+      state.eggs.push({ id: state.nextId.egg++, species: spId, mother: -1, volcano: v.id, heldBy: -1, laid: state.year, hatchAt: state.year + rng.int(5, 15) });
+    }
   }
 
   if (state.year % 10 === 0 || !state.ext.tileDanger) updateDanger(state);
@@ -967,13 +986,13 @@ export function burningFlights(state: SimState, rng: Rng): void {
 
 /** A scribe with enough recorded Burning Years may find the cycle (§6.5). */
 export function calendarStep(state: SimState, rng: Rng): void {
-  // calendars travel between towns of a realm
+  // calendars travel between towns of a realm (looked at every 5 years, with 5 years' chance)
   const byFaction = new Map<number, Settlement[]>();
-  for (const s of state.settlements) if (s.alive) (byFaction.get(s.faction) ?? byFaction.set(s.faction, []).get(s.faction)!).push(s);
-  for (const s of state.settlements) {
+  if (state.year % 5 === 0) for (const s of state.settlements) if (s.alive) (byFaction.get(s.faction) ?? byFaction.set(s.faction, []).get(s.faction)!).push(s);
+  if (state.year % 5 === 0) for (const s of state.settlements) {
     if (!s.alive) continue;
     for (const r of s.records) {
-      if (r.kind !== "CALENDAR" || r.integrity < READABLE || !rng.chance(0.04)) continue;
+      if (r.kind !== "CALENDAR" || r.integrity < READABLE || !rng.chance(0.18)) continue;
       const peers = byFaction.get(s.faction)!;
       if (peers.length < 2) continue;
       const o = rng.pick(peers);

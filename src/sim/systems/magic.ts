@@ -41,6 +41,21 @@ interface MagicCache {
 }
 
 export const magesOf = (state: SimState): Record<number, MageRecord> => ((state.ext.mages as Record<number, MageRecord>) ??= {});
+// Every mage who ever lived stays in the record for the histories; the yearly systems only need the living, so
+// they read a list rebuilt once a year (or when a mage is added or removed: see touchMages).
+const LIVE = new WeakMap<object, { year: number; list: MageRecord[] }>();
+export function touchMages(state: SimState): void {
+  LIVE.delete(magesOf(state));
+}
+export function livingMages(state: SimState): MageRecord[] {
+  const all = magesOf(state);
+  let c = LIVE.get(all);
+  if (!c || c.year !== state.year) {
+    c = { year: state.year, list: Object.values(all).filter((m) => state.characters[m.id]?.died < 0) };
+    LIVE.set(all, c);
+  }
+  return c.list;
+}
 /** learned (unnamed) mages per settlement and element */
 export const learnedOf = (state: SimState): Record<number, Partial<Record<ElementId, number>>> =>
   ((state.ext.learned as Record<number, Partial<Record<ElementId, number>>>) ??= {});
@@ -76,7 +91,7 @@ function cache(state: SimState): MagicCache {
     const b = (out.f[s.faction] ??= {});
     b[el] = (b[el] ?? 0) + v;
   };
-  for (const m of Object.values(magesOf(state))) {
+  for (const m of livingMages(state)) {
     const c2 = state.characters[m.id];
     if (!c2 || c2.died >= 0 || m.fate === "hidden") continue;
     add(c2.settlement, m.element, c2.magicRank);
@@ -100,8 +115,7 @@ export function magicMilitary(state: SimState, f: Faction): number {
 // ---- the yearly step -------------------------------------------------------------------------------------
 export function magicStep(state: SimState, rng: Rng): void {
   births(state, rng);
-  const mages = magesOf(state);
-  for (const m of Object.values(mages)) {
+  for (const m of livingMages(state)) {
     const c = state.characters[m.id];
     if (!c || c.died >= 0) continue;
     const s = state.settlements[c.settlement];
@@ -195,6 +209,7 @@ export function awaken(state: SimState, rng: Rng, s: Settlement, element?: Eleme
   const fate = rng.weighted(keys, keys.map((k) => w[k]));
   const m: MageRecord = { id: c.id, element: el, awoke: state.year, cap: Math.min(6, rank + 1), fate, learned: false, codex: false };
   magesOf(state)[c.id] = m;
+  touchMages(state);
   const E = ELEMENT_BY_ID[el];
   const age = state.year - c.born;
   const base = { tile: s.tile, chars: [c.id], settlements: [s.id], factions: [s.faction] };
@@ -275,7 +290,7 @@ function schools(state: SimState, rng: Rng): void {
   const mages = magesOf(state);
   // teachers: living, willing gifted mages by settlement and element
   const teachers = new Set<string>();
-  for (const m of Object.values(mages)) {
+  for (const m of livingMages(state)) {
     const c = state.characters[m.id];
     if (c && c.died < 0 && m.fate !== "hidden" && (c.traits[T.EMPATHY] > 0.45 || c.traits[T.AMBITION] > 0.6)) teachers.add(`${c.settlement}:${m.element}`);
   }
@@ -324,6 +339,7 @@ function schools(state: SimState, rng: Rng): void {
         c.magicRank = rng.int(1, MAGIC.learnedCap);
         c.flags |= CF.LEARNED_MAGE;
         mages[c.id] = { id: c.id, element: el, awoke: state.year, cap: MAGIC.learnedCap, fate: "learned", learned: true, codex: false };
+        touchMages(state);
       }
     }
   }

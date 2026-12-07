@@ -91,7 +91,7 @@ export function tileColor(world: World, i: number, mode: MapMode): RGB {
       return mode === "dragons" ? mix(c, GREY, 0.62) : c;
     }
     case "relief":
-      return ramp(RELIEF_STOPS, (t.elevation[i] - 0.35) / 0.65);
+      return ramp(paletteMode === "cvd" ? RELIEF_CVD : RELIEF_STOPS, (t.elevation[i] - 0.35) / 0.65);
     case "temperature":
       return ramp(TEMP_STOPS, temp);
     case "rainfall":
@@ -105,6 +105,10 @@ export function tileColor(world: World, i: number, mode: MapMode): RGB {
 
 export const RELIEF_STOPS: [number, string][] = [
   [0, "#6c9a5b"], [0.2, "#a9b878"], [0.4, "#d4c48f"], [0.6, "#b49a76"], [0.8, "#8a786a"], [1, "#f4f4f2"],
+];
+/** relief for colour-blind players (A7): one dark-to-light ramp along blue–tan, readable by lightness alone */
+const RELIEF_CVD: [number, string][] = [
+  [0, "#2f4b6e"], [0.25, "#5f7a8c"], [0.5, "#a59a80"], [0.75, "#cdbb94"], [1, "#f7f5ef"],
 ];
 export const TEMP_STOPS: [number, string][] = [
   [0, "#3b4cc0"], [0.25, "#8db0fe"], [0.5, "#f2f0ea"], [0.75, "#f4a582"], [1, "#b2182b"],

@@ -26,7 +26,9 @@ export function decodeSetup(code: string): Partial<SimSetup> | null {
   }
 }
 
-export function openSetup(root: HTMLElement, prev: Partial<SimSetup>, randomSeed: () => number): Promise<Partial<SimSetup>> {
+/** what the setup screen returns: a setup, or a request for the tutorial (§31) */
+export type SetupChoice = Partial<SimSetup> & { tutorial?: boolean };
+export function openSetup(root: HTMLElement, prev: Partial<SimSetup>, randomSeed: () => number): Promise<SetupChoice> {
   const s: SimSetup = { ...DEFAULT_SETUP, ...prev };
   const peoples = new Set<SpeciesId>(s.nativeRaces ?? PEOPLES);
   const wager = [...(s.wager ?? [])];
@@ -49,6 +51,7 @@ export function openSetup(root: HTMLElement, prev: Partial<SimSetup>, randomSeed
           <div class="row"><span>Chronicle</span><div class="chips" id="su-tone"></div></div>
           <div class="row"><span>Divinity</span><div class="chips" id="su-div"></div></div>
           <div class="row"><span title="Griffins, wights, golems and krakens: born of the land or set in the world by gods">Mythic creatures</span><div class="chips" id="su-myth"></div></div>
+          <div class="row"><span title="How fast knowledge grows: slow ages linger in bronze and iron; fast ones reach steam and lightning sooner">Era pace</span><div class="chips" id="su-pace"></div></div>
           <div class="row"><span>Seed</span><input id="su-seed" type="text" spellcheck="false"><button id="su-rand" title="Random seed">⟳</button></div>
           <h3>The Wager</h3>
           <ul class="wager" id="su-wager"></ul>
@@ -60,7 +63,7 @@ export function openSetup(root: HTMLElement, prev: Partial<SimSetup>, randomSeed
           </div>
         </section>
       </div>
-      <footer><span class="muted" id="su-share"></span><button class="primary" id="su-go">Begin</button></footer>
+      <footer><span class="muted" id="su-share"></span><button id="su-tut" title="A guided first 500 years on a fixed world">🎓 Learn to play</button><button class="primary" id="su-go">Begin</button></footer>
     </div>`;
   const q = <T extends HTMLElement>(sel: string) => root.querySelector(sel) as T;
 
@@ -142,6 +145,7 @@ export function openSetup(root: HTMLElement, prev: Partial<SimSetup>, randomSeed
     chips("#su-tone", [["UNFLINCHING", "Unflinching"], ["RESTRAINED", "Restrained"]], () => s.chronicleIntensity, (v) => (s.chronicleIntensity = v));
     chips("#su-div", [["TRUE_GOD", "True God"], ["FALSE_IDOLS", "False Idols"], ["MIXED", "Mixed"]], () => s.divinity, (v) => (s.divinity = v));
     chips("#su-myth", [["OFF", "Off"], ["RARE", "Rare"], ["COMMON", "Common"]], () => s.mythic ?? "RARE", (v) => (s.mythic = v));
+    chips("#su-pace", [["0.5", "Slow"], ["1", "Normal"], ["1.6", "Fast"]], () => String(s.eraPace ?? 1), (v) => (s.eraPace = Number(v)));
     syncSliders();
   };
 
@@ -191,6 +195,11 @@ export function openSetup(root: HTMLElement, prev: Partial<SimSetup>, randomSeed
   renderWagerValue();
 
   return new Promise((resolve) => {
+    q("#su-tut").onclick = () => {
+      root.classList.add("hidden");
+      root.innerHTML = "";
+      resolve({ tutorial: true });
+    };
     q("#su-go").onclick = () => {
       const n = Number(seed.value.trim());
       s.seed = Number.isFinite(n) && seed.value.trim() !== "" ? Math.abs(Math.floor(n)) : [...seed.value].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 0) % 1e9;

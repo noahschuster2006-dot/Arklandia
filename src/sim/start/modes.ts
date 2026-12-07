@@ -48,6 +48,8 @@ export interface ModeDef {
   fillVolcanoes?: boolean;
   dragonCap?: number;
   fall?: boolean;
+  /** the mode's own era speed (F10), multiplied by the setup's Era pace */
+  eraPace?: number;
   longNight?: number;
 }
 
@@ -329,6 +331,8 @@ export function spawnPeoples(state: SimState, rng: Rng, mode: ModeDef): void {
 
 // ---- after the dragons exist ------------------------------------------------------------------------
 export function afterInit(sim: Simulation, mode: ModeDef): void {
+  // research speed for the whole run (F10): the setup's Era pace times the mode's own
+  sim.state.ext.eraPace = (sim.state.setup.eraPace ?? 1) * (mode.eraPace ?? 1);
   const state = sim.state;
   const rng = sim.rng("mode");
   if (mode.eruptions) state.ext.eruptionMul = mode.eruptions;
@@ -344,6 +348,8 @@ export function afterInit(sim: Simulation, mode: ModeDef): void {
     state.ext.dragonsAlive = state.livingDragons.length;
   }
   if (mode.dragonCap) {
+    // no hidden clutches in a twilight: when a kind is gone, it is gone (§17 Twilight sheet)
+    state.ext.noHiddenClutches = true;
     // the last dragons: keep the oldest, the rest died before history began
     const keep = new Set([...state.livingDragons].sort((a, b) => state.dragons[a].born - state.dragons[b].born).slice(0, mode.dragonCap));
     for (const id of state.livingDragons) {

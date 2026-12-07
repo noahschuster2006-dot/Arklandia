@@ -72,6 +72,7 @@ export function mountsStep(state: SimState, rng: Rng): void {
     }
   }
   const herdsOf = (fid: number, m: MountDef) => [...BIOMES_OF[m.id]].reduce((a, b) => a + (herd[fid]?.[b] ?? 0), 0);
+  const riderAffinity = new Map<number, number>();
   for (const f of state.factions) {
     if (!f.alive) {
       delete held[f.id];
@@ -91,11 +92,8 @@ export function mountsStep(state: SimState, rng: Rng): void {
         }
         continue;
       }
-      // riding peoples grow closer to animals over the generations (§29)
-      for (const id of state.living) {
-        const c = state.characters[id];
-        if (c.faction === f.id) c.traits[T.ANIMAL] = Math.min(0.97, c.traits[T.ANIMAL] + m.affinity);
-      }
+      // riding peoples grow closer to animals over the generations (§29): applied in one pass below
+      riderAffinity.set(f.id, m.affinity);
       continue;
     }
     const options = MOUNTS.filter((m) => {
@@ -133,5 +131,10 @@ export function mountsStep(state: SimState, rng: Rng): void {
         text: `${f.name} took up ${m.name.toLowerCase()}; its ${m.rider} rode as ${doctrine}.`,
       });
     }
+  }
+  if (riderAffinity.size) for (const id of state.living) {
+    const c = state.characters[id];
+    const a = riderAffinity.get(c.faction);
+    if (a !== undefined) c.traits[T.ANIMAL] = Math.min(0.97, c.traits[T.ANIMAL] + a);
   }
 }

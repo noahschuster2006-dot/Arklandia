@@ -6,6 +6,13 @@ export const SQRT3 = Math.sqrt(3);
 const NEIGHBORS_EVEN: readonly [number, number][] = [[1, 0], [0, -1], [-1, -1], [-1, 0], [-1, 1], [0, 1]];
 const NEIGHBORS_ODD: readonly [number, number][] = [[1, 0], [1, -1], [0, -1], [-1, 0], [0, 1], [1, 1]];
 
+const STAMPS = new WeakMap<HexGrid, { seen: Int32Array; gen: number }>();
+function stampOf(g: HexGrid): { seen: Int32Array; gen: number } {
+  let st = STAMPS.get(g);
+  if (!st) STAMPS.set(g, (st = { seen: new Int32Array(g.count), gen: 0 }));
+  return st;
+}
+
 export class HexGrid {
   readonly count: number;
   /** World width in map units (one full wrap). */
@@ -101,21 +108,32 @@ export class HexGrid {
   /** All hexes within `radius` steps of `center` (BFS), including center. */
   within(center: number, radius: number): number[] {
     const out = [center];
-    const seen = new Set<number>([center]);
-    let frontier = [center];
+    if (radius === 1) {
+      // fast path: the neighbours are distinct except at the poles
+      for (let k = 0; k < 6; k++) {
+        const n = this.neighbors[center * 6 + k];
+        if (n >= 0 && n !== center && !out.includes(n)) out.push(n);
+      }
+      return out;
+    }
+    // a generation-stamped "seen" array instead of a Set: same BFS order, no allocation per call
+    const st = stampOf(this);
+    const g = ++st.gen;
+    st.seen[center] = g;
+    let from = 0;
     for (let d = 0; d < radius; d++) {
-      const next: number[] = [];
-      for (const h of frontier) {
+      const to = out.length;
+      for (let i = from; i < to; i++) {
+        const h = out[i];
         for (let k = 0; k < 6; k++) {
           const n = this.neighbors[h * 6 + k];
-          if (n >= 0 && !seen.has(n)) {
-            seen.add(n);
-            next.push(n);
+          if (n >= 0 && st.seen[n] !== g) {
+            st.seen[n] = g;
             out.push(n);
           }
         }
       }
-      frontier = next;
+      from = to;
     }
     return out;
   }

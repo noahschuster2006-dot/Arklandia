@@ -36,7 +36,17 @@ export interface War {
 export function wars(state: SimState): War[] {
   return (state.ext.wars as War[]) ?? (state.ext.wars = []);
 }
-const activeWars = (state: SimState) => wars(state).filter((w) => w.end < 0);
+// The wars still being fought, kept incrementally: new wars are appended in order and ended ones pruned, so the
+// result is exactly wars(state).filter(w => w.end < 0) without scanning every war ever fought on each call.
+const ACTIVE = new WeakMap<War[], { n: number; list: War[] }>();
+const activeWars = (state: SimState): War[] => {
+  const all = wars(state);
+  let a = ACTIVE.get(all);
+  if (!a || a.n > all.length) ACTIVE.set(all, (a = { n: 0, list: [] }));
+  for (; a.n < all.length; a.n++) a.list.push(all[a.n]);
+  if (a.list.some((w) => w.end >= 0)) a.list = a.list.filter((w) => w.end < 0);
+  return a.list;
+};
 
 export function atWar(state: SimState, a: number, b: number): War | undefined {
   return activeWars(state).find((w) => (w.a === a && w.b === b) || (w.a === b && w.b === a));
@@ -132,26 +142,32 @@ function updateRelations(state: SimState, rng: Rng) {
 }
 
 // ---- strength & battles (§11.3) -----------------------------------------------------------------
-/** The best commander of each realm, found in one pass over the living per year. */
+/** The best commander of each realm: candidates ranked once a year; the first still alive and loyal leads. */
 function general(state: SimState, f: Faction): Character | null {
-  let cache = state.ext.generals as { year: number; n: number; best: Record<number, number> } | undefined;
-  if (!cache || cache.year !== state.year || cache.n !== state.living.length) {
-    const best: Record<number, number> = {};
-    const score: Record<number, number> = {};
+  let cache = state.ext.generals as { year: number; ranked: Record<number, number[]> } | undefined;
+  if (!cache || cache.year !== state.year || !cache.ranked) {
+    // the best three of each realm, kept by insertion (no sort of every adult)
+    const out: Record<number, number[]> = {};
+    const sc: Record<number, number[]> = {};
     for (const id of state.living) {
       const c = state.characters[id];
       if (c.died >= 0 || state.year - c.born < SPECIES[c.species].maturity) continue;
       const s = (c.role === "general" ? 1 : 0.3) * (c.traits[T.COURAGE] + c.traits[T.LEADERSHIP] + c.traits[T.CUNNING] * 0.5);
-      if (s > (score[c.faction] ?? -1)) {
-        score[c.faction] = s;
-        best[c.faction] = id;
-      }
+      const ids = (out[c.faction] ??= []), ss = (sc[c.faction] ??= []);
+      if (ids.length === 3 && s <= ss[2]) continue;
+      let k = ids.length < 3 ? ids.length : 2;
+      while (k > 0 && ss[k - 1] < s) k--;
+      ids.splice(k, 0, id);
+      ss.splice(k, 0, s);
+      if (ids.length > 3) { ids.pop(); ss.pop(); }
     }
-    cache = state.ext.generals = { year: state.year, n: state.living.length, best };
+    cache = state.ext.generals = { year: state.year, ranked: out };
   }
-  const id = cache.best[f.id];
-  const c = id === undefined ? null : state.characters[id];
-  return c && c.died < 0 && c.faction === f.id ? c : null;
+  for (const id of cache.ranked[f.id] ?? []) {
+    const c = state.characters[id];
+    if (c.died < 0 && c.faction === f.id) return c;
+  }
+  return null;
 }
 
 export function militaryStrength(state: SimState, f: Faction): number {
@@ -583,7 +599,7 @@ export function politicsStep(state: SimState, rng: Rng): void {
   if (state.year % 5 === 0 || !state.ext.contacts) updateContacts(state);
   updateRelations(state, rng);
   maybeDeclareWars(state, rng);
-  for (const w of activeWars(state)) warStep(state, rng, w);
+  for (const w of activeWars(state).slice()) warStep(state, rng, w);
   fracture(state, rng);
   voyages(state, rng);
 }

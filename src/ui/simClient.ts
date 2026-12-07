@@ -1,6 +1,7 @@
 // UI-side handle on the simulation worker.
 import type { AtlasData } from "../sim/atlas";
 import type { FamilyTree } from "../sim/familyTree";
+import type { Legend, WikiData } from "../sim/legends";
 import type { HeavensSummary } from "../sim/heavensView";
 import type { ChronicleEntry } from "../sim/state";
 import type { CodexQuery, CodexResult, TechTree, WorldOverview } from "../sim/codex";
@@ -30,7 +31,9 @@ export class SimClient {
   onHeld: (ids: number[]) => void = () => {};
 
   constructor() {
-    this.worker = new Worker(new URL("../worker/simWorker.ts", import.meta.url), { type: "module" });
+    this.worker = new Worker(new URL("../worker/boot.ts", import.meta.url), { type: "module" });
+    // the worker merges the same mods as the page before it loads the simulation (§30)
+    this.worker.postMessage({ type: "mods", mods: globalThis.__arkMods?.active ?? [] });
     this.worker.onmessage = (ev: MessageEvent<FromWorker>) => {
       const m = ev.data;
       if (m.type === "frame") this.onFrame(m.frame, m.yearsPerSecondActual);
@@ -115,8 +118,20 @@ export class SimClient {
   saga(id: number): Promise<SagaDetail | null> {
     return this.ask({ type: "saga", id });
   }
+  legends(): Promise<Legend[]> {
+    return this.ask({ type: "legends" }) as Promise<Legend[]>;
+  }
+  wiki(title: string): Promise<WikiData> {
+    return this.ask({ type: "wiki", title }) as Promise<WikiData>;
+  }
   familyTree(house: number): Promise<FamilyTree | null> {
     return this.ask({ type: "familyTree", house }) as Promise<FamilyTree | null>;
+  }
+  save(name: string): Promise<Blob> {
+    return this.ask({ type: "save", name }) as Promise<Blob>;
+  }
+  load(file: Blob): Promise<{ year: number } | { error: string }> {
+    return this.ask({ type: "load", file }) as Promise<{ year: number } | { error: string }>;
   }
   atlas(): Promise<AtlasData> {
     return this.ask({ type: "atlas" }) as Promise<AtlasData>;

@@ -1,0 +1,10 @@
+{
+  "id": "example-longer-lived-dragons",
+  "name": "Example: longer-lived Magma Wyrms",
+  "version": "1.0",
+  "order": 100,
+  "description": "An example mod: Magma Wyrms live half again as long. Add its file name to mods/index.json to use it.",
+  "data": {
+    "dragons.json": { "species": [ { "id": "MAGMA_WYRM", "lifespan": 1500 } ] }
+  }
+}

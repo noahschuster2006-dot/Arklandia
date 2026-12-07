@@ -1,0 +1,45 @@
+{
+  "_comment": "Per-mode balance sheets for the batch tuner (M9, §17, F10). Each check reads one metric from sim/metrics.ts (a * matches several, all must pass). A check passes for a seed when the value lies in [min, max] (a value of -1 means 'never happened' and fails a range unless allowNever), is not before notBefore (or never), or happened (not -1, above 0). It passes for the mode when at least `share` of the seeds pass, or, with shareRange, when the share of passing seeds lies in that range. Checks whose byYear is past the run's length are skipped.",
+  "sheets": {
+    "WRECK": {
+      "checks": [
+        { "label": "Humans reach ~50–100M", "metric": "pop.HUMAN", "min": 50000000, "max": 100000000, "share": 0.8, "byYear": 10000 },
+        { "label": "All founding Houses extinct by Y10,000", "metric": "houses.foundingAllGone", "min": 0, "max": 10000, "share": 0.9, "byYear": 10000 },
+        { "label": "Most founding Houses extinct by Y5,000", "metric": "houses.foundingHalfGone", "min": 0, "max": 5000, "share": 0.8, "byYear": 5000 },
+        { "label": "10–25 riders at the end", "metric": "riders.end", "min": 10, "max": 25, "share": 0.6, "byYear": 10000 },
+        { "label": "1–5 rider golden ages", "metric": "riders.goldenAges", "min": 1, "max": 5, "share": 0.7, "byYear": 10000 },
+        { "label": "15–30k dragons hatched", "metric": "dragons.hatched", "min": 15000, "max": 30000, "share": 0.7, "byYear": 10000 },
+        { "label": "4–8k dragons killed by peoples", "metric": "dragons.killed", "min": 4000, "max": 8000, "share": 0.7, "byYear": 10000 },
+        { "label": "300–500 dragons alive", "metric": "dragons.alive", "min": 300, "max": 500, "share": 0.7, "byYear": 10000 },
+        { "label": "All 7 dragon species survive", "metric": "dragons.species", "min": 7, "max": 7, "share": 0.7, "byYear": 10000 },
+        { "label": "Iron lost within 100 years", "metric": "first.ironLost", "min": 0, "max": 100, "share": 0.8, "byYear": 100 },
+        { "label": "Calendar about Y100–400", "metric": "first.calendar", "min": 100, "max": 400, "share": 0.7, "byYear": 400 },
+        { "label": "Forge-hatching about Y500–1,500", "metric": "first.forgeHatching", "min": 500, "max": 1500, "share": 0.6, "byYear": 1500 },
+        { "label": "Gunpowder about Y1,000–2,000", "metric": "tech.GUNPOWDER", "min": 1000, "max": 2000, "share": 0.6, "byYear": 2000 },
+        { "label": "Homeland rediscovered about Y800–1,800", "metric": "first.homeland", "min": 800, "max": 1800, "share": 0.6, "byYear": 1800 },
+        { "label": "Printing about Y3,000–5,000", "metric": "tech.PRINTING", "min": 3000, "max": 5000, "share": 0.6, "byYear": 5000 },
+        { "label": "Steam about Y5,000–8,000", "metric": "tech.STEAM_ENGINE", "min": 5000, "max": 8000, "share": 0.6, "byYear": 8000 },
+        { "label": "Steam lost at least once in ≥30%", "metric": "lost.STEAM_ENGINE", "min": 1, "max": 99, "share": 0.3, "byYear": 10000 },
+        { "label": "A supervolcano dark age in ≥50%", "metric": "supervolcanoes", "min": 1, "max": 99, "share": 0.5, "byYear": 10000 },
+        { "label": "A weaponized flight in ≥50%", "metric": "first.weaponized", "happened": true, "share": 0.5, "byYear": 10000 },
+        { "label": "Founding city never burned in 20–40%", "metric": "founding.burned", "min": 0, "max": 0, "shareRange": [0.2, 0.4], "byYear": 10000 }
+      ]
+    },
+    "HUNDRED_OF_EACH": {
+      "checks": [
+        { "label": "No people extinct before Y1,000", "metric": "extinct.*", "notBefore": 1000, "share": 0.9, "byYear": 1000 }
+      ]
+    },
+    "TWILIGHT_OF_DRAGONS": {
+      "checks": [
+        { "label": "Dragons extinct in 30–60%", "metric": "dragons.alive", "min": 0, "max": 0, "shareRange": [0.3, 0.6], "byYear": 3000 }
+      ]
+    },
+    "*": {
+      "checks": [
+        { "label": "The world is still peopled", "metric": "pop", "min": 1000, "max": 1000000000000, "share": 1 },
+        { "label": "At least one realm stands", "metric": "realms", "min": 1, "max": 100000, "share": 1 }
+      ]
+    }
+  }
+}

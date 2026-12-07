@@ -16,7 +16,7 @@ import { erupt, killDragon, killPeople, leaveLair, settlementsNear, supervolcano
 import { newFaction } from "./systems/factions";
 import { faithOf, forkFaith, newFaith, nativeFaith } from "./systems/faith";
 import { addRecord } from "./systems/knowledge";
-import { ELEMENT_BY_ID, magesOf, type ElementId } from "./systems/magic";
+import { ELEMENT_BY_ID, magesOf, touchMages, type ElementId } from "./systems/magic";
 import { contacts, shiftRel, wars } from "./systems/politics";
 import { bond } from "./systems/riders";
 import { excavateNearest } from "./systems/ruins";
@@ -470,6 +470,7 @@ const EFFECTS: Record<string, Fx> = {
     c.magicRank = 3;
     c.flags |= CF.GIFTED;
     magesOf(state)[c.id] = { id: c.id, element: el, awoke: state.year, cap: 5, fate: "revered", learned: false, codex: false };
+    touchMages(state);
     return { where: atChar(state, c), text: `${c.name} ${ELEMENT_BY_ID[el].verb}, though ${he(c)} had never shown the gift: a god had kindled it.` };
   },
   snuff_gift: (state, _r, a) => {
@@ -480,6 +481,7 @@ const EFFECTS: Record<string, Fx> = {
     c.magicRank = 0;
     c.flags &= ~(CF.GIFTED | CF.LEARNED_MAGE);
     delete magesOf(state)[c.id];
+    touchMages(state);
     return { where: atChar(state, c), text: `${c.name}'s gift of ${el.toLowerCase()} went out like a lamp.` };
   },
   smite: (state, _r, a) => {
