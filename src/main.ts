@@ -26,6 +26,7 @@ import { PowersUI } from "./ui/powers";
 import { HeavensPanel } from "./ui/heavensPanel";
 import { SagaUI } from "./ui/sagas";
 import { DuelScene } from "./ui/duelScene";
+import { EventScene, sceneKindOf } from "./ui/eventScene";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -54,6 +55,7 @@ let chronicle: ChroniclePanel;
 let powers: PowersUI;
 let sagas: SagaUI;
 let duel: DuelScene;
+let scene: EventScene;
 /** the speed to go back to when a held Moment unfolds (0: one year, as by +1) */
 let heldResume = 0;
 let heavens: HeavensPanel;
@@ -265,6 +267,9 @@ function onFrame(f: Frame, rate: number) {
   lastRuins = f.ruins;
   view.setRuins(seenBy ? f.ruins.filter((r) => seenBy!.known[r.tile]) : f.ruins);
   chronicle.add(f.chronicle);
+  // the greatest moments get a scene (A2): always the epochal ones; the major ones when watching closely
+  if (settings.scenes !== false && cityId < 0 && speed > 0 && speed !== Infinity && !duel.playing)
+    for (const e of f.chronicle) if (sceneKindOf(e) && (e.imp >= 5 || (e.imp >= 4 && rate <= 5))) scene.play(e);
   powers.update(f.god);
   sagas.update(f);
   heavens.tick();
@@ -641,6 +646,7 @@ function applySettings(st: Settings) {
   view.city.dayNight = st.dayNight;
   heavens?.setReduced(st.reducedMotion);
   if (duel) duel.reduced = st.reducedMotion;
+  if (scene) scene.reduced = st.reducedMotion;
   if (st.palette !== paletteMode) {
     setPaletteMode(st.palette);
     if (world) {
@@ -751,9 +757,17 @@ async function main() {
     watching: () => watching,
   });
   duel = new DuelScene();
+  scene = new EventScene();
+  scene.reduced = settings.reducedMotion;
+  scene.ctx = {
+    realmColor: (id) => factions.get(id)?.color ?? 0xcccccc,
+    faithColor: (id) => factions.get(id)?.faithColor ?? 0xf1c75b,
+    placeName: (e) => towns.find((t) => t.id === e.settlements?.[0])?.name ?? "",
+  };
   duel.onPick = (kind, id) => void showEntity(kind, id);
   sagas = new SagaUI(sim, {
     duel: (m) => duel.play(m),
+    scene: (m) => scene.play({ id: -1 - m.id, year: m.year, type: m.kind, imp: m.imp, text: m.text ?? "", tile: m.tile, settlements: m.refs.settlements, factions: m.refs.factions, dragons: m.refs.dragons }),
     toast,
     pick: (kind, id) => void showEntity(kind, id),
     pickEntry: (e) => pickChronicle(e),
@@ -786,6 +800,7 @@ async function main() {
     if ((e.target as HTMLElement).closest("button")) unsee();
   });
   chronicle.onPick = pickChronicle;
+  chronicle.onScene = (e) => scene.play(e);
   buildToolbar();
   bindInspector();
   view.onSelect = onSelectTile;
@@ -819,7 +834,7 @@ async function main() {
   if (import.meta.env.DEV) {
     // Test hook for automated screenshots.
     Object.assign(window, {
-      __ark: { newWorld, heavens: () => heavens, sagas: () => sagas, enterCity, exitCity, seeAs, unsee, view, getWorld: () => world, select: onSelectTile, sim, setSpeed, showEntity, year: () => year, towns: () => towns, duel: () => duel },
+      __ark: { newWorld, heavens: () => heavens, sagas: () => sagas, enterCity, exitCity, seeAs, unsee, view, getWorld: () => world, select: onSelectTile, sim, setSpeed, showEntity, year: () => year, towns: () => towns, duel: () => duel, scene: () => scene },
     });
   }
   const fromHash = /seed=(\d+)/.exec(location.hash);

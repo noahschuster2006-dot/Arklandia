@@ -1,4 +1,5 @@
 // The Chronicle panel (§14.3): a live, filterable history of the world.
+import { sceneKindOf } from "./eventScene";
 import type { ChronicleEntry } from "../sim/state";
 import { esc } from "./entityInspector";
 
@@ -10,6 +11,8 @@ export class ChroniclePanel {
   private list: HTMLElement;
   private dirty = false;
   onPick: (e: ChronicleEntry) => void = () => {};
+  /** replay an event's scene (A2) */
+  onScene: (e: ChronicleEntry) => void = () => {};
   byId(id: number): ChronicleEntry | undefined {
     return this.entries.find((e) => e.id === id);
   }
@@ -38,7 +41,12 @@ export class ChroniclePanel {
       const li = (ev.target as HTMLElement).closest("li[data-i]") as HTMLElement | null;
       if (!li) return;
       const e = this.entries.find((x) => x.id === Number(li.dataset.i));
-      if (e) this.onPick(e);
+      if (!e) return;
+      if ((ev.target as HTMLElement).closest(".replay")) {
+        ev.stopPropagation();
+        return this.onScene(e);
+      }
+      this.onPick(e);
     });
   }
 
@@ -80,5 +88,6 @@ export class ChroniclePanel {
 function item(e: ChronicleEntry): string {
   // the god's own acts carry a mark: ✦ where mortals saw it, ✧ where it went unseen (§2.5)
   const mark = e.divine ? `<span class="divine ${e.divine === "seen" ? "seen" : "unseen"}" title="${e.divine === "seen" ? "Your act, and seen as one" : "Your act, unseen by mortals"}">${e.divine === "seen" ? "✦" : "✧"}</span>` : "";
-  return `<li class="imp${e.imp}${e.divine ? " divine-act" : ""}" data-i="${e.id}"><span class="yr">Year ${e.year}</span><span class="tx">${mark}${esc(e.text)}</span></li>`;
+  const replay = e.imp >= 3 && sceneKindOf(e) ? `<button class="replay" title="Play this moment's scene" aria-label="Play scene">▶</button>` : "";
+  return `<li class="imp${e.imp}${e.divine ? " divine-act" : ""}" data-i="${e.id}"><span class="yr">Year ${e.year}${replay}</span><span class="tx">${mark}${esc(e.text)}</span></li>`;
 }

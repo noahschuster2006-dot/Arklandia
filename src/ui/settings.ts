@@ -8,6 +8,8 @@ export interface Settings {
   reducedMotion: boolean;
   fx: Record<string, boolean>;
   dayNight: boolean;
+  /** event scenes for the greatest moments (A2) */
+  scenes: boolean;
 }
 
 const KEY = "arklandia.settings";
@@ -18,7 +20,7 @@ const FX_LABELS: Record<string, string> = {
 
 export function loadSettings(): Settings {
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-  const def: Settings = { ui: 1, palette: "standard", reducedMotion: reduce, fx: Object.fromEntries(FX_CATEGORIES.map((c) => [c, true])), dayNight: true };
+  const def: Settings = { ui: 1, palette: "standard", reducedMotion: reduce, fx: Object.fromEntries(FX_CATEGORIES.map((c) => [c, true])), dayNight: true, scenes: true };
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return def;
@@ -47,6 +49,7 @@ export function buildSettings(root: HTMLElement, s: Settings, apply: (s: Setting
       <label class="set-row"><input type="checkbox" name="cvd" ${s.palette === "cvd" ? "checked" : ""}/> Colour-blind safe map colours</label>
       <label class="set-row"><input type="checkbox" name="reduced" ${s.reducedMotion ? "checked" : ""}/> Reduce motion</label>
       <label class="set-row"><input type="checkbox" name="daynight" ${s.dayNight ? "checked" : ""}/> Day and night in towns</label>
+      <label class="set-row"><input type="checkbox" name="scenes" ${s.scenes !== false ? "checked" : ""}/> Scenes for the greatest moments</label>
       <div class="set-head">Animations</div>
       ${FX_CATEGORIES.map((c) => `<label class="set-row"><input type="checkbox" name="fx:${c}" ${s.fx[c] !== false ? "checked" : ""}/> ${FX_LABELS[c] ?? c}</label>`).join("")}
     </div>`;
@@ -56,6 +59,7 @@ export function buildSettings(root: HTMLElement, s: Settings, apply: (s: Setting
     else if (t.name === "cvd") s.palette = t.checked ? "cvd" : "standard";
     else if (t.name === "reduced") s.reducedMotion = t.checked;
     else if (t.name === "daynight") s.dayNight = t.checked;
+    else if (t.name === "scenes") s.scenes = t.checked;
     else if (t.name.startsWith("fx:")) s.fx[t.name.slice(3)] = t.checked;
     saveSettings(s);
     apply(s);

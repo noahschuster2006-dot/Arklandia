@@ -1101,7 +1101,25 @@ Liberties taken in M8g:
 Liberties taken in M8h:
 - There is no sound system yet, so variants have no sound cues; they will get them when audio lands (M9).
 
-Next: A2 event scenes, A1 atlas and A4 family tree.
+**A2 (done): event scenes.**
+- `ui/eventScene.ts` + `data/scenes.json`: 20 painted scene kinds. Burning town, a city falling (the attacker's
+  banners advance), eruption, coronation (a crown descends), schism (a temple splits into two lights), hatching,
+  plague, battle (two realms' lines meet), wonder rising, a dragon falling, wings over the land, mourning candles,
+  war in heaven (two gods' lights clash), founding, the sea, temple, discovery, a creature in the mist, the long
+  winter, an omen.
+- Each is a skyline seeded by the place under a sky that fits, with its own motion, the realms' colours, the
+  Chronicle's words and the place and year. It lasts about 6.5 s (2.2 s with reduced motion); click, Esc or Space
+  skips it.
+- `byType` maps 100+ event types and Moment kinds to scenes; `byCategory` is the fallback.
+- When scenes play:
+  - Importance-5 events always (while time runs, below Max speed, outside a city).
+  - Importance-4 events when watching at 5 years/s or slower.
+  - Every resolved Moment that was followed in a saga, held for the god, or touched by its hand; duels play the duel
+    scene instead.
+  - Any importance-3+ entry with a scene has a ▶ button in the Chronicle to replay it.
+- At most 2 scenes wait in a queue; scenes never overlap a duel. Setting: "Scenes for the greatest moments".
+
+Next: A1 atlas and A4 family tree.
 
 **Expansion backlog:** Halflings/Gnomes, Merfolk, sapient elder Sun Dragons.
 

@@ -572,3 +572,15 @@ body.reduced-motion #duel { animation: none; }
 ul.bestiary { list-style: none; padding: 0; margin: 4px 0 8px; }
 ul.bestiary li { padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12.5px; line-height: 1.35; }
 ul.bestiary li div { color: var(--muted, #b8b0a0); }
+/* event scenes (A2) */
+#scene { position: fixed; inset: var(--top, 60px) 0 0 0; z-index: 9; background: #000; animation: duelIn 0.6s ease-out; cursor: pointer; }
+#scene > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#scene .scene-ui { position: absolute; inset: 0; pointer-events: none; color: #f4ead8; text-align: center; }
+#scene .scene-head { position: absolute; top: 20px; left: 0; right: 0; }
+#scene .scene-kind { font-size: 0.8em; letter-spacing: 0.14em; text-transform: uppercase; color: #f3d9a4; text-shadow: 0 1px 8px #000; }
+#scene .scene-text { position: absolute; bottom: 56px; left: 50%; transform: translateX(-50%); width: min(760px, 88%); font-family: var(--serif); font-size: 1.3em; line-height: 1.4; opacity: 0; transition: opacity 1s; text-shadow: 0 2px 12px #000; }
+#scene .scene-text.shown { opacity: 1; }
+#scene .scene-skip { position: absolute; right: 18px; bottom: 18px; pointer-events: auto; }
+body.reduced-motion #scene { animation: none; }
+.chron-list .replay { margin-left: 6px; padding: 0 5px; font-size: 9px; line-height: 14px; border-radius: 3px; background: rgba(232,194,100,0.15); border: 1px solid rgba(232,194,100,0.35); color: #e8c264; cursor: pointer; vertical-align: 1px; }
+.chron-list .replay:hover { background: rgba(232,194,100,0.35); }

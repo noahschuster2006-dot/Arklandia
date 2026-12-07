@@ -28,6 +28,8 @@ export interface SagaHooks {
   glimpse: () => void;
   /** play a watched duel (§35.8) */
   duel: (m: MomentView) => void;
+  /** play the scene of a resolved Moment (A2) */
+  scene?: (m: MomentView) => void;
 }
 
 interface Settings {
@@ -140,7 +142,9 @@ export class SagaUI {
     // a held Moment that resolved shows its outcome
     for (const r of f.resolved ?? []) {
       // a duel plays its scene when it is watched: followed in a saga, held for the god, or touched by its hand
-      if (r.duel && r.resolved && (r.sagas.length || this.held.includes(r.id) || r.hands.some((h) => h.god === -1))) this.hooks.duel(r);
+      const watched = r.sagas.length > 0 || this.held.includes(r.id) || r.hands.some((h) => h.god === -1);
+      if (r.duel && r.resolved && watched) this.hooks.duel(r);
+      else if (!r.duel && r.resolved && watched && r.text) this.hooks.scene?.(r);
       if (this.held.includes(r.id) || r.hands.some((h) => h.god === -1)) {
         this.result = r;
         this.resultAt = performance.now();

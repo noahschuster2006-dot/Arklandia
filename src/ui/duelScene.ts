@@ -26,7 +26,7 @@ export class DuelScene {
   private faces: (HTMLCanvasElement | null)[] = [null, null];
   private raf = 0;
   private queue: MomentView[] = [];
-  private playing: MomentView | null = null;
+  private cur: MomentView | null = null;
   private t0 = 0;
   private blows: Blow[] = [];
   private len = 9000;
@@ -56,18 +56,21 @@ export class DuelScene {
     });
   }
 
+  get playing(): boolean {
+    return !!this.cur;
+  }
   /** Queue a resolved duel to be shown. */
   play(m: MomentView): void {
     if (!m.duel || !m.resolved) return;
-    if (this.playing?.id === m.id || this.queue.some((q) => q.id === m.id)) return;
+    if (this.cur?.id === m.id || this.queue.some((q) => q.id === m.id)) return;
     this.queue.push(m);
-    if (!this.playing) this.next();
+    if (!this.cur) this.next();
   }
 
   private next(): void {
     const m = this.queue.shift();
     if (!m) return;
-    this.playing = m;
+    this.cur = m;
     const [a, b] = m.duel!.fighters;
     this.faces = [this.face(a), this.face(b)];
     this.bodies = [this.body(a), this.body(b)];
@@ -92,7 +95,7 @@ export class DuelScene {
     cancelAnimationFrame(this.raf);
     const loop = () => {
       this.draw();
-      if (this.playing) this.raf = requestAnimationFrame(loop);
+      if (this.cur) this.raf = requestAnimationFrame(loop);
     };
     loop();
   }
@@ -127,13 +130,13 @@ export class DuelScene {
 
   private finish(): void {
     cancelAnimationFrame(this.raf);
-    this.playing = null;
+    this.cur = null;
     this.el.classList.add("hidden");
     this.next();
   }
 
   private draw(): void {
-    const m = this.playing;
+    const m = this.cur;
     if (!m) return;
     const now = performance.now();
     const k = Math.min(1, (now - this.t0) / this.len);
