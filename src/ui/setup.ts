@@ -48,6 +48,7 @@ export function openSetup(root: HTMLElement, prev: Partial<SimSetup>, randomSeed
           ${slider("runLength", "Run length (years)", 1000, 10000, 500)}
           <div class="row"><span>Chronicle</span><div class="chips" id="su-tone"></div></div>
           <div class="row"><span>Divinity</span><div class="chips" id="su-div"></div></div>
+          <div class="row"><span title="Griffins, wights, golems and krakens: born of the land or set in the world by gods">Mythic creatures</span><div class="chips" id="su-myth"></div></div>
           <div class="row"><span>Seed</span><input id="su-seed" type="text" spellcheck="false"><button id="su-rand" title="Random seed">⟳</button></div>
           <h3>The Wager</h3>
           <ul class="wager" id="su-wager"></ul>
@@ -140,6 +141,7 @@ export function openSetup(root: HTMLElement, prev: Partial<SimSetup>, randomSeed
     chips("#su-size", [["SMALL", "Small"], ["STANDARD", "Standard"], ["LARGE", "Large"]], () => s.worldSize, (v) => (s.worldSize = v));
     chips("#su-tone", [["UNFLINCHING", "Unflinching"], ["RESTRAINED", "Restrained"]], () => s.chronicleIntensity, (v) => (s.chronicleIntensity = v));
     chips("#su-div", [["TRUE_GOD", "True God"], ["FALSE_IDOLS", "False Idols"], ["MIXED", "Mixed"]], () => s.divinity, (v) => (s.divinity = v));
+    chips("#su-myth", [["OFF", "Off"], ["RARE", "Rare"], ["COMMON", "Common"]], () => s.mythic ?? "RARE", (v) => (s.mythic = v));
     syncSliders();
   };
 

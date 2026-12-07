@@ -1057,8 +1057,39 @@ Liberties taken in M8f:
 - Designs are cosmetic and do not change history; a weapon changes when the realm reaches a new era (re-armed).
 - Ageing, wounds and corruption do not yet change a design; portraits keep their own face renderer.
 
-Next: M8g (mythical creatures and Bestiary), M8h (animation variants); A2 event scenes, A1 atlas and A4 family tree
-after that.
+**M8g (done): mythical creatures and bestiaries (§35.3, §35.4).**
+- `data/creatures.json`: 50 archetypes (griffin, roc, manticore, basilisk, kraken, troll, wendigo, will-o'-wisp,
+  tree-shepherd, unicorn, phoenix, golem, sphinx, sand-wyrm, barrow-wight, siren, thunderbird, hell-hound, naga…).
+  Each has a body plan, design tags, home biomes, origin (land, divine or both), nature (raider, guardian, boon,
+  trickster), danger, lifespan, the god domains that place it, and whether it is unique.
+- `systems/creatures.ts` (yearly, order 122):
+  - **Land-born** creatures appear near towns in fitting biomes. In False Idols/Mixed worlds, tier 2+ gods set
+    **divine** creatures at their holy cities. The player can do the same with the Wonder power **"Set a creature in
+    the world"** (any archetype, or one that fits the land).
+  - **Raiders** prey on nearby towns and become **legendary** after 120 kills. A town's bravest notable may answer
+    with a duel to the death (§35.8), which uses the creature's design in the duel scene.
+  - **Guardians** watch their holy cities, **boons** make nearby towns thrive (+0.2% a year), and **tricksters**
+    lead notables away or make mischief.
+  - Non-unique kinds breed young near their parent; all wander their biomes and die of age (unique ones pass into
+    legend).
+  - Setup option **Mythic creatures**: Off · Rare (default) · Common. Rare means about 6–14 alive at once.
+- Creature cards show the design figure, look, nature, origin (and god), haunt, kills, fate and slayer.
+- **Bestiaries** (`bestiary.ts`, a pure view): every culture and faith has 120 creatures, 120 legends and 110 beasts.
+  - Real entries come first: creatures that haunt its towns (marked "real"), and legends from its own chronicle
+    (duels, raids, sieges, ghosts and saints, wars in heaven), at most 6 of a kind.
+  - The rest are told in the culture's own words: local names, lore lines, gods they are sacred to, legend titles
+    with heroes named in their tongue, and morals. 40 creature entries are shared by the whole race.
+  - Beasts come from the homeland's biomes first; distant beasts are "known only from travellers' tales".
+  - Culture and faith cards have a **Bestiary** sub-tab. The Codex has a **Bestiary** tab with sub-lists Creatures
+    (real ones, living and dead) and Bestiaries (one per culture and faith).
+- Chronicle events `creature_*` have animation recipes.
+
+Liberties taken in M8g:
+- Creature numbers are deliberately low so dragons stay the world's great monsters. Over 1,000 years on Rare, about
+  40 creatures kill a few thousand people in all.
+- Creatures do not yet change wars or sieges directly; guardians add story, not strength.
+
+Next: M8h (animation variants); A2 event scenes, A1 atlas and A4 family tree after that.
 
 **Expansion backlog:** Halflings/Gnomes, Merfolk, sapient elder Sun Dragons.
 

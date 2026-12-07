@@ -8,7 +8,8 @@ import { T } from "./state";
 import { DRAGON_SPECIES } from "./systems/dragons";
 import { portraitSeed, type PortraitSeed } from "./view";
 import { armsOf } from "./systems/arms";
-import { dragonDesign, personDesign } from "./looks";
+import { creatureDesign, dragonDesign, personDesign } from "./looks";
+import { ARCH_BY_ID, creaturesOf } from "./systems/creatures";
 import type { Design } from "./design";
 import { wars } from "./systems/politics";
 
@@ -198,7 +199,7 @@ export interface MomentView {
   text?: string;
 }
 export interface DuelFighter {
-  kind: "character" | "dragon";
+  kind: "character" | "dragon" | "creature";
   id: number;
   name: string;
   portrait?: PortraitSeed;
@@ -213,6 +214,10 @@ export interface DuelFighter {
   design?: Design;
 }
 function fighter(state: SimState, kind: string, id: number): DuelFighter {
+  if (kind === "creature") {
+    const c = creaturesOf(state).list[id];
+    return { kind: "creature", id, name: c.name, legendary: c.legendary, arm: ARCH_BY_ID[c.arch]?.name ?? "", design: creatureDesign(state, c) };
+  }
   if (kind === "dragon") {
     const d = state.dragons[id];
     return { kind: "dragon", id, name: d.name || "the dragon", color: DRAGON_SPECIES[d.species]?.color ?? "#c55", age: state.year - d.born, legendary: d.legendary, arm: "fire and claw", design: dragonDesign(state, d) };

@@ -2,6 +2,7 @@
 // the whole catalogue by domain in the top bar with a Favor meter, tile targeting for acts on a place,
 // hotkeys on the open character, Undo within the year, and the Glimpse of fifty years ahead.
 import powerData from "../data/powers.json";
+import creatureData from "../data/creatures.json";
 import magicData from "../data/magic.json";
 import speciesData from "../data/species.json";
 import type { ChronicleEntry } from "../sim/state";
@@ -41,6 +42,7 @@ const PARAMS: Record<string, [string, string][]> = {
   sign: [["+", "warmer"], ["-", "colder"]],
   omen: [["comet", "a comet"], ["eclipse", "an eclipse"], ["blood", "a blood moon"], ["beasts", "beasts behaving strangely"]],
   role: [["", "anyone"], ["smith", "a smith"], ["scholar", "a scholar"], ["general", "a general"], ["priest", "a priest"], ["merchant", "a merchant"], ["explorer", "an explorer"]],
+  creature: [["", "one that fits the land"], ...(creatureData.archetypes as { id: string; name: string }[]).map((a) => [a.id, a.name] as [string, string])],
   quest: [["", "no task"], ...(powerData.quests as { id: string; name: string }[]).map((q) => [q.id, q.name] as [string, string])],
 };
 /** the champion's optional task is chosen like a parameter */

@@ -25,6 +25,7 @@ import { climateOf } from "./systems/climate";
 import { projectsOf, startWork } from "./systems/works";
 import { HEAVEN_EFFECTS, claimAct, denied, heavenIncome, warInHeaven } from "./systems/pantheons";
 import { MOMENT_EFFECTS } from "./momentPowers";
+import { summonCreature } from "./systems/creatures";
 import { momentEmit, onMoment, openMoment, setMomentWitness } from "./moments";
 
 export type Tier = "W" | "B" | "Wo" | "C" | "Cr";
@@ -671,6 +672,12 @@ const EFFECTS: Record<string, Fx> = {
     s.walls = Math.max(0, s.walls - 1);
     s.burned++;
     return { where: atTown(s), text: grim(state, `The earth opened under ${s.name}. Walls fell on the sleepers; ${dead.toLocaleString()} died in the town and the villages around.`, `An earthquake struck ${s.name}; ${dead.toLocaleString()} died.`) };
+  },
+  summon_creature: (state, r, a) => {
+    if (a.target < 0 || a.target >= state.world.grid.count) return null;
+    const c = summonCreature(state, r, a.target, a.param || undefined);
+    if (!c) return null;
+    return { where: { tile: a.target, settlements: c.home >= 0 ? [c.home] : [] }, text: `${c.name[0].toUpperCase()}${c.name.slice(1)} came into the world.` };
   },
   meteor: (state, r, a) => {
     const tile = a.target;

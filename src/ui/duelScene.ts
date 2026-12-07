@@ -31,7 +31,7 @@ export class DuelScene {
   private blows: Blow[] = [];
   private len = 9000;
   reduced = false;
-  onPick: (kind: "character" | "dragon", id: number) => void = () => {};
+  onPick: (kind: "character" | "dragon" | "creature", id: number) => void = () => {};
 
   constructor() {
     this.el = document.createElement("div");
@@ -50,7 +50,7 @@ export class DuelScene {
       const who = t.closest("[data-fighter]") as HTMLElement | null;
       if (who) {
         const [k, id] = who.dataset.fighter!.split(":");
-        return this.onPick(k as "character" | "dragon", Number(id));
+        return this.onPick(k as "character" | "dragon" | "creature", Number(id));
       }
       if (t.closest("[data-skip]")) this.finish();
     });

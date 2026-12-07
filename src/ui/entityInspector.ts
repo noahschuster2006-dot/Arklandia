@@ -3,7 +3,8 @@ import type { ChronicleEntry } from "../sim/state";
 import { drawArmsThumb, drawPortrait } from "../render/portrait";
 import { drawDesign } from "../render/creature";
 import type { Design } from "../sim/design";
-import type { PortraitSeed, CharRow, CharacterInfo, CultureInfo, DeityInfo, DragonInfo, DragonRow, FactionInfo, FaithInfo, HouseInfo, InspectInfo, Ref, SettlementInfo, VolcanoInfo } from "../sim/view";
+import type { Bestiary, BestiaryEntry } from "../sim/bestiary";
+import type { CreatureInfo, PortraitSeed, CharRow, CharacterInfo, CultureInfo, DeityInfo, DragonInfo, DragonRow, FactionInfo, FaithInfo, HouseInfo, InspectInfo, Ref, SettlementInfo, VolcanoInfo } from "../sim/view";
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const row = (k: string, v: string) => `<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`;
@@ -187,7 +188,8 @@ function faith(i: FaithInfo) {
     (i.gods ? `<h3>Gods</h3><div class="sub">${esc(i.gods.pantheon)} · ${esc(i.gods.style)}</div><div class="chips">${i.gods.gods.map((r) => `<span class="chip">${link(r)}</span>`).join("") || `<span class="note">No god yet; only spirits.</span>`}</div>` : "") +
     (i.realms.length ? `<h3>Realms of the faith</h3><div class="chips">${i.realms.map((r) => `<span class="chip">${link(r)}</span>`).join("")}</div>` : "") +
     (i.daughters.length ? `<h3>Churches born of it</h3><div class="chips">${i.daughters.map((r) => `<span class="chip">${link(r)}</span>`).join("")}</div>` : "") +
-    `<h3>History</h3>${eventList(i.events)}`
+    `<h3>History</h3>${eventList(i.events)}` +
+    bestiary(i.bestiary)
   );
 }
 
@@ -227,6 +229,33 @@ function deity(i: DeityInfo) {
   );
 }
 
+// ---- bestiaries (§35.4) and creatures (§35.3) ----
+function bestiary(b: Bestiary | null): string {
+  if (!b) return "";
+  const list = (xs: BestiaryEntry[]) =>
+    `<ul class="bestiary">${xs.map((e) => `<li><b>${e.real ? link(e.real, e.name) : esc(e.name)}</b>${e.real ? ` <span class="chip flag">real</span>` : ""}${e.shared ? ` <span class="sub">told by all their kin</span>` : ""}${e.year !== undefined && !e.real ? ` <span class="sub">Y${e.year}</span>` : ""}<div>${esc(e.text)}</div></li>`).join("")}</ul>`;
+  return `<h3>Creatures <span class="sub">${b.creatures.length}</span></h3>${list(b.creatures)}` +
+    `<h3>Legends <span class="sub">${b.legends.length}</span></h3>${list(b.legends)}` +
+    `<h3>Beasts <span class="sub">${b.beasts.length}</span></h3>${list(b.beasts)}`;
+}
+function creature(i: CreatureInfo) {
+  const alive = i.died < 0;
+  const life = alive ? `${esc(i.arch)} · seen since Year ${i.born}` : `${esc(i.arch)} · Y${i.born}–Y${i.died}`;
+  return (
+    header(i.legendary ? "Creature of legend" : "Creature", i.name, life) +
+    `<div class="figure-wrap">${figure(i.design, 150)}</div>` +
+    `<div class="note">${esc(i.desc[0].toUpperCase() + i.desc.slice(1))}.</div>` +
+    row("Look", `<span class="look">${esc(i.look)}</span>`) +
+    row("Nature", esc(i.behaviour) + (i.unique ? " · the only one of its kind" : "")) +
+    row("Origin", i.god ? `set in the world by ${link(i.god)}` : esc(i.origin)) +
+    (i.home ? row("Haunts", link(i.home)) : "") +
+    (i.parent ? row("Born of", link(i.parent)) : "") +
+    (i.kills ? row("People killed", num(i.kills)) : "") +
+    (!alive ? row("Fate", esc(i.deathCause) + (i.slayer ? ` (${link(i.slayer)})` : "")) : "") +
+    `<h3>History</h3>${eventList(i.events)}`
+  );
+}
+
 function culture(i: CultureInfo) {
   return (
     header("Culture", i.name, `${esc(i.species)} · ${num(i.pop)} people in ${i.towns} town${i.towns === 1 ? "" : "s"}`) +
@@ -237,7 +266,8 @@ function culture(i: CultureInfo) {
     row("Faith", link(i.faith)) +
     row("Place names end in", esc(i.placeEndings.map((x) => x.replace(/^-/, "")).join(", "))) +
     (i.realms.length ? `<h3>Realms</h3><div class="chips">${i.realms.map((r) => `<span class="chip">${link(r)}</span>`).join("")}</div>` : "") +
-    (i.daughters.length ? `<h3>Daughter cultures</h3><div class="chips">${i.daughters.map((r) => `<span class="chip">${link(r)}</span>`).join("")}</div>` : "")
+    (i.daughters.length ? `<h3>Daughter cultures</h3><div class="chips">${i.daughters.map((r) => `<span class="chip">${link(r)}</span>`).join("")}</div>` : "") +
+    bestiary(i.bestiary)
   );
 }
 
@@ -306,8 +336,11 @@ const GROUPS: [string, RegExp][] = [
   ["Knowledge", /^(Known arts|Lost arts|Records|Teaching|Calendars|Traits)/],
   ["History", /^(History|Deeds|Remembers|Ruins)/],
   ["Relations", /^(At war|Neighbours|Realms of the faith|Churches)/],
+  ["Bestiary", /^(Creatures|Legends|Beasts)/],
 ];
 const subTab: Record<string, string> = {};
+/** open the next card of this kind on a given sub-tab */
+export const preferSubTab = (kind: string, name: string) => void (subTab[kind] = name);
 
 const MAGE_FATE: Record<string, string> = { revered: "revered as a saint", claimed: "in a ruler's service", hidden: "hiding the gift", wandering: "a wanderer", learned: "" };
 
@@ -321,7 +354,8 @@ export function renderEntity(el: HTMLElement, info: InspectInfo, nav: InspectorN
     info.kind === "dragon" ? dragon(info) :
     info.kind === "faith" ? faith(info) :
     info.kind === "culture" ? culture(info) :
-    info.kind === "god" ? deity(info) : faction(info);
+    info.kind === "god" ? deity(info) :
+    info.kind === "creature" ? creature(info) : faction(info);
   const n: InspectorNav = typeof nav === "boolean" ? { back: nav, forward: false, crumbs: [] } : nav;
   const scroll = el.scrollTop;
   const navHtml = n.back || n.forward
@@ -351,7 +385,7 @@ function tabify(el: HTMLElement, kind: string): void {
     if (!groups.has(cur)) groups.set(cur, []);
     groups.get(cur)!.push(c);
   }
-  const names = ["Overview", "People", "Knowledge", "History", "Relations"].filter((g) => groups.get(g)?.length);
+  const names = ["Overview", "People", "Knowledge", "History", "Relations", "Bestiary"].filter((g) => groups.get(g)?.length);
   if (names.length < 2) return;
   const active = names.includes(subTab[kind]) ? subTab[kind] : "Overview";
   const bar = document.createElement("div");

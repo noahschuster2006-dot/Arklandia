@@ -75,6 +75,7 @@
     { "id": "glimpse", "name": "Oracle's Glimpse", "domain": "Sight & time", "tier": "Wo", "target": "world", "kind": "neutral", "visible": false, "desc": "See the next fifty years, as they would be if you did nothing." },
 
     { "id": "place_people", "name": "Place a people", "domain": "Creation", "tier": "Cr", "target": "tile", "param": "species", "kind": "good", "visible": true, "desc": "A band of the people you choose, and a new town." },
+    { "id": "summon_creature", "name": "Set a creature in the world", "domain": "Creation", "tier": "Wo", "target": "tile", "param": "creature", "kind": "neutral", "visible": true, "desc": "A griffin for the passes, a guardian for a temple, a horror for your enemies." },
     { "id": "create_character", "name": "Raise from the crowd", "domain": "Creation", "tier": "W", "target": "settlement", "param": "role", "kind": "neutral", "visible": false, "desc": "A commoner becomes a notable you can shape." },
     { "id": "speak", "name": "Speak to a god", "domain": "The Heavens", "tier": "W", "target": "god", "kind": "neutral", "visible": false, "desc": "Reveal yourself to a false god; it answers in awe, fear or defiance, and its stance toward you changes." },
     { "id": "empower", "name": "Empower a god", "domain": "The Heavens", "tier": "B", "target": "god", "kind": "good", "visible": false, "desc": "A god grows stronger, or a forgotten one wakes." },

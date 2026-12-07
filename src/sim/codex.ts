@@ -10,8 +10,9 @@ import { maxEra, settlementPop } from "./util";
 import { charRow, type PortraitSeed, type Ref } from "./view";
 import { ruinsOf } from "./systems/ruins";
 import { projectsOf, WORK_BY_ID } from "./systems/works";
+import { ARCH_BY_ID, creaturesOf } from "./systems/creatures";
 
-export type CodexTab = "works" | "ruins" | "realms" | "settlements" | "peoples" | "cultures" | "faiths" | "houses" | "characters" | "dragons" | "volcanoes" | "knowledge" | "magic" | "schools" | "gods" | "pantheons" | "myths";
+export type CodexTab = "works" | "ruins" | "realms" | "settlements" | "peoples" | "cultures" | "faiths" | "houses" | "characters" | "dragons" | "volcanoes" | "knowledge" | "magic" | "schools" | "gods" | "pantheons" | "myths" | "creatures" | "bestiaries";
 export type CodexSort = "size" | "year" | "name";
 
 export interface CodexQuery {
@@ -157,6 +158,22 @@ function buildRows(state: SimState, query: CodexQuery): CodexRow[] {
         sub: f.alive ? `${f.realms} realm${f.realms === 1 ? "" : "s"}${f.parent >= 0 ? ` · from ${state.faiths[f.parent]?.name}` : ""} · dragons: ${f.dragonStance.toLowerCase()}` : `Y${f.founded}–${f.died}`,
         year: f.founded, color: f.color,
       }));
+    case "creatures":
+      return creaturesOf(state).list.map((c) => {
+        const a = ARCH_BY_ID[c.arch];
+        return {
+          kind: "creature", id: c.id, name: c.name.replace(/^the /, "The "), alive: c.died < 0, n: c.kills, nLabel: "killed",
+          sub: `${a?.name ?? c.arch}${c.legendary ? " · legendary" : ""} · ${c.origin === "god" ? "set by a god" : "born of the land"}${state.settlements[c.home] ? ` · near ${state.settlements[c.home].name}` : ""}${c.died >= 0 ? ` · d. Y${c.died}, ${c.deathCause}` : ""}`,
+          year: c.born, color: c.legendary ? 0xe8c264 : 0x9a8f80,
+        };
+      });
+    case "bestiaries": {
+      // every culture and faith keeps a bestiary (§35.4): open one to read it
+      const rows: CodexRow[] = [];
+      for (const c of state.cultures) rows.push({ kind: "culture", id: c.id, name: `${c.name} bestiary`, alive: true, n: 0, nLabel: "", sub: `${SPECIES[c.species]?.name ?? c.species} · creatures, legends and beasts`, year: c.founded, color: hexOf(SPECIES[c.species]?.color ?? "#cccccc") });
+      for (const f of state.faiths) rows.push({ kind: "faith", id: f.id, name: `${f.name.replace(/^the /, "").replace(/^./, (x) => x.toUpperCase())} bestiary`, alive: f.alive, n: 0, nLabel: "", sub: "a faith's creatures, legends and beasts", year: f.founded, color: f.color });
+      return rows;
+    }
     case "houses":
       return state.houses.map((h) => {
         const seat = state.settlements[h.seat];

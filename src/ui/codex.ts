@@ -4,9 +4,9 @@
 import { SPECIES } from "../sim/content";
 import type { CodexQuery, CodexResult, CodexRow, CodexTab, TechTree, WorldOverview } from "../sim/codex";
 import type { Ref } from "../sim/view";
-import { armsThumb, esc, flushDraws, portraitThumb } from "./entityInspector";
+import { armsThumb, esc, flushDraws, portraitThumb, preferSubTab } from "./entityInspector";
 
-type Tab = "chronicle" | "world" | "realms" | "settlements" | "peoples" | "faiths" | "houses" | "characters" | "dragons" | "knowledge" | "magic" | "heavens";
+type Tab = "chronicle" | "world" | "realms" | "settlements" | "peoples" | "faiths" | "houses" | "characters" | "dragons" | "knowledge" | "magic" | "heavens" | "bestiary";
 const TABS: [Tab, string, string][] = [
   ["chronicle", "Chronicle", "What has happened"],
   ["world", "World", "The world at a glance, and its history in graphs"],
@@ -20,6 +20,7 @@ const TABS: [Tab, string, string][] = [
   ["knowledge", "Knowledge", "The arts, and each realm's tree of knowledge"],
   ["magic", "Magic", "The gifted and the arts of magic"],
   ["heavens", "Heavens", "The gods and their doings"],
+  ["bestiary", "Bestiary", "Mythical creatures, and each people's book of creatures, legends and beasts"],
 ];
 const SUBS: Partial<Record<Tab, [CodexTab, string][]>> = {
   settlements: [["settlements", "Towns"], ["works", "Great Works"], ["ruins", "Ruins"]],
@@ -28,6 +29,7 @@ const SUBS: Partial<Record<Tab, [CodexTab, string][]>> = {
   knowledge: [["knowledge", "All arts"], ["realms", "A realm's tree"]],
   magic: [["magic", "Mages"], ["schools", "Schools & Codices"]],
   heavens: [["gods", "Gods"], ["pantheons", "Pantheons"], ["myths", "Myths"]],
+  bestiary: [["creatures", "Creatures"], ["bestiaries", "Bestiaries"]],
 };
 const ERA_NAMES = ["", "Stone & bronze", "Iron", "Classical", "Medieval", "Gunpowder", "Industry"];
 const STATE_LABEL: Record<string, string> = { known: "practised", lost: "lost", research: "being studied", open: "within reach", locked: "out of reach" };
@@ -376,7 +378,10 @@ export class CodexPanel {
       // an art: which realms practise it? open the largest realm's tree
       this.sub.knowledge = "realms";
       void this.refresh(true);
-    } else this.onPick(kind as Ref["kind"], Number(id));
+    } else {
+      if (this.tab === "bestiary" && (kind === "culture" || kind === "faith")) preferSubTab(kind, "Bestiary");
+      this.onPick(kind as Ref["kind"], Number(id));
+    }
   }
 }
 

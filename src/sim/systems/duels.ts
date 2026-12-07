@@ -11,8 +11,9 @@ import { killCharacter } from "./characters";
 import { killDragon } from "./dragons";
 import { armsOf } from "./arms";
 import { afterlifeDuel } from "./afterlife";
+import { creatureRenown, creatureSkill, creaturesOf, killCreature } from "./creatures";
 
-export type Fighter = { kind: "character" | "dragon"; id: number };
+export type Fighter = { kind: "character" | "dragon" | "creature"; id: number };
 
 /** How dangerous someone is in single combat (0..~1.4). */
 export function duelSkill(state: SimState, c: Character): number {
@@ -28,6 +29,7 @@ function dragonSkill(state: SimState, d: Dragon): number {
 }
 /** Renown: deeds, rank and legend. */
 export function renown(state: SimState, f: Fighter): number {
+  if (f.kind === "creature") return creatureRenown(creaturesOf(state).list[f.id]);
   if (f.kind === "dragon") {
     const d = state.dragons[f.id];
     return (d.legendary ? 20 : 0) + d.kills / 50 + (d.name ? 4 : 0);
@@ -36,9 +38,12 @@ export function renown(state: SimState, f: Fighter): number {
   const g = godOf(state);
   return c.deeds.length + (c.role === "ruler" ? 8 : c.role === "general" ? 5 : 0) + (g.champions.includes(c.id) ? 12 : 0) + (c.element ? 6 : 0);
 }
-const skill = (state: SimState, f: Fighter) => (f.kind === "dragon" ? dragonSkill(state, state.dragons[f.id]) : duelSkill(state, state.characters[f.id]));
-const nameOf = (state: SimState, f: Fighter) => (f.kind === "dragon" ? state.dragons[f.id].name || "the dragon" : state.characters[f.id].name);
-const alive = (state: SimState, f: Fighter) => (f.kind === "dragon" ? state.dragons[f.id]?.died < 0 : state.characters[f.id]?.died < 0);
+const skill = (state: SimState, f: Fighter) =>
+  f.kind === "creature" ? creatureSkill(creaturesOf(state).list[f.id]) : f.kind === "dragon" ? dragonSkill(state, state.dragons[f.id]) : duelSkill(state, state.characters[f.id]);
+const nameOf = (state: SimState, f: Fighter) =>
+  f.kind === "creature" ? creaturesOf(state).list[f.id].name : f.kind === "dragon" ? state.dragons[f.id].name || "the dragon" : state.characters[f.id].name;
+const alive = (state: SimState, f: Fighter) =>
+  f.kind === "creature" ? creaturesOf(state).list[f.id]?.died < 0 : f.kind === "dragon" ? state.dragons[f.id]?.died < 0 : state.characters[f.id]?.died < 0;
 
 /**
  * Open a duel. `link` is the Moment it belongs to (the siege, the raid): the winner's side of the duel is the
@@ -73,7 +78,8 @@ onMoment("duel", {
     const lose = outcome === "a" ? b : outcome === "b" ? a : null;
     const strike = rng.pick(["with a blow to the neck", "after a long hour", "with the last of their strength", "when the other slipped", "with a borrowed spear", "at the third pass"]);
     const kill = (f: Fighter, by: string) => {
-      if (f.kind === "dragon") killDragon(state, state.dragons[f.id], `slain in single combat by ${by}`, m.data.faction as number);
+      if (f.kind === "creature") killCreature(state, creaturesOf(state).list[f.id], `slain in single combat by ${by}`);
+      else if (f.kind === "dragon") killDragon(state, state.dragons[f.id], `slain in single combat by ${by}`, m.data.faction as number);
       else killCharacter(state, state.characters[f.id], `slain in single combat by ${by}`);
     };
     if (!win || !lose) {
@@ -85,11 +91,13 @@ onMoment("duel", {
     }
     const wn = nameOf(state, win), ln = nameOf(state, lose);
     kill(lose, wn);
+    if (lose.kind === "creature" && win.kind === "character") creaturesOf(state).list[lose.id].slayer = win.id;
     const e = momentEmit(state, m, { type: "duel", imp: m.imp, tile: m.tile, chars: m.refs.chars, dragons: m.refs.dragons, houses: m.refs.houses,
       text: why === "monster"
         ? (win.kind === "character" ? `${wn} killed ${ln} in single combat at ${m.place} ${strike}; the songs began that night.` : `${wn} killed ${ln}, who had stood alone against it at ${m.place}.`)
         : `${wn} killed ${ln} in single combat at ${m.place} ${strike}.` });
     if (win.kind === "character") state.characters[win.id].deeds.push(e.id);
+    for (const f of [a, b]) if (f.kind === "creature") creaturesOf(state).list[f.id].deeds.push(e.id);
     // the victory tips the Moment the duel belonged to
     const link = m.data.link as number;
     if (link >= 0 && !(why === "monster" && win.kind === "character")) {

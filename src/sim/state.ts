@@ -301,6 +301,8 @@ export interface SimSetup {
   /** map size (§3.1): Small 64x60, Standard 80x75, Large 100x94 */
   worldSize: "SMALL" | "STANDARD" | "LARGE";
   chronicleIntensity: "UNFLINCHING" | "RESTRAINED";
+  /** mythical creatures (§35.3) */
+  mythic?: "OFF" | "RARE" | "COMMON";
   wager: { kind: string; value: string | number; confidence: number }[];
   /** the god's acts to replay, by year (§2.1: same seed + same acts = same history) */
   acts?: { year: number; power: string; target: number; param?: string }[];

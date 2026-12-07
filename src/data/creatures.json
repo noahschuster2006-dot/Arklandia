@@ -1,0 +1,1445 @@
+{
+ "_comment": "Mythical creatures (\u00a735.3) and bestiary grammar (\u00a735.4).",
+ "archetypes": [
+  {
+   "id": "griffin",
+   "name": "griffin",
+   "plan": "avian",
+   "tags": [
+    "avian",
+    "fierce",
+    "noble",
+    "mountain"
+   ],
+   "biomes": [
+    "HILLS",
+    "HIGH_MOUNTAINS"
+   ],
+   "origin": "both",
+   "kind": "raider",
+   "danger": 0.6,
+   "unique": false,
+   "life": 180,
+   "domains": [
+    "SKY",
+    "WAR"
+   ],
+   "desc": "half eagle, half lion, it takes sheep and the careless from the high passes"
+  },
+  {
+   "id": "roc",
+   "name": "roc",
+   "plan": "avian",
+   "tags": [
+    "avian",
+    "colossal",
+    "SKY"
+   ],
+   "biomes": [
+    "HIGH_MOUNTAINS",
+    "COAST"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.8,
+   "unique": true,
+   "life": 600,
+   "domains": [
+    "SKY"
+   ],
+   "desc": "a bird so great its shadow is mistaken for a storm"
+  },
+  {
+   "id": "manticore",
+   "name": "manticore",
+   "plan": "quadruped",
+   "tags": [
+    "beast",
+    "fierce",
+    "desert"
+   ],
+   "biomes": [
+    "DESERT",
+    "HILLS"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.75,
+   "unique": false,
+   "life": 220,
+   "domains": [
+    "WAR",
+    "DEATH"
+   ],
+   "desc": "a man-faced lion with a tail of poisoned spines"
+  },
+  {
+   "id": "basilisk",
+   "name": "basilisk",
+   "plan": "serpent",
+   "tags": [
+    "serpent",
+    "eerie",
+    "DEATH"
+   ],
+   "biomes": [
+    "DESERT",
+    "SWAMP"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.7,
+   "unique": false,
+   "life": 300,
+   "domains": [
+    "DEATH"
+   ],
+   "desc": "a crowned serpent whose gaze turns the living to stone"
+  },
+  {
+   "id": "kraken",
+   "name": "kraken",
+   "plan": "aquatic",
+   "tags": [
+    "aquatic",
+    "colossal",
+    "SEA",
+    "eerie"
+   ],
+   "biomes": [
+    "OCEAN",
+    "COAST"
+   ],
+   "origin": "both",
+   "kind": "raider",
+   "danger": 0.9,
+   "unique": true,
+   "life": 900,
+   "domains": [
+    "SEA"
+   ],
+   "desc": "a many-armed thing of the deep that drags ships down"
+  },
+  {
+   "id": "leviathan",
+   "name": "leviathan",
+   "plan": "aquatic",
+   "tags": [
+    "aquatic",
+    "colossal",
+    "SEA"
+   ],
+   "biomes": [
+    "OCEAN"
+   ],
+   "origin": "divine",
+   "kind": "guardian",
+   "danger": 0.85,
+   "unique": true,
+   "life": 2000,
+   "domains": [
+    "SEA"
+   ],
+   "desc": "the sea's own beast, old as the first tide"
+  },
+  {
+   "id": "troll",
+   "name": "troll",
+   "plan": "biped",
+   "tags": [
+    "person",
+    "fierce",
+    "mountain",
+    "colossal"
+   ],
+   "biomes": [
+    "HILLS",
+    "HIGH_MOUNTAINS",
+    "FOREST"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.55,
+   "unique": false,
+   "life": 250,
+   "domains": [
+    "WAR"
+   ],
+   "desc": "a hulking stone-skinned eater of travellers that shuns the sun"
+  },
+  {
+   "id": "ogre",
+   "name": "ogre",
+   "plan": "biped",
+   "tags": [
+    "person",
+    "fierce"
+   ],
+   "biomes": [
+    "HILLS",
+    "FOREST",
+    "PLAINS"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.45,
+   "unique": false,
+   "life": 120,
+   "domains": [
+    "WAR"
+   ],
+   "desc": "a man-shaped glutton three times a man's height"
+  },
+  {
+   "id": "wendigo",
+   "name": "wendigo",
+   "plan": "biped",
+   "tags": [
+    "eerie",
+    "tundra",
+    "DEATH"
+   ],
+   "biomes": [
+    "TUNDRA",
+    "DEEP_FOREST"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.7,
+   "unique": false,
+   "life": 400,
+   "domains": [
+    "DEATH"
+   ],
+   "desc": "a starved spirit of the long winter, always hungry"
+  },
+  {
+   "id": "wisp",
+   "name": "will-o'-wisp",
+   "plan": "amorphous",
+   "tags": [
+    "eerie",
+    "swamp",
+    "MAGIC"
+   ],
+   "biomes": [
+    "SWAMP"
+   ],
+   "origin": "land",
+   "kind": "trickster",
+   "danger": 0.25,
+   "unique": false,
+   "life": 500,
+   "domains": [
+    "MAGIC"
+   ],
+   "desc": "a pale light that leads travellers into the bog"
+  },
+  {
+   "id": "treant",
+   "name": "tree-shepherd",
+   "plan": "biped",
+   "tags": [
+    "forest",
+    "HARVEST",
+    "gentle"
+   ],
+   "biomes": [
+    "DEEP_FOREST",
+    "FOREST"
+   ],
+   "origin": "both",
+   "kind": "guardian",
+   "danger": 0.5,
+   "unique": false,
+   "life": 1500,
+   "domains": [
+    "HARVEST"
+   ],
+   "desc": "an ancient walking tree that guards the deep woods"
+  },
+  {
+   "id": "dryad",
+   "name": "grove-maiden",
+   "plan": "biped",
+   "tags": [
+    "forest",
+    "gentle",
+    "HARVEST"
+   ],
+   "biomes": [
+    "FOREST",
+    "DEEP_FOREST"
+   ],
+   "origin": "divine",
+   "kind": "boon",
+   "danger": 0.15,
+   "unique": false,
+   "life": 800,
+   "domains": [
+    "HARVEST",
+    "HEARTH"
+   ],
+   "desc": "a spirit of a single tree, kind to those who spare it"
+  },
+  {
+   "id": "unicorn",
+   "name": "unicorn",
+   "plan": "quadruped",
+   "tags": [
+    "beast",
+    "noble",
+    "gentle",
+    "forest"
+   ],
+   "biomes": [
+    "FOREST",
+    "DEEP_FOREST",
+    "PLAINS"
+   ],
+   "origin": "both",
+   "kind": "boon",
+   "danger": 0.3,
+   "unique": false,
+   "life": 600,
+   "domains": [
+    "SUN",
+    "HARVEST"
+   ],
+   "desc": "a horned white horse whose touch heals"
+  },
+  {
+   "id": "phoenix",
+   "name": "phoenix",
+   "plan": "avian",
+   "tags": [
+    "avian",
+    "FIRE",
+    "SUN",
+    "noble"
+   ],
+   "biomes": [
+    "VOLCANIC_CALDERA",
+    "DESERT"
+   ],
+   "origin": "divine",
+   "kind": "boon",
+   "danger": 0.6,
+   "unique": true,
+   "life": 500,
+   "domains": [
+    "FIRE",
+    "SUN"
+   ],
+   "desc": "a bird of flame that burns and is born again from its ashes"
+  },
+  {
+   "id": "salamander",
+   "name": "great salamander",
+   "plan": "serpent",
+   "tags": [
+    "FIRE",
+    "serpent",
+    "beast"
+   ],
+   "biomes": [
+    "VOLCANIC_CALDERA"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.45,
+   "unique": false,
+   "life": 200,
+   "domains": [
+    "FIRE",
+    "FORGE"
+   ],
+   "desc": "a lizard that bathes in lava and sets fields alight"
+  },
+  {
+   "id": "golem",
+   "name": "golem",
+   "plan": "colossal",
+   "tags": [
+    "FORGE",
+    "mountain",
+    "colossal"
+   ],
+   "biomes": [
+    "HILLS",
+    "HIGH_MOUNTAINS"
+   ],
+   "origin": "divine",
+   "kind": "guardian",
+   "danger": 0.7,
+   "unique": true,
+   "life": 3000,
+   "domains": [
+    "FORGE",
+    "ANCESTOR"
+   ],
+   "desc": "a giant of carved stone, woken by a word and bound to a duty"
+  },
+  {
+   "id": "sphinx",
+   "name": "sphinx",
+   "plan": "quadruped",
+   "tags": [
+    "noble",
+    "desert",
+    "SCRIBE",
+    "MAGIC"
+   ],
+   "biomes": [
+    "DESERT"
+   ],
+   "origin": "divine",
+   "kind": "guardian",
+   "danger": 0.65,
+   "unique": true,
+   "life": 2000,
+   "domains": [
+    "SCRIBE",
+    "SUN"
+   ],
+   "desc": "a lion with a woman's face that asks riddles and eats the wrong answers"
+  },
+  {
+   "id": "sandworm",
+   "name": "sand-wyrm",
+   "plan": "serpent",
+   "tags": [
+    "serpent",
+    "colossal",
+    "desert",
+    "underground"
+   ],
+   "biomes": [
+    "DESERT"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.8,
+   "unique": false,
+   "life": 700,
+   "domains": [
+    "DEATH"
+   ],
+   "desc": "a worm the length of a caravan that swims under the dunes"
+  },
+  {
+   "id": "spider",
+   "name": "cave-weaver",
+   "plan": "insectile",
+   "tags": [
+    "insectile",
+    "underground",
+    "eerie"
+   ],
+   "biomes": [
+    "HILLS",
+    "HIGH_MOUNTAINS",
+    "DEEP_FOREST"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.5,
+   "unique": false,
+   "life": 90,
+   "domains": [
+    "DEATH"
+   ],
+   "desc": "a spider as big as an ox, nesting in the deep places"
+  },
+  {
+   "id": "ant",
+   "name": "giant ant hive",
+   "plan": "insectile",
+   "tags": [
+    "insectile",
+    "underground"
+   ],
+   "biomes": [
+    "PLAINS",
+    "DESERT"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.35,
+   "unique": false,
+   "life": 150,
+   "domains": [
+    "HARVEST"
+   ],
+   "desc": "a hive of dog-sized ants that strips the fields"
+  },
+  {
+   "id": "wight",
+   "name": "barrow-wight",
+   "plan": "biped",
+   "tags": [
+    "eerie",
+    "DEATH",
+    "ANCESTOR"
+   ],
+   "biomes": [
+    "PLAINS",
+    "HILLS",
+    "TUNDRA"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.55,
+   "unique": false,
+   "life": 1000,
+   "domains": [
+    "DEATH",
+    "ANCESTOR"
+   ],
+   "desc": "a dead lord that walks from its mound on moonless nights"
+  },
+  {
+   "id": "banshee",
+   "name": "wailing woman",
+   "plan": "amorphous",
+   "tags": [
+    "eerie",
+    "DEATH"
+   ],
+   "biomes": [
+    "SWAMP",
+    "COAST",
+    "HILLS"
+   ],
+   "origin": "land",
+   "kind": "trickster",
+   "danger": 0.3,
+   "unique": false,
+   "life": 700,
+   "domains": [
+    "DEATH"
+   ],
+   "desc": "a grey spirit whose cry foretells a death in the house"
+  },
+  {
+   "id": "siren",
+   "name": "siren",
+   "plan": "avian",
+   "tags": [
+    "avian",
+    "SEA",
+    "eerie"
+   ],
+   "biomes": [
+    "COAST"
+   ],
+   "origin": "land",
+   "kind": "trickster",
+   "danger": 0.45,
+   "unique": false,
+   "life": 300,
+   "domains": [
+    "SEA"
+   ],
+   "desc": "a bird-woman who sings sailors onto the rocks"
+  },
+  {
+   "id": "mermaid",
+   "name": "sea-maiden",
+   "plan": "aquatic",
+   "tags": [
+    "aquatic",
+    "SEA",
+    "gentle"
+   ],
+   "biomes": [
+    "COAST",
+    "OCEAN"
+   ],
+   "origin": "both",
+   "kind": "trickster",
+   "danger": 0.2,
+   "unique": false,
+   "life": 400,
+   "domains": [
+    "SEA"
+   ],
+   "desc": "a fish-tailed woman who trades pearls for promises"
+  },
+  {
+   "id": "selkie",
+   "name": "seal-folk",
+   "plan": "aquatic",
+   "tags": [
+    "aquatic",
+    "SEA",
+    "gentle"
+   ],
+   "biomes": [
+    "COAST"
+   ],
+   "origin": "land",
+   "kind": "boon",
+   "danger": 0.1,
+   "unique": false,
+   "life": 200,
+   "domains": [
+    "SEA",
+    "HEARTH"
+   ],
+   "desc": "seals that shed their skins on midsummer night and dance as people"
+  },
+  {
+   "id": "hippogriff",
+   "name": "hippogriff",
+   "plan": "avian",
+   "tags": [
+    "avian",
+    "beast",
+    "plains"
+   ],
+   "biomes": [
+    "PLAINS",
+    "HILLS"
+   ],
+   "origin": "land",
+   "kind": "boon",
+   "danger": 0.3,
+   "unique": false,
+   "life": 150,
+   "domains": [
+    "SKY"
+   ],
+   "desc": "half eagle, half horse; the bold have tamed them"
+  },
+  {
+   "id": "chimera",
+   "name": "chimera",
+   "plan": "quadruped",
+   "tags": [
+    "beast",
+    "fierce",
+    "FIRE",
+    "eerie"
+   ],
+   "biomes": [
+    "HILLS",
+    "VOLCANIC_CALDERA"
+   ],
+   "origin": "both",
+   "kind": "raider",
+   "danger": 0.8,
+   "unique": true,
+   "life": 400,
+   "domains": [
+    "FIRE",
+    "WAR"
+   ],
+   "desc": "lion, goat and serpent in one fire-breathing beast"
+  },
+  {
+   "id": "giant",
+   "name": "hill giant",
+   "plan": "colossal",
+   "tags": [
+    "colossal",
+    "mountain",
+    "fierce"
+   ],
+   "biomes": [
+    "HIGH_MOUNTAINS",
+    "HILLS",
+    "TUNDRA"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.7,
+   "unique": false,
+   "life": 500,
+   "domains": [
+    "WAR",
+    "ANCESTOR"
+   ],
+   "desc": "a giant who throws boulders and builds nothing"
+  },
+  {
+   "id": "frostgiant",
+   "name": "frost giant",
+   "plan": "colossal",
+   "tags": [
+    "colossal",
+    "tundra",
+    "fierce"
+   ],
+   "biomes": [
+    "TUNDRA"
+   ],
+   "origin": "both",
+   "kind": "raider",
+   "danger": 0.75,
+   "unique": false,
+   "life": 700,
+   "domains": [
+    "WAR"
+   ],
+   "desc": "a giant of the frozen north whose breath is snow"
+  },
+  {
+   "id": "yeti",
+   "name": "snow-walker",
+   "plan": "biped",
+   "tags": [
+    "beast",
+    "tundra",
+    "fierce"
+   ],
+   "biomes": [
+    "TUNDRA",
+    "HIGH_MOUNTAINS"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.4,
+   "unique": false,
+   "life": 150,
+   "domains": [],
+   "desc": "a white-furred giant ape of the high snows"
+  },
+  {
+   "id": "werewolf",
+   "name": "wolf-man",
+   "plan": "biped",
+   "tags": [
+    "beast",
+    "fierce",
+    "eerie",
+    "forest"
+   ],
+   "biomes": [
+    "FOREST",
+    "DEEP_FOREST"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.55,
+   "unique": false,
+   "life": 120,
+   "domains": [
+    "DEATH"
+   ],
+   "desc": "a cursed man who becomes a wolf under the full moon"
+  },
+  {
+   "id": "vampire",
+   "name": "blood-drinker",
+   "plan": "biped",
+   "tags": [
+    "eerie",
+    "DEATH",
+    "noble",
+    "person"
+   ],
+   "biomes": [
+    "HILLS",
+    "SWAMP",
+    "FOREST"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.65,
+   "unique": true,
+   "life": 2000,
+   "domains": [
+    "DEATH"
+   ],
+   "desc": "a dead noble who lives on the blood of the living"
+  },
+  {
+   "id": "bunyip",
+   "name": "bunyip",
+   "plan": "aquatic",
+   "tags": [
+    "aquatic",
+    "swamp",
+    "beast"
+   ],
+   "biomes": [
+    "SWAMP"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.4,
+   "unique": false,
+   "life": 250,
+   "domains": [],
+   "desc": "a bellowing thing of the billabongs that eats whatever kneels to drink"
+  },
+  {
+   "id": "hydrafish",
+   "name": "lake-serpent",
+   "plan": "serpent",
+   "tags": [
+    "serpent",
+    "aquatic",
+    "SEA"
+   ],
+   "biomes": [
+    "COAST",
+    "SWAMP"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.5,
+   "unique": false,
+   "life": 400,
+   "domains": [
+    "SEA"
+   ],
+   "desc": "a long-necked serpent seen in a single lake for a thousand years"
+  },
+  {
+   "id": "thunderbird",
+   "name": "thunderbird",
+   "plan": "avian",
+   "tags": [
+    "avian",
+    "SKY",
+    "colossal"
+   ],
+   "biomes": [
+    "PLAINS",
+    "HIGH_MOUNTAINS"
+   ],
+   "origin": "divine",
+   "kind": "guardian",
+   "danger": 0.75,
+   "unique": true,
+   "life": 1200,
+   "domains": [
+    "SKY",
+    "WAR"
+   ],
+   "desc": "a vast bird whose wingbeats are thunder and whose eyes flash lightning"
+  },
+  {
+   "id": "pegasus",
+   "name": "winged horse",
+   "plan": "quadruped",
+   "tags": [
+    "beast",
+    "SKY",
+    "noble"
+   ],
+   "biomes": [
+    "HIGH_MOUNTAINS",
+    "PLAINS"
+   ],
+   "origin": "divine",
+   "kind": "boon",
+   "danger": 0.3,
+   "unique": false,
+   "life": 400,
+   "domains": [
+    "SKY",
+    "SUN"
+   ],
+   "desc": "a white horse with swan's wings, sent to the worthy"
+  },
+  {
+   "id": "hellhound",
+   "name": "hell-hound",
+   "plan": "quadruped",
+   "tags": [
+    "beast",
+    "FIRE",
+    "DEATH",
+    "fierce"
+   ],
+   "biomes": [
+    "VOLCANIC_CALDERA",
+    "HILLS"
+   ],
+   "origin": "divine",
+   "kind": "guardian",
+   "danger": 0.6,
+   "unique": false,
+   "life": 500,
+   "domains": [
+    "DEATH",
+    "FIRE"
+   ],
+   "desc": "a black hound with ember eyes that guards the way to the dead"
+  },
+  {
+   "id": "naga",
+   "name": "serpent-folk",
+   "plan": "serpent",
+   "tags": [
+    "serpent",
+    "noble",
+    "MAGIC"
+   ],
+   "biomes": [
+    "SWAMP",
+    "DEEP_FOREST"
+   ],
+   "origin": "both",
+   "kind": "guardian",
+   "danger": 0.5,
+   "unique": false,
+   "life": 800,
+   "domains": [
+    "MAGIC",
+    "SEA"
+   ],
+   "desc": "serpent-bodied sages who guard old treasures"
+  },
+  {
+   "id": "bogwitch",
+   "name": "bog hag",
+   "plan": "biped",
+   "tags": [
+    "eerie",
+    "swamp",
+    "MAGIC"
+   ],
+   "biomes": [
+    "SWAMP"
+   ],
+   "origin": "land",
+   "kind": "trickster",
+   "danger": 0.4,
+   "unique": false,
+   "life": 600,
+   "domains": [
+    "MAGIC"
+   ],
+   "desc": "a crone of the marsh who bargains in curses"
+  },
+  {
+   "id": "shade",
+   "name": "shadow-thing",
+   "plan": "amorphous",
+   "tags": [
+    "eerie",
+    "DEATH"
+   ],
+   "biomes": [
+    "DEEP_FOREST",
+    "HILLS"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.5,
+   "unique": false,
+   "life": 800,
+   "domains": [
+    "DEATH"
+   ],
+   "desc": "a hole in the dark shaped like a man"
+  },
+  {
+   "id": "cyclops",
+   "name": "one-eyed giant",
+   "plan": "colossal",
+   "tags": [
+    "colossal",
+    "fierce",
+    "FORGE"
+   ],
+   "biomes": [
+    "HILLS",
+    "COAST",
+    "VOLCANIC_CALDERA"
+   ],
+   "origin": "both",
+   "kind": "raider",
+   "danger": 0.7,
+   "unique": false,
+   "life": 600,
+   "domains": [
+    "FORGE"
+   ],
+   "desc": "a one-eyed giant shepherd and smith"
+  },
+  {
+   "id": "centaur",
+   "name": "centaur herd",
+   "plan": "quadruped",
+   "tags": [
+    "person",
+    "plains",
+    "beast"
+   ],
+   "biomes": [
+    "PLAINS"
+   ],
+   "origin": "land",
+   "kind": "trickster",
+   "danger": 0.35,
+   "unique": false,
+   "life": 200,
+   "domains": [
+    "SKY",
+    "WAR"
+   ],
+   "desc": "half horse, half archer: wild, proud and quick to war"
+  },
+  {
+   "id": "harpy",
+   "name": "harpy flock",
+   "plan": "avian",
+   "tags": [
+    "avian",
+    "eerie",
+    "fierce"
+   ],
+   "biomes": [
+    "HILLS",
+    "COAST"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.35,
+   "unique": false,
+   "life": 150,
+   "domains": [
+    "SKY"
+   ],
+   "desc": "filthy bird-women that snatch food and children"
+  },
+  {
+   "id": "mothman",
+   "name": "moth-herald",
+   "plan": "insectile",
+   "tags": [
+    "insectile",
+    "eerie",
+    "SKY"
+   ],
+   "biomes": [
+    "FOREST",
+    "HILLS"
+   ],
+   "origin": "land",
+   "kind": "trickster",
+   "danger": 0.2,
+   "unique": false,
+   "life": 300,
+   "domains": [
+    "SKY"
+   ],
+   "desc": "a man-sized moth seen before disasters"
+  },
+  {
+   "id": "tarasque",
+   "name": "tarasque",
+   "plan": "quadruped",
+   "tags": [
+    "beast",
+    "colossal",
+    "fierce",
+    "swamp"
+   ],
+   "biomes": [
+    "SWAMP",
+    "COAST"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.85,
+   "unique": true,
+   "life": 800,
+   "domains": [
+    "WAR"
+   ],
+   "desc": "a shelled river-beast with six bear's legs"
+  },
+  {
+   "id": "ghostship",
+   "name": "ghost ship",
+   "plan": "amorphous",
+   "tags": [
+    "eerie",
+    "SEA",
+    "DEATH"
+   ],
+   "biomes": [
+    "OCEAN",
+    "COAST"
+   ],
+   "origin": "land",
+   "kind": "trickster",
+   "danger": 0.4,
+   "unique": true,
+   "life": 1500,
+   "domains": [
+    "SEA",
+    "DEATH"
+   ],
+   "desc": "a crewless ship of the drowned that never makes harbour"
+  },
+  {
+   "id": "guardianlion",
+   "name": "temple lion",
+   "plan": "quadruped",
+   "tags": [
+    "beast",
+    "noble",
+    "SUN"
+   ],
+   "biomes": [
+    "PLAINS",
+    "DESERT",
+    "HILLS"
+   ],
+   "origin": "divine",
+   "kind": "guardian",
+   "danger": 0.55,
+   "unique": false,
+   "life": 1000,
+   "domains": [
+    "SUN",
+    "HEARTH"
+   ],
+   "desc": "a stone lion that wakes when its temple is threatened"
+  },
+  {
+   "id": "ancestorspirit",
+   "name": "walking ancestor",
+   "plan": "amorphous",
+   "tags": [
+    "ANCESTOR",
+    "eerie",
+    "gentle"
+   ],
+   "biomes": [
+    "PLAINS",
+    "HILLS",
+    "FOREST"
+   ],
+   "origin": "divine",
+   "kind": "boon",
+   "danger": 0.2,
+   "unique": false,
+   "life": 500,
+   "domains": [
+    "ANCESTOR"
+   ],
+   "desc": "a founder's ghost that walks the fields at harvest"
+  },
+  {
+   "id": "stag",
+   "name": "white stag",
+   "plan": "quadruped",
+   "tags": [
+    "beast",
+    "noble",
+    "forest",
+    "gentle"
+   ],
+   "biomes": [
+    "FOREST",
+    "DEEP_FOREST"
+   ],
+   "origin": "both",
+   "kind": "boon",
+   "danger": 0.15,
+   "unique": true,
+   "life": 400,
+   "domains": [
+    "HARVEST",
+    "SUN"
+   ],
+   "desc": "a stag of pure white that leads hunters to wonders"
+  },
+  {
+   "id": "boar",
+   "name": "great boar",
+   "plan": "quadruped",
+   "tags": [
+    "beast",
+    "fierce",
+    "forest"
+   ],
+   "biomes": [
+    "FOREST",
+    "HILLS"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.45,
+   "unique": true,
+   "life": 80,
+   "domains": [
+    "WAR"
+   ],
+   "desc": "a boar as big as a hut that ruins whole valleys"
+  }
+ ],
+ "beasts": {
+  "PLAINS": [
+   "wolf",
+   "wild horse",
+   "aurochs",
+   "hare",
+   "lark",
+   "bison",
+   "fox",
+   "quail",
+   "badger",
+   "viper"
+  ],
+  "FOREST": [
+   "bear",
+   "deer",
+   "boar",
+   "owl",
+   "lynx",
+   "squirrel",
+   "woodpecker",
+   "marten",
+   "adder",
+   "wolf"
+  ],
+  "DEEP_FOREST": [
+   "elk",
+   "great owl",
+   "wildcat",
+   "raven",
+   "wolverine",
+   "moth",
+   "toad",
+   "stag beetle"
+  ],
+  "HILLS": [
+   "goat",
+   "eagle",
+   "hare",
+   "marmot",
+   "wild sheep",
+   "kestrel",
+   "adder",
+   "wolf"
+  ],
+  "HIGH_MOUNTAINS": [
+   "ibex",
+   "snow leopard",
+   "vulture",
+   "pika",
+   "raven",
+   "mountain goat"
+  ],
+  "VOLCANIC_CALDERA": [
+   "fire beetle",
+   "ash lizard",
+   "sulphur crow",
+   "cinder moth"
+  ],
+  "TUNDRA": [
+   "reindeer",
+   "white fox",
+   "musk ox",
+   "snow owl",
+   "walrus",
+   "seal",
+   "white bear"
+  ],
+  "DESERT": [
+   "camel",
+   "jackal",
+   "scorpion",
+   "sand cat",
+   "vulture",
+   "oryx",
+   "horned viper",
+   "locust"
+  ],
+  "SWAMP": [
+   "heron",
+   "crocodile",
+   "eel",
+   "frog",
+   "leech",
+   "marsh hog",
+   "water snake",
+   "mosquito"
+  ],
+  "COAST": [
+   "gull",
+   "seal",
+   "crab",
+   "otter",
+   "cormorant",
+   "dolphin",
+   "oyster"
+  ],
+  "OCEAN": [
+   "whale",
+   "shark",
+   "tuna",
+   "squid",
+   "albatross",
+   "sea turtle"
+  ]
+ },
+ "lore": {
+  "creature": [
+   "{p} say it was made when {g}",
+   "{p} leave {o} for it at the edge of the fields",
+   "it is said to fear {f}",
+   "it can be bound by {b}",
+   "{p} call it '{n}'",
+   "its {part} is worth a lord's ransom",
+   "mothers hush children with its name",
+   "it is said to sleep a hundred years in a hundred",
+   "only a {who} can see it",
+   "it was once a {was}"
+  ],
+  "g": [
+   "the first god wept",
+   "the sea and the sky quarrelled",
+   "a hero's blood touched the earth",
+   "a dragon died without an heir",
+   "the moon fell into a lake",
+   "a liar was cursed by the gods",
+   "the old world burned"
+  ],
+  "o": [
+   "salt and bread",
+   "milk",
+   "a lock of hair",
+   "the first fish of the year",
+   "a cup of wine",
+   "a carved bone"
+  ],
+  "f": [
+   "iron",
+   "running water",
+   "church bells",
+   "the smell of bread",
+   "its own reflection",
+   "children's laughter",
+   "fire"
+  ],
+  "b": [
+   "its true name",
+   "a silver chain",
+   "a song sung backwards",
+   "a maiden's hair",
+   "the blood of a king"
+  ],
+  "part": [
+   "horn",
+   "heart",
+   "eye",
+   "feather",
+   "scale",
+   "tooth",
+   "hide"
+  ],
+  "who": [
+   "child",
+   "fool",
+   "dying man",
+   "seventh son",
+   "blind priest"
+  ],
+  "was": [
+   "king who would not die",
+   "priestess who broke her oath",
+   "river",
+   "shepherd who lost his flock",
+   "star"
+  ]
+ },
+ "legends": {
+  "kinds": [
+   "hero",
+   "monster",
+   "place",
+   "love",
+   "curse",
+   "founding",
+   "trickster",
+   "doom",
+   "quest",
+   "return"
+  ],
+  "titles": {
+   "hero": [
+    "How {h} Slew the {c}",
+    "The Labours of {h}",
+    "{h} and the {c}",
+    "The Last Stand of {h}",
+    "{h} at the Gate"
+   ],
+   "monster": [
+    "The {c} of {pl}",
+    "The Night the {c} Came",
+    "The Hunger of the {c}",
+    "The {c} Under the Hill"
+   ],
+   "place": [
+    "The Drowned Halls of {pl}",
+    "Why {pl} Stands Empty",
+    "The Road to {pl}",
+    "The Well at {pl}"
+   ],
+   "love": [
+    "{h} and the {c}",
+    "The Bride of the {c}",
+    "The Two Who Waited",
+    "A Song for {h}"
+   ],
+   "curse": [
+    "The Curse of {pl}",
+    "{h}'s Broken Oath",
+    "The Seven Bad Harvests",
+    "The Ring of {h}"
+   ],
+   "founding": [
+    "How {pl} Was Founded",
+    "The First Fire of {pl}",
+    "{h} Who Led Us Here",
+    "The Landing"
+   ],
+   "trickster": [
+    "How {h} Fooled the {c}",
+    "The {c} and the Salt",
+    "{h} Steals the Sun",
+    "The Riddle-Game"
+   ],
+   "doom": [
+    "The End That Is Coming",
+    "When the {c} Wakes",
+    "The Last King of {pl}",
+    "The Grey Year"
+   ],
+   "quest": [
+    "{h} and the Lost Crown",
+    "The Search for the {c}",
+    "The Seven Gates",
+    "{h} Goes Under the Mountain"
+   ],
+   "return": [
+    "The Return of {h}",
+    "{h} Will Come Again",
+    "The Sleeping King of {pl}",
+    "The Ship That Came Back"
+   ]
+  },
+  "morals": [
+   "pride is punished",
+   "the small can beat the great",
+   "kin before gold",
+   "the gods see everything",
+   "the land remembers",
+   "an oath is a chain",
+   "fire must be fed",
+   "the sea takes its share",
+   "hospitality is sacred",
+   "courage is not enough"
+  ]
+ }
+}

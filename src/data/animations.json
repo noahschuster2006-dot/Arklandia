@@ -2482,6 +2482,160 @@
      "delay": 0.4
     }
    ]
+  },
+  "creature_born": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "ring",
+     "at": "tile",
+     "color": "#b6d38a",
+     "size": 2
+    },
+    {
+     "p": "glyph",
+     "glyph": "eye",
+     "at": "tile",
+     "color": "#b6d38a",
+     "delay": 0.4
+    }
+   ]
+  },
+  "creature_divine": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "column",
+     "from": "tile",
+     "to": "tile",
+     "n": 6
+    },
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#ffe9b0",
+     "delay": 0.6
+    },
+    {
+     "p": "glyph",
+     "glyph": "star",
+     "at": "tile",
+     "color": "#ffe9b0",
+     "delay": 0.9
+    }
+   ]
+  },
+  "creature_raid": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "shockwave",
+     "at": "tile",
+     "color": "#c0504d"
+    },
+    {
+     "p": "flee",
+     "at": "tile",
+     "n": 10,
+     "delay": 0.3,
+     "back": true
+    },
+    {
+     "p": "glyph",
+     "glyph": "skull",
+     "at": "tile",
+     "color": "#c0504d",
+     "delay": 0.8
+    }
+   ]
+  },
+  "creature_legend": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#f1c75b"
+    },
+    {
+     "p": "glyph",
+     "glyph": "crown",
+     "at": "tile",
+     "color": "#f1c75b",
+     "delay": 0.4
+    }
+   ]
+  },
+  "creature_trick": {
+   "cat": "society",
+   "fx": [
+    {
+     "p": "sparkle",
+     "at": "tile",
+     "color": "#bfe8ff",
+     "n": 8
+    },
+    {
+     "p": "glyph",
+     "glyph": "eye",
+     "at": "tile",
+     "color": "#bfe8ff",
+     "delay": 0.6
+    }
+   ]
+  },
+  "creature_boon": {
+   "cat": "society",
+   "fx": [
+    {
+     "p": "sparkle",
+     "at": "tile",
+     "color": "#b6ff8a",
+     "n": 10
+    },
+    {
+     "p": "glyph",
+     "glyph": "leaf",
+     "at": "tile",
+     "color": "#b6ff8a",
+     "delay": 0.5
+    }
+   ]
+  },
+  "creature_guard": {
+   "cat": "faith",
+   "fx": [
+    {
+     "p": "ring",
+     "at": "tile",
+     "color": "#e8c264",
+     "size": 2
+    },
+    {
+     "p": "glyph",
+     "glyph": "tower",
+     "at": "tile",
+     "color": "#e8c264",
+     "delay": 0.4
+    }
+   ]
+  },
+  "creature_death": {
+   "cat": "dragons",
+   "fx": [
+    {
+     "p": "smoke",
+     "at": "tile",
+     "dur": 4
+    },
+    {
+     "p": "glyph",
+     "glyph": "skull",
+     "at": "tile",
+     "color": "#9a8f80",
+     "delay": 0.5
+    }
+   ]
   }
  }
 }

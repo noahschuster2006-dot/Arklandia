@@ -4,6 +4,7 @@ import { godStep, replayActs } from "./god";
 import { resolveMoments } from "./moments";
 import { godWarStep } from "./systems/godWars";
 import { afterlifeStep } from "./systems/afterlife";
+import { creatureStep } from "./systems/creatures";
 import "./systems/duels";
 import { magicStep } from "./systems/magic";
 import { eldersStep } from "./systems/elders";
@@ -240,6 +241,7 @@ registerSystem({ id: "works", order: 115, run: (sim) => {
   worksUpkeep(sim.state);
 } });
 registerSystem({ id: "afterlife", order: 121, every: 5, run: (sim) => afterlifeStep(sim.state, sim.rng("afterlife")) });
+registerSystem({ id: "creatures", order: 122, run: (sim) => creatureStep(sim.state, sim.rng("creatures")) });
 registerSystem({ id: "godwars", order: 119, run: (sim) => godWarStep(sim.state, sim.rng("godwars")) });
 registerSystem({ id: "pantheons", order: 118, run: (sim) => pantheonStep(sim.state, sim.rng("pantheons")) });
 registerSystem({ id: "god", order: 1, run: (sim) => godStep(sim.state, sim.rng("god-year")) });

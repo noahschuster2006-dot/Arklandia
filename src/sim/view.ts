@@ -1,4 +1,7 @@
-import { personDesign, dragonDesign, lookLine } from "./looks";
+import { personDesign, dragonDesign, creatureDesign, lookLine } from "./looks";
+import { bestiaryOf, type Bestiary } from "./bestiary";
+import { ARCH_BY_ID, creaturesOf } from "./systems/creatures";
+import { heavensOf } from "./systems/pantheons";
 import type { Design } from "./design";
 import { armsOf } from "./systems/arms";
 // Plain-data views of the sim state for the UI (sent from the worker). Pure; no DOM.
@@ -218,7 +221,7 @@ function factionView(state: SimState, f: Faction, towns: TownView[]): FactionVie
 // ---- inspector payloads -------------------------------------------------------------
 
 export interface Ref {
-  kind: "character" | "house" | "settlement" | "faction" | "volcano" | "dragon" | "faith" | "culture" | "god";
+  kind: "character" | "house" | "settlement" | "faction" | "volcano" | "dragon" | "faith" | "culture" | "god" | "creature";
   id: number;
   label: string;
 }
@@ -393,6 +396,7 @@ export interface FactionInfo {
 
 export interface FaithInfo {
   kind: "faith";
+  bestiary: Bestiary | null;
   id: number;
   name: string;
   alive: boolean;
@@ -422,6 +426,7 @@ export interface FaithInfo {
 
 export interface CultureInfo {
   kind: "culture";
+  bestiary: Bestiary | null;
   id: number;
   name: string;
   species: string;
@@ -492,7 +497,31 @@ export interface DragonInfo {
   look: string;
 }
 
-export type InspectInfo = SettlementInfo | CharacterInfo | HouseInfo | FactionInfo | VolcanoInfo | DragonInfo | FaithInfo | CultureInfo | DeityInfo;
+export interface CreatureInfo {
+  kind: "creature";
+  id: number;
+  name: string;
+  arch: string;
+  desc: string;
+  behaviour: string;
+  origin: string;
+  god: Ref | null;
+  born: number;
+  died: number;
+  deathCause: string;
+  slayer: Ref | null;
+  kills: number;
+  raids: number;
+  legendary: boolean;
+  unique: boolean;
+  home: Ref | null;
+  parent: Ref | null;
+  design: Design;
+  look: string;
+  events: ChronicleEntry[];
+}
+
+export type InspectInfo = SettlementInfo | CharacterInfo | HouseInfo | FactionInfo | VolcanoInfo | DragonInfo | FaithInfo | CultureInfo | DeityInfo | CreatureInfo;
 
 const faithRef = (state: SimState, id: number): Ref | null => {
   const f = state.faiths[id];
@@ -760,6 +789,8 @@ export function inspect(state: SimState, kind: Ref["kind"], id: number): Inspect
       return cultureInfo(state, id);
     case "god":
       return deityInfo(state, id);
+    case "creature":
+      return creatureInfo(state, id);
   }
   return null;
 }
@@ -792,6 +823,7 @@ function faithInfo(state: SimState, id: number): FaithInfo | null {
   }
   const scriptures = (state.ext.scriptureNames as Record<string, string>) ?? {};
   return {
+    bestiary: bestiaryOf(state, "faith", id),
     kind: "faith", id, name: fa.name, alive: fa.alive, founded: fa.founded, died: fa.died,
     culture: cultureRef(state, fa.culture), parent: fa.parent >= 0 ? faithRef(state, fa.parent) : null, cause: fa.cause,
     scripture: fa.scripture ? scriptures[fa.scripture] ?? "" : "",
@@ -821,6 +853,7 @@ function cultureInfo(state: SimState, id: number): CultureInfo | null {
     for (const g of s.pops) if (g.culture === id) pop += g.count;
   }
   return {
+    bestiary: bestiaryOf(state, "culture", id),
     kind: "culture", id, name: c.name, species: SPECIES[c.species].plural, founded: c.founded,
     parent: c.parent >= 0 ? cultureRef(state, c.parent) : null, archetype: c.archetype, doctrine: c.doctrine,
     faith: faithRef(state, c.faith), pop: Math.round(pop), towns,
@@ -909,4 +942,27 @@ export function factionOwnership(state: SimState, out?: Int32Array): Int32Array 
   const r = out ?? new Int32Array(o.length);
   for (let i = 0; i < o.length; i++) r[i] = o[i] >= 0 ? state.settlements[o[i]].faction : -1;
   return r;
+}
+
+const BEHAVIOUR: Record<string, string> = { raider: "preys on the living", guardian: "guards its place", boon: "blesses those near it", trickster: "leads people astray" };
+function creatureInfo(state: SimState, id: number): CreatureInfo | null {
+  const c = creaturesOf(state).list[id];
+  if (!c) return null;
+  const a = ARCH_BY_ID[c.arch];
+  const H = heavensOf(state);
+  const g = c.god >= 0 ? H.gods[c.god] : undefined;
+  const ev = new Set(c.deeds);
+  const p = c.parent >= 0 ? creaturesOf(state).list[c.parent] : undefined;
+  return {
+    kind: "creature", id, name: c.name.replace(/^the /, "The "), arch: a?.name ?? c.arch, desc: a?.desc ?? "", behaviour: BEHAVIOUR[a?.kind ?? ""] ?? "",
+    origin: c.origin === "god" ? (g ? `set in the world by ${g.name}` : "set in the world by God") : "born of the land",
+    god: g ? { kind: "god", id: g.id, label: `${g.name}, ${g.epithet}` } : null,
+    born: c.born, died: c.died, deathCause: c.deathCause,
+    slayer: c.slayer >= 0 && state.characters[c.slayer] ? { kind: "character", id: c.slayer, label: state.characters[c.slayer].name } : null,
+    kills: c.kills, raids: c.raids, legendary: c.legendary, unique: !!a?.unique,
+    home: state.settlements[c.home] ? { kind: "settlement", id: c.home, label: state.settlements[c.home].name } : null,
+    parent: p ? { kind: "creature", id: p.id, label: p.name } : null,
+    design: creatureDesign(state, c), look: lookLine(creatureDesign(state, c)),
+    events: state.chronicle.filter((e) => ev.has(e.id)).slice(-20).reverse(),
+  };
 }

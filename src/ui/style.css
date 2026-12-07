@@ -569,3 +569,6 @@ body.reduced-motion #duel { animation: none; }
 .god-figure .god-sigil { position: absolute; right: 8px; top: 8px; }
 .look { font-size: 12px; line-height: 1.35; text-align: right; display: inline-block; }
 .duel-face { width: 44px !important; height: 44px !important; border-radius: 50%; vertical-align: middle; margin-right: 8px; border: 1px solid rgba(232,194,100,0.6); }
+ul.bestiary { list-style: none; padding: 0; margin: 4px 0 8px; }
+ul.bestiary li { padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12.5px; line-height: 1.35; }
+ul.bestiary li div { color: var(--muted, #b8b0a0); }
