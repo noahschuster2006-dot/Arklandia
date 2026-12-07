@@ -1,5 +1,5 @@
 {
- "_comment": "Animation recipes (GAME_DESIGN.md §33.7). Key = chronicle event type. cat = filter category (war, dragons, disasters, society, knowledge, faith, sea). min = lowest importance that still animates at high speed (default: the entry's own). fx = primitives played in order, each with optional delay (s). Primitives: fire, smoke, ring, glyph, sparkle, flee, mover, clash, lava, ash, miasma, shockwave, crowd, flare, column, weather (world-wide: kind snow|heat, across the whole view). Places: tile, town0, town1, volcano, capital0, capital1. Colours: #hex, realm0, realm1, faith0, faith1.",
+ "_comment": "Animation recipes (GAME_DESIGN.md §33.7). Key = chronicle event type. cat = filter category (war, dragons, disasters, society, knowledge, faith, sea). min = lowest importance that still animates at high speed (default: the entry's own). fx = primitives played in order, each with optional delay (s). Primitives: fire, smoke, ring, glyph, sparkle, flee, mover, clash, lava, ash, miasma, shockwave, crowd, flare, column, weather (world-wide: kind snow|heat, across the whole view). Places: tile, town0, town1, volcano, capital0, capital1. Colours: #hex, realm0, realm1, faith0, faith1. variants: 10 ways each event can play (§35.7), chosen by a hash of the event; a recipe's own variants[i] overrides fields of the shared variant i (speed, delayMul, delayAdd, density, size, hue, echo, frame).",
  "recipes": {
   "wreck": {
    "cat": "sea",
@@ -75,6 +75,24 @@
      "at": "tile",
      "a": "realm0",
      "b": "realm1"
+    }
+   ],
+   "variants": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    {
+     "echo": 0.6
+    },
+    {
+     "frame": "shockwave"
+    },
+    {
+     "frame": "flare"
     }
    ]
   },
@@ -538,6 +556,29 @@
      "n": 12,
      "delay": 1.4,
      "back": true
+    }
+   ],
+   "variants": [
+    null,
+    null,
+    null,
+    {
+     "density": 2.0
+    },
+    null,
+    {
+     "hue": 12
+    },
+    {
+     "hue": -40
+    },
+    null,
+    {
+     "frame": "shockwave",
+     "size": 1.3
+    },
+    {
+     "frame": "flare"
     }
    ]
   },
@@ -2300,6 +2341,24 @@
      "color": "#ffe0a0",
      "delay": 0.8
     }
+   ],
+   "variants": [
+    null,
+    {
+     "speed": 2
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    {
+     "echo": 0.4
+    },
+    {
+     "frame": "shockwave"
+    },
+    null
    ]
   },
   "god_battle": {
@@ -2636,6 +2695,69 @@
      "delay": 0.5
     }
    ]
+  },
+  "climate_age_end": {
+   "cat": "disasters",
+   "fx": [
+    {
+     "p": "flare",
+     "at": "tile",
+     "color": "#ffe9b0"
+    },
+    {
+     "p": "glyph",
+     "glyph": "sun",
+     "at": "tile",
+     "color": "#ffe27a",
+     "delay": 0.6
+    }
+   ]
   }
- }
+ },
+ "variants": [
+  {
+   "name": "plain"
+  },
+  {
+   "name": "swift",
+   "speed": 1.5,
+   "delayMul": 0.6
+  },
+  {
+   "name": "lingering",
+   "speed": 0.7,
+   "delayMul": 1.3
+  },
+  {
+   "name": "dense",
+   "density": 1.6
+  },
+  {
+   "name": "sparse and broad",
+   "density": 0.6,
+   "size": 1.3
+  },
+  {
+   "name": "warm",
+   "hue": 22
+  },
+  {
+   "name": "cold",
+   "hue": -28
+  },
+  {
+   "name": "echo",
+   "echo": 0.9
+  },
+  {
+   "name": "grand",
+   "size": 1.35,
+   "frame": "ring"
+  },
+  {
+   "name": "heralded",
+   "frame": "sparkle",
+   "delayAdd": 0.4
+  }
+ ]
 }

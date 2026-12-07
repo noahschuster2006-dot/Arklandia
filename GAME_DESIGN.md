@@ -1089,7 +1089,19 @@ Liberties taken in M8g:
   40 creatures kill a few thousand people in all.
 - Creatures do not yet change wars or sieges directly; guardians add story, not strength.
 
-Next: M8h (animation variants); A2 event scenes, A1 atlas and A4 family tree after that.
+**M8h (done): 10 variants per event animation (§35.7).**
+- Every chronicle event type now has a recipe (`climate_age_end` was the last one missing). `animations.json`
+  defines 10 shared **variants**: plain, swift, lingering, dense, sparse and broad, warm, cold, echo, grand (a ring
+  frames it) and heralded (a sparkle opens it). Each changes motion speed and timing, particle density, size,
+  colour (hue shift) or framing.
+- `fx.ts` picks a variant by a hash of the event (id and type), so repeats of the same kind of event look different
+  but a given event always plays the same way. A recipe can override any variant field per index; raids, battles
+  and duels have their own. Reduced motion always plays the plain variant.
+
+Liberties taken in M8h:
+- There is no sound system yet, so variants have no sound cues; they will get them when audio lands (M9).
+
+Next: A2 event scenes, A1 atlas and A4 family tree.
 
 **Expansion backlog:** Halflings/Gnomes, Merfolk, sapient elder Sun Dragons.
 

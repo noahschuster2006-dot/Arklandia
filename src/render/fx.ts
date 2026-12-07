@@ -32,8 +32,33 @@ export interface FxPrim {
   crack?: boolean;
   siege?: boolean;
 }
-interface Recipe { cat: string; min?: number; fx: FxPrim[] }
+/** One of the 10 ways an event can play (§35.7): faster or slower, denser or sparser, larger, warmer or colder, an
+ * echo of its first stroke, or a framing flourish before it. A recipe may override any of them. */
+interface Variant { name?: string; speed?: number; delayMul?: number; delayAdd?: number; density?: number; size?: number; hue?: number; echo?: number; frame?: string }
+interface Recipe { cat: string; min?: number; fx: FxPrim[]; variants?: (Variant | null)[] }
 const RECIPES = (animData as unknown as { recipes: Record<string, Recipe> }).recipes;
+const VARIANTS = (animData as unknown as { variants: Variant[] }).variants ?? [{}];
+/** which variant an event plays: a hash of its id, so the same event always looks the same */
+export function variantOf(e: { id: number; type: string }): number {
+  let h = 2166136261 ^ e.id;
+  for (let i = 0; i < e.type.length; i++) h = Math.imul(h ^ e.type.charCodeAt(i), 16777619);
+  return ((h >>> 0) % VARIANTS.length);
+}
+function hueShift(c: number, deg: number): number {
+  if (!deg) return c;
+  const r = ((c >> 16) & 255) / 255, g = ((c >> 8) & 255) / 255, b = (c & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  if (d === 0) return c;
+  const s2 = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+  let h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = (h / 6 + deg / 360 + 1) % 1;
+  const q = l < 0.5 ? l * (1 + s2) : l + s2 - l * s2, p = 2 * l - q;
+  const f = (t: number) => {
+    t = (t + 1) % 1;
+    return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p;
+  };
+  return (Math.round(f(h + 1 / 3) * 255) << 16) | (Math.round(f(h) * 255) << 8) | Math.round(f(h - 1 / 3) * 255);
+}
 export const FX_CATEGORIES = ["ambient", "war", "dragons", "disasters", "society", "knowledge", "faith", "sea"] as const;
 
 /** What the animation layer needs to know about the living world (sent from main.ts each frame). */
@@ -170,6 +195,20 @@ export class FxLayer {
     const p: P = {
       s, vx: 0, vy: 0, ay: 0, drag: 0, life: 1, age: 0, a0: 1, a1: 0, sc0: 1, sc1: 1, spin: 0, fadeIn: 0.1, flicker: 0, ...o,
     };
+    const v = this.variant;
+    if (v) {
+      const sp = v.speed ?? 1, sz = v.size ?? 1;
+      if (sp !== 1) {
+        p.life /= sp;
+        p.vx *= sp;
+        p.vy *= sp;
+      }
+      if (sz !== 1) {
+        p.sc0 *= sz;
+        p.sc1 *= sz;
+      }
+      if (v.hue && p.tint !== undefined) p.tint = hueShift(p.tint, v.hue);
+    }
     if (p.tint !== undefined) s.tint = p.tint;
     this.ps.push(p);
     return p;
@@ -228,12 +267,29 @@ export class FxLayer {
     if (tile >= 0 && !this.onScreen(...this.xy(tile), 300) && e.imp < 5) return;
     // zoomed out, a whole world of events plays at once: show fewer, larger strokes
     const scale = (this.reduced ? 0.35 : 1) * Math.max(0.3, Math.min(1, this.view.zoom));
-    for (const prim of r.fx) {
-      const run = () => this.prim(prim, e, scale);
-      if (prim.delay) this.pending.push({ at: this.t + prim.delay, run });
+    // one of 10 variants (§35.7); reduced motion keeps the plain one
+    const vi = this.reduced ? 0 : variantOf(e);
+    const v: Variant = { ...VARIANTS[vi], ...(r.variants?.[vi] ?? {}) };
+    const fx = [...r.fx];
+    if (v.frame) fx.unshift({ p: v.frame, at: r.fx[0]?.at ?? "tile", color: r.fx.find((x) => x.color)?.color, size: 3, n: 12 });
+    if (v.echo && r.fx[0]) fx.push({ ...r.fx[0], delay: (r.fx[0].delay ?? 0) + v.echo });
+    for (const [i, prim] of fx.entries()) {
+      const run = () => {
+        this.variant = v;
+        try {
+          this.prim(prim, e, scale * (v.density ?? 1));
+        } finally {
+          this.variant = null;
+        }
+      };
+      const shifted = v.frame && i > 0 ? (v.delayAdd ?? 0.35) : 0;
+      const delay = (prim.delay ?? 0) * (v.delayMul ?? 1) + shifted;
+      if (delay > 0) this.pending.push({ at: this.t + delay, run });
       else run();
     }
   }
+  /** the variant of the event being drawn (read by spawn) */
+  private variant: Variant | null = null;
 
   private placeTile(e: ChronicleEntry, place: string | undefined): number {
     const fw = this.fw!;
