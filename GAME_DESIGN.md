@@ -736,6 +736,7 @@ playable in the browser.
 | M8b God | God powers catalogue, Divine Favor, belief, Divine Ledger (champions, quests, editing), Prophecy scoring, history scrubber |
 | M8c Pantheons | False Idol and Mixed modes: religious evolution, pantheon styles, gods as characters, myths from history, the Heavens view |
 | M8d Sagas | Saga Mode (§34): follow chosen stories, Decisive Moments that wait for the god before they resolve, nudges and odds, the Saga panel and timeline; built on A5 story threads and played out with A2 event scenes |
+| M8e–h Living world (§35) | Duels and the duel scene, god wars and spillover, afterlives; the design system and anatomy catalog; arms catalog; mythical creatures and the Bestiary; 10 animation variants per event |
 | M9 Tune | Batch runner, balance passes per mode |
 | M9b Polish | Legends page and wiki export (A6), full accessibility (A7), achievements, adaptive music, save/load/share codes, mod folder, tutorial |
 | M10 Faction Mode | Player-controlled faction on the same sim |
@@ -1027,6 +1028,7 @@ Next: M8 phase 3b: A2 event scenes, then A1 atlas and A4 family tree; then §35 
 | Additions A1–A8 (v0.7) | All eight approved: time-lapse atlas, event scenes, culture-view maps, family tree, story threads, Legends wiki, accessibility, early race balance (§33.6). |
 | Animation (v0.7) | **The whole world is animated, and every action and reaction has an animation** (§33.7). Data-driven recipes, cosmetic only, speed-aware. |
 | Saga Mode (v0.8) | **The god can follow chosen stories and influence even small events.** Important battles and turning points do not resolve at once: they become Decisive Moments that wait for the god, with odds that nudges can shift (§34). |
+| Living world expansion (v0.9) | **One design system for every living thing (1,000+ designs per body part); arms by era for every race, culture and person; mythical creatures placed by gods or born of the land; 100+ creatures, legends and beasts per race, culture and faith; afterlives by faith; wars of the gods spilling into holy wars, the winner's culture usually winning; every event animated with 10 variants; watched death duels.** Catalogs are data + seeded grammars, since cultures and faiths are born in play; mythic creatures default to Rare with an Off option (§35). |
 | Divinity modes | True God (default), **False Idols**, Mixed. Peoples invent gods modelled on real-world religious development; the gods manifest in the Heavens, have powers that scale with worship, and each interprets the player differently (§32) |
 
 ---
@@ -1605,3 +1607,102 @@ egg thefts, duels, plague arrival, quest turns), odds and nudges, the Saga list,
 Moment cards and the saga timeline. M9: tuning of odds and the auto-detection of stories; M10 reuses the Moment
 UI for Faction Mode.
 
+
+## 35. Living designs, bestiaries, arms, afterlives and wars of the gods (v0.9, user-requested)
+The user's direction (eight features): one design system for every living thing, assembled from a catalog of
+1,000+ designs per body part; a weapons catalog by era with hundreds per era, fitted to race, culture, people and
+character; mythical creatures, beasts, peoples and wonders placed by gods or born of the land; a bestiary of 100+
+creatures, 100+ legends and 100+ beasts for every race, culture and religion; an afterlife for mortals by religion;
+wars between gods that spill into the mortal world as religious wars, where the winning god's culture usually wins;
+an animation for every event, big or small, with 10 variants each; and unique duel animations when legends or
+renowned characters fight to the death while watched.
+
+**How this fits the rest (decided here, liberties noted):**
+- **Generated, not hand-listed.** Cultures and faiths are born during play (dozens per world), so "100+ per culture
+  and per religion" cannot be a fixed list. Each catalog is **data + a seeded grammar**: hand-written parts per race,
+  biome, domain and era (JSON, moddable, §30), composed deterministically per culture/faith from its seed, its
+  people, its land, its gods and its history. Each race, culture and faith can produce well over 100 distinct
+  entries of each kind; the Codex lists them. Same for the 1,000+ designs per body part: parametric parts
+  (base shapes × proportions × details × materials × marks) whose combinations exceed 1,000 per slot.
+- **True God mode** has no other gods (§32): there, creatures are placed only by the player (a Creation power) and
+  by the land; god wars happen only in False Idols and Mixed; afterlives are believed in, and their effects come
+  from belief, not from gods ruling them.
+- **Canon (§0):** the video has only dragons and Seaworms. Mythical creatures are the user's own edit, so they are
+  on by default, with a setup option **Mythic creatures: Off · Rare · Common** (default Rare) for a canon world.
+- Everything below is **cosmetic or deterministic**: designs, weapons and animations never use the sim's random
+  streams (they hash seeds), and the sim parts (creatures, afterlives, god wars, duels) use named streams, so worlds
+  still replay exactly (§2.1).
+
+### 35.1 One living design system (body-part assembly)
+- A single **creature/person design** (`design.ts`, `data/anatomy.json`) drives portraits, figures, god sigils and
+  forms, beasts, mythical creatures and dragons alike: a **body plan** (biped, quadruped, serpent, winged, many-limbed,
+  amorphous, avian, aquatic, insectile, colossal) and **slots**: head/face, eyes/gaze, horns/crown/ears, mouth/beak/
+  tusks, hair/mane/crest, torso/build, arms, legs, wings, tail, hide/skin (texture and pattern), markings, aura/
+  light, adornment, and special traits (extra heads, eyes, flame, shadow, crystal, bone).
+- Each slot has **1,000+ designs** (parametric shape families × proportion, detail, material and mark variants).
+- An **assembly and coherence solver** picks parts that fit the subject's archetype (species, variant, role, age),
+  its **domain** (a sea god gets fins and pearl, a war god scars and iron), its **environment** (biome, climate,
+  underground) and its **lineage** (children resemble parents; gods resemble their pantheon's style; a people's
+  creatures share its art motifs), then checks for clashes (no wings on a serpent plan without a fitting rule).
+- The same design is stable for life (seeded by id) and changes with age, wounds, apotheosis and corruption.
+
+### 35.2 Arms of every era
+- A **weapons catalog** (`data/arms.json` + grammar) by **era I–VI** (stone · bronze · iron · steel · gunpowder ·
+  industrial/lightning) and **arcane** (magic, dragon-bone, rider arms), with **hundreds per era**: families (blade,
+  axe, spear/polearm, bow/sling, blunt, shield, siege, firearm, thrown, exotic), each fitted to **race** (size and
+  hand: dwarven short hafts, ogre-kin mauls), **culture** (craft motifs, materials of its land), **people** (doctrine:
+  horse archers, pike walls), and **character** (role, traits, rank: a general's sword, a champion's relic).
+- A realm's armies carry what it knows (tech) and has (resources, dragon scale); famous weapons get names and
+  histories (relics, heirlooms passed down Houses), are shown on portraits and figures, and add a little to duels.
+
+### 35.3 Mythical creatures: placed by gods, born of the land
+- **Divine placement:** gods (and the player, by a Creation power) set creatures, beasts, peoples or wonders in the
+  world: a guardian at a holy site, a plague of beasts on an enemy, a chosen people, a sacred grove that heals.
+- **Land-born:** creatures and phenomena arise from the land itself: deep forests, high peaks, swamps, ruins,
+  volcano lands, dark years and old battlefields, by biome and history.
+- Creatures have lairs and ranges, live, breed or are unique, hunt and are hunted, become legends, are worshipped
+  or slain (heroes, quests, Moments), and are drawn with the design system (§35.1).
+
+### 35.4 Bestiaries and legends (100+ each, per race, culture and religion)
+- Every race, culture and faith has its **bestiary**: **creatures** (mythical, sapient or not), **legends**
+  (tales of heroes, monsters and places) and **beasts** (natural animals as that people sees them), 100+ of each,
+  generated from data and the world (§35 note on generation). Real creatures and real events in the world feed them:
+  a dragon that burned a town becomes a monster of legend, a slain creature a hero-tale.
+- Codex tab **Bestiary** (by race / culture / faith; real ones in the world are marked).
+
+### 35.5 Afterlives
+- Each faith has an **afterlife** drawn from its style and stances (§32): a hall of the brave, a weighing of hearts,
+  a rebirth, a quiet underworld, the ancestors' land, the dragon's fire, nothing at all.
+- Dead mortals go to the afterlife of their faith (by deeds and rules: the brave, the pious, the damned). The
+  Heavens view shows the afterlives and their numbers; famous dead can be seen there.
+- **Consequences:** belief in a glorious death raises courage in war; a judged afterlife raises piety and empathy;
+  rebirth faiths fear death less; ancestor faiths keep Houses and records; the dead can return as ghosts, saints or
+  revenants (rare); in False Idols/Mixed, the god who rules an afterlife gains belief from its dead.
+
+### 35.6 Wars of the gods, and their spillover
+- Gods of different pantheons (or rivals within one) go to **war in the Heavens** over worshippers, holy sites,
+  domains and insults, in addition to the usurper's War in Heaven (§32).
+- **Spillover:** a war in the Heavens raises tension between their faiths and can start **holy wars** between the
+  mortal realms; omens, plagues and portents fall on their lands.
+- **Victory momentum:** battles in the Heavens are Moments (§34) and the winner tips the odds of its faith's mortal
+  battles and sieges (the god's hand on the card, §34.3): the winning god's culture usually, but not always, wins.
+  The player can nudge both wars.
+
+### 35.7 Every event animated, 10 variants each
+- Every event type, big or small, has an animation recipe (§33.7) with **10 variants** (different motion, framing,
+  particles, colour and sound cue), picked by a hash of the event, so repeats look different. Data-driven
+  (`animations.json` variants), cosmetic, speed-aware and reduced-motion aware.
+
+### 35.8 Death duels, watched
+- **Duels** are a sim event and a Decisive Moment (§34): champions before a battle, rival claimants, a hero against
+  a legendary dragon or creature, a feud's end, a trial by combat. Odds come from traits, weapons (§35.2),
+  wounds, blessings and age.
+- When a duel involves legends or two renowned characters and is **watched** (followed in a saga, in focus, or the
+  camera is on it), it plays a **unique duel scene**: the two designs face each other with their weapons, an
+  exchange of blows paced by the odds, a turning point (nudges show here), and a finishing sequence and outcome.
+
+### 35.9 Build order
+M8e (after A2 scenes): duels as Moments with the duel scene; god wars with spillover and momentum; afterlives.
+M8f: the design system and anatomy catalog, portraits and god forms rebuilt on it; arms catalog. M8g: mythical
+creatures (placement, life, Moments) and the Bestiary with generated legends. M8h: animation variants (10 per
+event) across all recipes.
