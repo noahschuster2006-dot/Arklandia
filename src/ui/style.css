@@ -546,7 +546,7 @@ body.reduced-motion #moment { animation: none; }
 
 /* ---- duels to the death (§35.8) -------------------------------------------------------------- */
 #duel { position: fixed; inset: var(--top, 60px) 0 0 0; z-index: 9; background: #000; animation: duelIn 0.6s ease-out; }
-#duel canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#duel > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #duel .duel-ui { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; align-items: center; padding: 18px; color: #f4ead8; text-align: center; }
 #duel .duel-ui a, #duel .duel-ui button { pointer-events: auto; }
 #duel .duel-kind { font-size: 0.78em; letter-spacing: 0.12em; text-transform: uppercase; color: #f3d9a4; }
@@ -561,3 +561,11 @@ body.reduced-motion #moment { animation: none; }
 @keyframes duelIn { from { opacity: 0; } }
 body.reduced-motion #duel { animation: none; }
 .mo-hands .mortal { color: #e0b080; }
+
+/* living designs (§35.1) */
+.figure-wrap { position: relative; display: flex; justify-content: center; margin: 6px 0 8px; border-radius: 10px;
+  background: radial-gradient(circle at 50% 45%, rgba(255,240,210,0.08), transparent 70%); }
+.god-figure { background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--gc) 22%, transparent), transparent 70%); }
+.god-figure .god-sigil { position: absolute; right: 8px; top: 8px; }
+.look { font-size: 12px; line-height: 1.35; text-align: right; display: inline-block; }
+.duel-face { width: 44px !important; height: 44px !important; border-radius: 50%; vertical-align: middle; margin-right: 8px; border: 1px solid rgba(232,194,100,0.6); }

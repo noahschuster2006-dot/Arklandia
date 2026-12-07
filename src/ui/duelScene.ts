@@ -2,6 +2,7 @@
 // duel plays out: the two face each other, blows are exchanged paced by the odds, a turning point shows the
 // hands laid on it, and a finishing sequence ends in the outcome the sim already decided. Cosmetic only:
 // the exchange is drawn from a hash of the Moment, never from the sim's random streams.
+import { drawDesign } from "../render/creature";
 import { drawPortrait } from "../render/portrait";
 import type { DuelFighter, MomentView } from "../sim/sagas";
 import { esc } from "./entityInspector";
@@ -69,6 +70,7 @@ export class DuelScene {
     this.playing = m;
     const [a, b] = m.duel!.fighters;
     this.faces = [this.face(a), this.face(b)];
+    this.bodies = [this.body(a), this.body(b)];
     this.plan(m);
     this.t0 = performance.now();
     this.len = this.reduced ? 2500 : 9000;
@@ -80,6 +82,13 @@ export class DuelScene {
       `<div class="duel-names"><a data-fighter="${a.kind}:${a.id}">${esc(a.name)}${a.arm ? `<span class="sub"> · ${esc(a.arm)}</span>` : ""}</a><a data-fighter="${b.kind}:${b.id}">${esc(b.name)}${b.arm ? `<span class="sub"> · ${esc(b.arm)}</span>` : ""}</a></div>` +
       (hands.length ? `<div class="duel-hands">${hands.map((h) => `<div class="side${h.side}">${h.god === -1 ? "✦" : h.god === -2 ? "⚔" : "☁"} ${esc(h.text)}</div>`).join("")}</div>` : "") +
       `<div class="duel-out"></div><button class="duel-skip" data-skip>Skip ▸</button>`;
+    ui.querySelectorAll(".duel-names a").forEach((el, i) => {
+      const f = this.faces[i];
+      if (f) {
+        f.className = "duel-face";
+        el.prepend(f);
+      }
+    });
     cancelAnimationFrame(this.raf);
     const loop = () => {
       this.draw();
@@ -88,10 +97,17 @@ export class DuelScene {
     loop();
   }
 
+  private bodies: (HTMLCanvasElement | null)[] = [null, null];
   private face(f: DuelFighter): HTMLCanvasElement | null {
     if (f.kind !== "character" || !f.portrait) return null;
     const cv = document.createElement("canvas");
     drawPortrait(cv, f.portrait, 160);
+    return cv;
+  }
+  private body(f: DuelFighter): HTMLCanvasElement | null {
+    if (!f.design) return null;
+    const cv = document.createElement("canvas");
+    drawDesign(cv, f.design, 260);
     return cv;
   }
 
@@ -165,7 +181,7 @@ export class DuelScene {
     };
     const fallen = (side: number) => hp[side] <= 0;
     const fx = [cx - gap * (2 - close) + sway + lunge(0), cx + gap * (2 - close) - sway - lunge(1)];
-    for (const side of [0, 1]) this.drawFighter(c, m.duel!.fighters[side], this.faces[side], fx[side], cy, side, fallen(side), k);
+    for (const side of [0, 1]) this.drawFighter(c, m.duel!.fighters[side], this.faces[side], this.bodies[side], fx[side], cy, side, fallen(side), k);
     // the clash: sparks where blows land
     if (lastHit) {
       const d = (k - lastHit.t) * this.len;
@@ -199,7 +215,7 @@ export class DuelScene {
     if (k >= 1 && now - this.t0 > this.len + 3500) this.finish();
   }
 
-  private drawFighter(c: CanvasRenderingContext2D, f: DuelFighter, face: HTMLCanvasElement | null, x: number, y: number, side: number, dead: boolean, k: number): void {
+  private drawFighter(c: CanvasRenderingContext2D, f: DuelFighter, face: HTMLCanvasElement | null, body: HTMLCanvasElement | null, x: number, y: number, side: number, dead: boolean, k: number): void {
     c.save();
     c.translate(x, y);
     if (dead) {
@@ -208,7 +224,46 @@ export class DuelScene {
       c.globalAlpha = 1 - d * 0.5;
       c.filter = `grayscale(${d})`;
     }
-    if (f.kind === "dragon") {
+    if (body) {
+      // the living design (§35.1): the body faces its foe; a person raises what they carry
+      const s = f.kind === "dragon" ? (f.legendary ? 1.45 : 1.2) : 1;
+      c.save();
+      c.scale(side === 0 ? -s : s, s);
+      c.drawImage(body, -130, -170, 260, 260);
+      c.restore();
+      if (f.kind === "character") {
+        const dir = side === 0 ? 1 : -1;
+        const swing = Math.sin(performance.now() / 200 + side) * 8;
+        c.strokeStyle = "#cfd3d8";
+        c.lineCap = "round";
+        const cls = f.armCls ?? "blade";
+        if (cls === "gun" || cls === "ranged") {
+          c.lineWidth = 5;
+          c.beginPath();
+          c.moveTo(dir * 18, -40);
+          c.lineTo(dir * 78, -48 + swing * 0.3);
+          c.stroke();
+        } else {
+          c.lineWidth = cls === "blunt" || cls === "axe" ? 6 : 4;
+          c.beginPath();
+          c.moveTo(dir * 22, -30);
+          c.lineTo(dir * 72, -110 + swing);
+          c.stroke();
+          if (cls === "axe" || cls === "blunt") {
+            c.fillStyle = "#cfd3d8";
+            c.beginPath();
+            c.arc(dir * 72, -110 + swing, 9, 0, Math.PI * 2);
+            c.fill();
+          }
+          if (cls === "arcane") {
+            c.fillStyle = "rgba(190,150,255,0.8)";
+            c.beginPath();
+            c.arc(dir * 72, -110 + swing, 7 + Math.sin(performance.now() / 120) * 2, 0, Math.PI * 2);
+            c.fill();
+          }
+        }
+      }
+    } else if (f.kind === "dragon") {
       // a dragon rears: wings, neck and the glow of its fire
       const col = f.color ?? "#c55";
       const s = f.legendary ? 1.35 : 1.1;

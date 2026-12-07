@@ -1,3 +1,6 @@
+import { personDesign, dragonDesign, lookLine } from "./looks";
+import type { Design } from "./design";
+import { armsOf } from "./systems/arms";
 // Plain-data views of the sim state for the UI (sent from the worker). Pure; no DOM.
 import { deityInfo, faithGods, type DeityInfo } from "./heavensView";
 export type { DeityInfo } from "./heavensView";
@@ -331,6 +334,9 @@ export interface CharacterInfo {
   children: CharRow[];
   deeds: ChronicleEntry[];
   portrait: PortraitSeed;
+  /** how they look (§35.1) and what they carry (§35.2) */
+  look: string;
+  arm: string;
 }
 
 export interface HouseInfo {
@@ -482,6 +488,8 @@ export interface DragonInfo {
   home: Ref | null;
   grudges: Ref[];
   events: ChronicleEntry[];
+  design: Design;
+  look: string;
 }
 
 export type InspectInfo = SettlementInfo | CharacterInfo | HouseInfo | FactionInfo | VolcanoInfo | DragonInfo | FaithInfo | CultureInfo | DeityInfo;
@@ -674,7 +682,7 @@ export function inspect(state: SimState, kind: Ref["kind"], id: number): Inspect
       const c = state.characters[id];
       if (!c) return null;
       return {
-        kind: "character", id, name: c.name, house: houseRef(state, c.house), species: speciesLabel(c.species, c.variant),
+        kind: "character", id, name: c.name, look: lookLine(personDesign(state, c)), arm: armsOf(state, c).name, house: houseRef(state, c.house), species: speciesLabel(c.species, c.variant),
         culture: cultureRef(state, c.culture),
         sex: c.sex === 0 ? "Female" : "Male", born: c.born, died: c.died,
         age: (c.died >= 0 ? c.died : state.year) - c.born, deathCause: c.deathCause, role: c.role,
@@ -873,6 +881,7 @@ function dragonInfo(state: SimState, id: number): DragonInfo | null {
   }
   const mother = state.dragons[d.mother];
   return {
+    design: dragonDesign(state, d), look: lookLine(dragonDesign(state, d)),
     kind: "dragon", id, name: d.name ? dragonLabel(state, d) : `An unnamed ${sp.name.toLowerCase()}`, species: sp.name, color: sp.color,
     element: sp.element, sex: d.sex === 0 ? "Female" : "Male", born: d.born, died: d.died, age: a,
     stage: d.died >= 0 ? "Dead" : stageOf(d, state.year), deathCause: d.deathCause,

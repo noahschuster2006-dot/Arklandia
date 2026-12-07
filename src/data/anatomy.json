@@ -1,0 +1,1874 @@
+{
+ "_comment": "The living design system (GAME_DESIGN.md \u00a735.1): every living thing is assembled from one part per slot. A design per slot is family \u00d7 size \u00d7 detail \u00d7 material \u00d7 mark, so each slot holds over 1,000 designs. Families carry tags (domains, biomes, peoples, kinds, moods) that the coherence solver matches to the subject; plans list the slots a body plan needs and may have; a family's 'plans' limits it to those plans.",
+ "axes": {
+  "size": [
+   "small",
+   "slight",
+   "plain",
+   "large",
+   "great"
+  ],
+  "detail": [
+   "smooth",
+   "ridged",
+   "notched",
+   "knotted",
+   "jagged",
+   "fine-lined",
+   "pitted",
+   "curling"
+  ],
+  "material": [
+   "",
+   "bronze-tinged",
+   "pale",
+   "dark",
+   "gilded",
+   "ashen",
+   "verdant",
+   "sea-blue",
+   "blood-red",
+   "silvered"
+  ],
+  "mark": [
+   "",
+   "old scars",
+   "gold-traced",
+   "soot-stained",
+   "painted",
+   "glittering",
+   "moss-grown"
+  ]
+ },
+ "plans": {
+  "biped": {
+   "needs": [
+    "head",
+    "eyes",
+    "horns",
+    "mouth",
+    "hair",
+    "torso",
+    "arms",
+    "legs",
+    "hide",
+    "markings",
+    "adornment"
+   ],
+   "may": [
+    "wings",
+    "tail",
+    "aura",
+    "special"
+   ]
+  },
+  "quadruped": {
+   "needs": [
+    "head",
+    "eyes",
+    "horns",
+    "mouth",
+    "torso",
+    "legs",
+    "tail",
+    "hide",
+    "markings"
+   ],
+   "may": [
+    "hair",
+    "wings",
+    "aura",
+    "special"
+   ]
+  },
+  "serpent": {
+   "needs": [
+    "head",
+    "eyes",
+    "horns",
+    "mouth",
+    "torso",
+    "tail",
+    "hide",
+    "markings"
+   ],
+   "may": [
+    "wings",
+    "hair",
+    "aura",
+    "special"
+   ]
+  },
+  "avian": {
+   "needs": [
+    "head",
+    "eyes",
+    "mouth",
+    "torso",
+    "legs",
+    "wings",
+    "tail",
+    "hide",
+    "markings"
+   ],
+   "may": [
+    "horns",
+    "aura",
+    "special"
+   ]
+  },
+  "drake": {
+   "needs": [
+    "head",
+    "eyes",
+    "horns",
+    "mouth",
+    "torso",
+    "legs",
+    "wings",
+    "tail",
+    "hide",
+    "markings"
+   ],
+   "may": [
+    "hair",
+    "aura",
+    "special"
+   ]
+  },
+  "aquatic": {
+   "needs": [
+    "head",
+    "eyes",
+    "mouth",
+    "torso",
+    "tail",
+    "hide",
+    "markings"
+   ],
+   "may": [
+    "horns",
+    "arms",
+    "hair",
+    "aura",
+    "special"
+   ]
+  },
+  "insectile": {
+   "needs": [
+    "head",
+    "eyes",
+    "horns",
+    "mouth",
+    "torso",
+    "legs",
+    "hide",
+    "markings"
+   ],
+   "may": [
+    "wings",
+    "arms",
+    "aura",
+    "special"
+   ]
+  },
+  "many_limbed": {
+   "needs": [
+    "head",
+    "eyes",
+    "mouth",
+    "torso",
+    "arms",
+    "legs",
+    "hide",
+    "markings"
+   ],
+   "may": [
+    "horns",
+    "hair",
+    "wings",
+    "tail",
+    "aura",
+    "special"
+   ]
+  },
+  "amorphous": {
+   "needs": [
+    "eyes",
+    "torso",
+    "hide",
+    "aura"
+   ],
+   "may": [
+    "mouth",
+    "special",
+    "markings"
+   ]
+  },
+  "colossal": {
+   "needs": [
+    "head",
+    "eyes",
+    "horns",
+    "mouth",
+    "torso",
+    "arms",
+    "legs",
+    "hide",
+    "markings",
+    "special"
+   ],
+   "may": [
+    "hair",
+    "wings",
+    "tail",
+    "aura",
+    "adornment"
+   ]
+  }
+ },
+ "slots": {
+  "head": [
+   {
+    "id": "round",
+    "name": "round head",
+    "shape": "round",
+    "tags": [
+     "person",
+     "gentle"
+    ]
+   },
+   {
+    "id": "long",
+    "name": "long head",
+    "shape": "long",
+    "tags": [
+     "noble",
+     "ELF"
+    ]
+   },
+   {
+    "id": "broad",
+    "name": "broad head",
+    "shape": "broad",
+    "tags": [
+     "DWARF",
+     "ORC",
+     "fierce"
+    ]
+   },
+   {
+    "id": "snout",
+    "name": "long-snouted head",
+    "shape": "snout",
+    "tags": [
+     "beast",
+     "plains",
+     "forest"
+    ]
+   },
+   {
+    "id": "beak",
+    "name": "beaked head",
+    "shape": "beak",
+    "tags": [
+     "SKY",
+     "avian",
+     "mountain"
+    ]
+   },
+   {
+    "id": "skull",
+    "name": "skull-like head",
+    "shape": "skull",
+    "tags": [
+     "DEATH",
+     "eerie"
+    ]
+   },
+   {
+    "id": "wedge",
+    "name": "wedge head",
+    "shape": "wedge",
+    "tags": [
+     "DRAGON",
+     "FIRE",
+     "fierce",
+     "serpent"
+    ]
+   },
+   {
+    "id": "flat",
+    "name": "flat-browed head",
+    "shape": "flat",
+    "tags": [
+     "GOBLIN",
+     "swamp"
+    ]
+   },
+   {
+    "id": "crested",
+    "name": "crested head",
+    "shape": "crest",
+    "tags": [
+     "WAR",
+     "noble"
+    ]
+   },
+   {
+    "id": "hooded",
+    "name": "hooded head",
+    "shape": "hood",
+    "tags": [
+     "serpent",
+     "eerie",
+     "MAGIC"
+    ]
+   },
+   {
+    "id": "maned",
+    "name": "lion-like head",
+    "shape": "maned",
+    "tags": [
+     "SUN",
+     "noble",
+     "plains"
+    ]
+   },
+   {
+    "id": "fish",
+    "name": "fish-like head",
+    "shape": "fish",
+    "tags": [
+     "SEA",
+     "aquatic"
+    ]
+   },
+   {
+    "id": "insect",
+    "name": "mandibled head",
+    "shape": "insect",
+    "tags": [
+     "underground",
+     "insectile",
+     "eerie"
+    ]
+   },
+   {
+    "id": "eyeless",
+    "name": "eyeless head",
+    "shape": "eyeless",
+    "tags": [
+     "underground",
+     "eerie",
+     "DEATH"
+    ]
+   },
+   {
+    "id": "many",
+    "name": "many-faced head",
+    "shape": "many",
+    "tags": [
+     "god",
+     "MAGIC",
+     "eerie"
+    ]
+   },
+   {
+    "id": "stone",
+    "name": "stone-carved head",
+    "shape": "stone",
+    "tags": [
+     "FORGE",
+     "DWARF",
+     "mountain"
+    ]
+   },
+   {
+    "id": "leafy",
+    "name": "leaf-crowned head",
+    "shape": "leafy",
+    "tags": [
+     "HARVEST",
+     "forest",
+     "ELF"
+    ]
+   },
+   {
+    "id": "flame",
+    "name": "head of flame",
+    "shape": "flame",
+    "tags": [
+     "FIRE",
+     "god"
+    ]
+   },
+   {
+    "id": "mask",
+    "name": "masked face",
+    "shape": "mask",
+    "tags": [
+     "ANCESTOR",
+     "eerie",
+     "person"
+    ]
+   },
+   {
+    "id": "horse",
+    "name": "horse-like head",
+    "shape": "horse",
+    "tags": [
+     "plains",
+     "beast",
+     "TRADE"
+    ]
+   }
+  ],
+  "eyes": [
+   {
+    "id": "almond",
+    "name": "almond eyes",
+    "shape": "almond",
+    "tags": [
+     "ELF",
+     "noble"
+    ]
+   },
+   {
+    "id": "round",
+    "name": "round eyes",
+    "shape": "round",
+    "tags": [
+     "gentle"
+    ]
+   },
+   {
+    "id": "narrow",
+    "name": "narrow eyes",
+    "shape": "narrow",
+    "tags": [
+     "fierce",
+     "WAR"
+    ]
+   },
+   {
+    "id": "slit",
+    "name": "slit-pupilled eyes",
+    "shape": "slit",
+    "tags": [
+     "serpent",
+     "DRAGON"
+    ]
+   },
+   {
+    "id": "compound",
+    "name": "compound eyes",
+    "shape": "compound",
+    "tags": [
+     "insectile"
+    ]
+   },
+   {
+    "id": "glowing",
+    "name": "glowing eyes",
+    "shape": "glow",
+    "tags": [
+     "god",
+     "MAGIC",
+     "FIRE"
+    ]
+   },
+   {
+    "id": "hollow",
+    "name": "hollow sockets",
+    "shape": "hollow",
+    "tags": [
+     "DEATH"
+    ]
+   },
+   {
+    "id": "many",
+    "name": "a crown of eyes",
+    "shape": "many",
+    "tags": [
+     "god",
+     "eerie",
+     "SKY"
+    ]
+   },
+   {
+    "id": "one",
+    "name": "a single great eye",
+    "shape": "one",
+    "tags": [
+     "god",
+     "colossal",
+     "eerie"
+    ]
+   },
+   {
+    "id": "blind",
+    "name": "milk-white eyes",
+    "shape": "blind",
+    "tags": [
+     "ANCESTOR",
+     "eerie"
+    ]
+   },
+   {
+    "id": "star",
+    "name": "star-pupilled eyes",
+    "shape": "star",
+    "tags": [
+     "SKY",
+     "god"
+    ]
+   },
+   {
+    "id": "deep",
+    "name": "sunken eyes",
+    "shape": "deep",
+    "tags": [
+     "underground",
+     "DWARF"
+    ]
+   },
+   {
+    "id": "bright",
+    "name": "wide bright eyes",
+    "shape": "bright",
+    "tags": [
+     "beast",
+     "gentle",
+     "HEARTH"
+    ]
+   },
+   {
+    "id": "tear",
+    "name": "weeping eyes",
+    "shape": "tear",
+    "tags": [
+     "SEA",
+     "gentle"
+    ]
+   },
+   {
+    "id": "ember",
+    "name": "ember eyes",
+    "shape": "ember",
+    "tags": [
+     "FIRE",
+     "FORGE"
+    ]
+   }
+  ],
+  "horns": [
+   {
+    "id": "none",
+    "name": "bare",
+    "shape": "none",
+    "tags": []
+   },
+   {
+    "id": "pointed_ears",
+    "name": "pointed ears",
+    "shape": "pears",
+    "tags": [
+     "ELF"
+    ]
+   },
+   {
+    "id": "round_ears",
+    "name": "round ears",
+    "shape": "rears",
+    "tags": [
+     "HUMAN",
+     "DWARF",
+     "beast"
+    ]
+   },
+   {
+    "id": "long_ears",
+    "name": "long ears",
+    "shape": "lears",
+    "tags": [
+     "GOBLIN"
+    ]
+   },
+   {
+    "id": "ram",
+    "name": "ram's horns",
+    "shape": "ram",
+    "tags": [
+     "mountain",
+     "WAR"
+    ]
+   },
+   {
+    "id": "antlers",
+    "name": "antlers",
+    "shape": "antler",
+    "tags": [
+     "forest",
+     "HARVEST"
+    ]
+   },
+   {
+    "id": "spikes",
+    "name": "a crown of spikes",
+    "shape": "spikes",
+    "tags": [
+     "DRAGON",
+     "fierce"
+    ]
+   },
+   {
+    "id": "crown",
+    "name": "a living crown",
+    "shape": "crown",
+    "tags": [
+     "god",
+     "noble"
+    ]
+   },
+   {
+    "id": "halo",
+    "name": "a halo",
+    "shape": "halo",
+    "tags": [
+     "SKY",
+     "god",
+     "SUN"
+    ]
+   },
+   {
+    "id": "bull",
+    "name": "bull horns",
+    "shape": "bull",
+    "tags": [
+     "plains",
+     "WAR",
+     "fierce"
+    ]
+   },
+   {
+    "id": "crest",
+    "name": "a bony crest",
+    "shape": "crest",
+    "tags": [
+     "DRAGON",
+     "serpent"
+    ]
+   },
+   {
+    "id": "fins",
+    "name": "ear-fins",
+    "shape": "fins",
+    "tags": [
+     "SEA",
+     "aquatic"
+    ]
+   },
+   {
+    "id": "feelers",
+    "name": "feelers",
+    "shape": "feelers",
+    "tags": [
+     "insectile",
+     "underground"
+    ]
+   },
+   {
+    "id": "branch",
+    "name": "branching horns",
+    "shape": "branch",
+    "tags": [
+     "eerie",
+     "MAGIC"
+    ]
+   },
+   {
+    "id": "tusks",
+    "name": "upward tusks",
+    "shape": "tusks",
+    "tags": [
+     "ORC",
+     "fierce"
+    ]
+   }
+  ],
+  "mouth": [
+   {
+    "id": "lips",
+    "name": "plain mouth",
+    "shape": "lips",
+    "tags": [
+     "person"
+    ]
+   },
+   {
+    "id": "tusked",
+    "name": "tusked jaw",
+    "shape": "tusk",
+    "tags": [
+     "ORC",
+     "fierce"
+    ]
+   },
+   {
+    "id": "fangs",
+    "name": "fanged mouth",
+    "shape": "fangs",
+    "tags": [
+     "beast",
+     "fierce"
+    ]
+   },
+   {
+    "id": "beak",
+    "name": "hooked beak",
+    "shape": "beak",
+    "tags": [
+     "avian",
+     "SKY"
+    ]
+   },
+   {
+    "id": "maw",
+    "name": "great maw",
+    "shape": "maw",
+    "tags": [
+     "colossal",
+     "fierce"
+    ]
+   },
+   {
+    "id": "mandibles",
+    "name": "mandibles",
+    "shape": "mand",
+    "tags": [
+     "insectile"
+    ]
+   },
+   {
+    "id": "smile",
+    "name": "smiling mouth",
+    "shape": "smile",
+    "tags": [
+     "gentle",
+     "TRADE"
+    ]
+   },
+   {
+    "id": "sewn",
+    "name": "sewn lips",
+    "shape": "sewn",
+    "tags": [
+     "DEATH",
+     "eerie"
+    ]
+   },
+   {
+    "id": "breath",
+    "name": "breathing fire",
+    "shape": "breath",
+    "tags": [
+     "FIRE",
+     "DRAGON"
+    ]
+   },
+   {
+    "id": "tendrils",
+    "name": "tendrilled mouth",
+    "shape": "tendrils",
+    "tags": [
+     "SEA",
+     "eerie"
+    ]
+   },
+   {
+    "id": "bearded",
+    "name": "bearded mouth",
+    "shape": "beard",
+    "tags": [
+     "DWARF",
+     "FORGE"
+    ]
+   },
+   {
+    "id": "none",
+    "name": "no mouth",
+    "shape": "none",
+    "tags": [
+     "eerie",
+     "god"
+    ]
+   }
+  ],
+  "hair": [
+   {
+    "id": "none",
+    "name": "bare",
+    "shape": "none",
+    "tags": []
+   },
+   {
+    "id": "long",
+    "name": "long hair",
+    "shape": "long",
+    "tags": [
+     "ELF",
+     "gentle"
+    ]
+   },
+   {
+    "id": "braids",
+    "name": "braids",
+    "shape": "braids",
+    "tags": [
+     "DWARF",
+     "WAR"
+    ]
+   },
+   {
+    "id": "mane",
+    "name": "mane",
+    "shape": "mane",
+    "tags": [
+     "beast",
+     "SUN",
+     "plains"
+    ]
+   },
+   {
+    "id": "feathers",
+    "name": "feathers",
+    "shape": "feathers",
+    "tags": [
+     "avian",
+     "SKY"
+    ]
+   },
+   {
+    "id": "crest",
+    "name": "a crest",
+    "shape": "crest",
+    "tags": [
+     "DRAGON",
+     "WAR"
+    ]
+   },
+   {
+    "id": "flames",
+    "name": "hair of flame",
+    "shape": "flames",
+    "tags": [
+     "FIRE",
+     "god"
+    ]
+   },
+   {
+    "id": "vines",
+    "name": "hair of vines",
+    "shape": "vines",
+    "tags": [
+     "HARVEST",
+     "forest"
+    ]
+   },
+   {
+    "id": "snakes",
+    "name": "hair of snakes",
+    "shape": "snakes",
+    "tags": [
+     "serpent",
+     "eerie"
+    ]
+   },
+   {
+    "id": "weed",
+    "name": "seaweed hair",
+    "shape": "weed",
+    "tags": [
+     "SEA"
+    ]
+   },
+   {
+    "id": "smoke",
+    "name": "hair of smoke",
+    "shape": "smoke",
+    "tags": [
+     "DEATH",
+     "eerie"
+    ]
+   },
+   {
+    "id": "stars",
+    "name": "hair of stars",
+    "shape": "stars",
+    "tags": [
+     "SKY",
+     "god"
+    ]
+   },
+   {
+    "id": "topknot",
+    "name": "a topknot",
+    "shape": "topknot",
+    "tags": [
+     "WAR",
+     "person"
+    ]
+   },
+   {
+    "id": "shaved",
+    "name": "shaved head",
+    "shape": "shaved",
+    "tags": [
+     "person",
+     "ANCESTOR"
+    ]
+   },
+   {
+    "id": "wild",
+    "name": "wild hair",
+    "shape": "wild",
+    "tags": [
+     "ORC",
+     "GOBLIN",
+     "fierce"
+    ]
+   }
+  ],
+  "torso": [
+   {
+    "id": "slender",
+    "name": "slender build",
+    "shape": "slender",
+    "tags": [
+     "ELF"
+    ]
+   },
+   {
+    "id": "stocky",
+    "name": "stocky build",
+    "shape": "stocky",
+    "tags": [
+     "DWARF"
+    ]
+   },
+   {
+    "id": "massive",
+    "name": "massive build",
+    "shape": "massive",
+    "tags": [
+     "ORC",
+     "colossal"
+    ]
+   },
+   {
+    "id": "lean",
+    "name": "lean build",
+    "shape": "lean",
+    "tags": [
+     "person"
+    ]
+   },
+   {
+    "id": "barrel",
+    "name": "barrel chest",
+    "shape": "barrel",
+    "tags": [
+     "beast"
+    ]
+   },
+   {
+    "id": "serpentine",
+    "name": "serpentine body",
+    "shape": "serp",
+    "tags": [
+     "serpent"
+    ],
+    "plans": [
+     "serpent"
+    ]
+   },
+   {
+    "id": "armoured",
+    "name": "plated body",
+    "shape": "plated",
+    "tags": [
+     "WAR",
+     "FORGE",
+     "DRAGON"
+    ]
+   },
+   {
+    "id": "winged_back",
+    "name": "winged back",
+    "shape": "wingback",
+    "tags": [
+     "SKY",
+     "avian"
+    ]
+   },
+   {
+    "id": "ribbed",
+    "name": "exposed ribs",
+    "shape": "ribbed",
+    "tags": [
+     "DEATH",
+     "eerie"
+    ]
+   },
+   {
+    "id": "crystal",
+    "name": "crystalline body",
+    "shape": "crystal",
+    "tags": [
+     "MAGIC",
+     "underground"
+    ]
+   },
+   {
+    "id": "bark",
+    "name": "body of bark",
+    "shape": "bark",
+    "tags": [
+     "forest",
+     "HARVEST"
+    ]
+   },
+   {
+    "id": "molten",
+    "name": "molten body",
+    "shape": "molten",
+    "tags": [
+     "FIRE"
+    ]
+   },
+   {
+    "id": "watery",
+    "name": "body of water",
+    "shape": "watery",
+    "tags": [
+     "SEA"
+    ]
+   },
+   {
+    "id": "cloud",
+    "name": "body of cloud",
+    "shape": "cloud",
+    "tags": [
+     "SKY",
+     "god"
+    ]
+   },
+   {
+    "id": "segmented",
+    "name": "segmented body",
+    "shape": "segment",
+    "tags": [
+     "insectile"
+    ]
+   }
+  ],
+  "arms": [
+   {
+    "id": "none",
+    "name": "no arms",
+    "shape": "none",
+    "tags": [],
+    "plans": [
+     "serpent",
+     "aquatic"
+    ]
+   },
+   {
+    "id": "human",
+    "name": "arms",
+    "shape": "plain",
+    "tags": [
+     "person"
+    ]
+   },
+   {
+    "id": "muscled",
+    "name": "great arms",
+    "shape": "muscled",
+    "tags": [
+     "WAR",
+     "ORC"
+    ]
+   },
+   {
+    "id": "many",
+    "name": "many arms",
+    "shape": "many",
+    "tags": [
+     "god",
+     "MAGIC"
+    ]
+   },
+   {
+    "id": "claws",
+    "name": "clawed arms",
+    "shape": "claws",
+    "tags": [
+     "beast",
+     "DRAGON"
+    ]
+   },
+   {
+    "id": "tentacles",
+    "name": "tentacles",
+    "shape": "tentacles",
+    "tags": [
+     "SEA",
+     "eerie"
+    ]
+   },
+   {
+    "id": "branches",
+    "name": "branch-arms",
+    "shape": "branches",
+    "tags": [
+     "forest"
+    ]
+   },
+   {
+    "id": "bone",
+    "name": "bone arms",
+    "shape": "bone",
+    "tags": [
+     "DEATH"
+    ]
+   },
+   {
+    "id": "flame",
+    "name": "arms of flame",
+    "shape": "flame",
+    "tags": [
+     "FIRE"
+    ]
+   },
+   {
+    "id": "pincers",
+    "name": "pincers",
+    "shape": "pincers",
+    "tags": [
+     "insectile"
+    ]
+   }
+  ],
+  "legs": [
+   {
+    "id": "none",
+    "name": "no legs",
+    "shape": "none",
+    "tags": [],
+    "plans": [
+     "serpent",
+     "aquatic",
+     "amorphous"
+    ]
+   },
+   {
+    "id": "two",
+    "name": "two legs",
+    "shape": "two",
+    "tags": [
+     "person"
+    ]
+   },
+   {
+    "id": "hooved",
+    "name": "hooves",
+    "shape": "hooves",
+    "tags": [
+     "plains",
+     "beast"
+    ]
+   },
+   {
+    "id": "four",
+    "name": "four legs",
+    "shape": "four",
+    "tags": [
+     "beast",
+     "quadruped"
+    ]
+   },
+   {
+    "id": "taloned",
+    "name": "talons",
+    "shape": "talons",
+    "tags": [
+     "avian",
+     "SKY"
+    ]
+   },
+   {
+    "id": "six",
+    "name": "six legs",
+    "shape": "six",
+    "tags": [
+     "insectile"
+    ]
+   },
+   {
+    "id": "roots",
+    "name": "roots for feet",
+    "shape": "roots",
+    "tags": [
+     "forest",
+     "HARVEST"
+    ]
+   },
+   {
+    "id": "pillars",
+    "name": "pillar legs",
+    "shape": "pillars",
+    "tags": [
+     "colossal",
+     "mountain"
+    ]
+   },
+   {
+    "id": "coils",
+    "name": "coils",
+    "shape": "coils",
+    "tags": [
+     "serpent"
+    ]
+   },
+   {
+    "id": "smoke",
+    "name": "a trail of smoke",
+    "shape": "smoke",
+    "tags": [
+     "DEATH",
+     "god"
+    ]
+   }
+  ],
+  "wings": [
+   {
+    "id": "none",
+    "name": "no wings",
+    "shape": "none",
+    "tags": []
+   },
+   {
+    "id": "feather",
+    "name": "feathered wings",
+    "shape": "feather",
+    "tags": [
+     "SKY",
+     "avian",
+     "god"
+    ]
+   },
+   {
+    "id": "leather",
+    "name": "leathery wings",
+    "shape": "leather",
+    "tags": [
+     "DRAGON",
+     "underground"
+    ]
+   },
+   {
+    "id": "insect",
+    "name": "gauze wings",
+    "shape": "insect",
+    "tags": [
+     "insectile"
+    ]
+   },
+   {
+    "id": "fire",
+    "name": "wings of fire",
+    "shape": "fire",
+    "tags": [
+     "FIRE",
+     "god"
+    ]
+   },
+   {
+    "id": "shadow",
+    "name": "shadow wings",
+    "shape": "shadow",
+    "tags": [
+     "DEATH",
+     "eerie"
+    ]
+   },
+   {
+    "id": "fin",
+    "name": "fin-wings",
+    "shape": "finwing",
+    "tags": [
+     "SEA"
+    ]
+   },
+   {
+    "id": "four",
+    "name": "four wings",
+    "shape": "four",
+    "tags": [
+     "god",
+     "SKY"
+    ]
+   },
+   {
+    "id": "tattered",
+    "name": "tattered wings",
+    "shape": "tattered",
+    "tags": [
+     "eerie"
+    ]
+   },
+   {
+    "id": "light",
+    "name": "wings of light",
+    "shape": "light",
+    "tags": [
+     "SUN",
+     "god"
+    ]
+   }
+  ],
+  "tail": [
+   {
+    "id": "none",
+    "name": "no tail",
+    "shape": "none",
+    "tags": [
+     "person"
+    ]
+   },
+   {
+    "id": "lizard",
+    "name": "lizard tail",
+    "shape": "lizard",
+    "tags": [
+     "DRAGON",
+     "swamp"
+    ]
+   },
+   {
+    "id": "serpent",
+    "name": "serpent tail",
+    "shape": "serpent",
+    "tags": [
+     "serpent"
+    ]
+   },
+   {
+    "id": "fish",
+    "name": "fish tail",
+    "shape": "fish",
+    "tags": [
+     "SEA",
+     "aquatic"
+    ]
+   },
+   {
+    "id": "plume",
+    "name": "plumed tail",
+    "shape": "plume",
+    "tags": [
+     "avian"
+    ]
+   },
+   {
+    "id": "barbed",
+    "name": "barbed tail",
+    "shape": "barbed",
+    "tags": [
+     "fierce",
+     "DRAGON"
+    ]
+   },
+   {
+    "id": "brush",
+    "name": "brush tail",
+    "shape": "brush",
+    "tags": [
+     "beast",
+     "forest"
+    ]
+   },
+   {
+    "id": "flame",
+    "name": "tail of flame",
+    "shape": "flame",
+    "tags": [
+     "FIRE"
+    ]
+   },
+   {
+    "id": "chain",
+    "name": "chain-like tail",
+    "shape": "chain",
+    "tags": [
+     "eerie",
+     "FORGE"
+    ]
+   },
+   {
+    "id": "many",
+    "name": "many tails",
+    "shape": "many",
+    "tags": [
+     "MAGIC",
+     "god"
+    ]
+   }
+  ],
+  "hide": [
+   {
+    "id": "skin",
+    "name": "skin",
+    "shape": "skin",
+    "tags": [
+     "person"
+    ]
+   },
+   {
+    "id": "fur",
+    "name": "fur",
+    "shape": "fur",
+    "tags": [
+     "beast",
+     "tundra",
+     "forest"
+    ]
+   },
+   {
+    "id": "scales",
+    "name": "scales",
+    "shape": "scales",
+    "tags": [
+     "DRAGON",
+     "serpent",
+     "desert"
+    ]
+   },
+   {
+    "id": "feathers",
+    "name": "feathers",
+    "shape": "feathers",
+    "tags": [
+     "avian",
+     "SKY"
+    ]
+   },
+   {
+    "id": "bark",
+    "name": "bark",
+    "shape": "bark",
+    "tags": [
+     "forest"
+    ]
+   },
+   {
+    "id": "stone",
+    "name": "stone",
+    "shape": "stone",
+    "tags": [
+     "mountain",
+     "FORGE",
+     "DWARF"
+    ]
+   },
+   {
+    "id": "chitin",
+    "name": "chitin",
+    "shape": "chitin",
+    "tags": [
+     "insectile",
+     "underground"
+    ]
+   },
+   {
+    "id": "smooth",
+    "name": "smooth wet hide",
+    "shape": "wet",
+    "tags": [
+     "SEA",
+     "swamp",
+     "aquatic"
+    ]
+   },
+   {
+    "id": "ash",
+    "name": "ash-grey hide",
+    "shape": "ash",
+    "tags": [
+     "FIRE",
+     "DEATH"
+    ]
+   },
+   {
+    "id": "light",
+    "name": "light",
+    "shape": "light",
+    "tags": [
+     "god",
+     "SUN"
+    ]
+   }
+  ],
+  "markings": [
+   {
+    "id": "none",
+    "name": "no marks",
+    "shape": "none",
+    "tags": []
+   },
+   {
+    "id": "stripes",
+    "name": "stripes",
+    "shape": "stripes",
+    "tags": [
+     "beast",
+     "fierce"
+    ]
+   },
+   {
+    "id": "spots",
+    "name": "spots",
+    "shape": "spots",
+    "tags": [
+     "beast",
+     "forest"
+    ]
+   },
+   {
+    "id": "runes",
+    "name": "runes",
+    "shape": "runes",
+    "tags": [
+     "MAGIC",
+     "SCRIBE"
+    ]
+   },
+   {
+    "id": "scars",
+    "name": "scars",
+    "shape": "scars",
+    "tags": [
+     "WAR"
+    ]
+   },
+   {
+    "id": "tattoos",
+    "name": "tattoos",
+    "shape": "tattoos",
+    "tags": [
+     "person",
+     "ORC"
+    ]
+   },
+   {
+    "id": "veins",
+    "name": "glowing veins",
+    "shape": "veins",
+    "tags": [
+     "FIRE",
+     "MAGIC"
+    ]
+   },
+   {
+    "id": "rings",
+    "name": "rings",
+    "shape": "rings",
+    "tags": [
+     "serpent",
+     "SEA"
+    ]
+   },
+   {
+    "id": "stars",
+    "name": "star-marks",
+    "shape": "starmarks",
+    "tags": [
+     "SKY"
+    ]
+   },
+   {
+    "id": "handprints",
+    "name": "handprints",
+    "shape": "hands",
+    "tags": [
+     "ANCESTOR"
+    ]
+   }
+  ],
+  "aura": [
+   {
+    "id": "none",
+    "name": "no aura",
+    "shape": "none",
+    "tags": []
+   },
+   {
+    "id": "glow",
+    "name": "a glow",
+    "shape": "glow",
+    "tags": [
+     "god"
+    ]
+   },
+   {
+    "id": "flames",
+    "name": "flames",
+    "shape": "flames",
+    "tags": [
+     "FIRE"
+    ]
+   },
+   {
+    "id": "mist",
+    "name": "mist",
+    "shape": "mist",
+    "tags": [
+     "SEA",
+     "DEATH"
+    ]
+   },
+   {
+    "id": "sparks",
+    "name": "sparks",
+    "shape": "sparks",
+    "tags": [
+     "MAGIC",
+     "FORGE"
+    ]
+   },
+   {
+    "id": "leaves",
+    "name": "drifting leaves",
+    "shape": "leaves",
+    "tags": [
+     "HARVEST",
+     "forest"
+    ]
+   },
+   {
+    "id": "storm",
+    "name": "a small storm",
+    "shape": "storm",
+    "tags": [
+     "SKY",
+     "WAR"
+    ]
+   },
+   {
+    "id": "shadow",
+    "name": "shadow",
+    "shape": "shadow",
+    "tags": [
+     "DEATH",
+     "eerie"
+    ]
+   },
+   {
+    "id": "light",
+    "name": "sunlight",
+    "shape": "sun",
+    "tags": [
+     "SUN"
+    ]
+   },
+   {
+    "id": "coins",
+    "name": "circling coins",
+    "shape": "coins",
+    "tags": [
+     "TRADE"
+    ]
+   }
+  ],
+  "adornment": [
+   {
+    "id": "none",
+    "name": "nothing",
+    "shape": "none",
+    "tags": [
+     "beast"
+    ]
+   },
+   {
+    "id": "torc",
+    "name": "a torc",
+    "shape": "torc",
+    "tags": [
+     "person",
+     "WAR"
+    ]
+   },
+   {
+    "id": "crown",
+    "name": "a crown",
+    "shape": "crown",
+    "tags": [
+     "noble",
+     "god"
+    ]
+   },
+   {
+    "id": "chains",
+    "name": "chains",
+    "shape": "chains",
+    "tags": [
+     "eerie",
+     "DEATH"
+    ]
+   },
+   {
+    "id": "bones",
+    "name": "bone charms",
+    "shape": "bones",
+    "tags": [
+     "ORC",
+     "GOBLIN"
+    ]
+   },
+   {
+    "id": "jewels",
+    "name": "jewels",
+    "shape": "jewels",
+    "tags": [
+     "TRADE",
+     "noble"
+    ]
+   },
+   {
+    "id": "feathers",
+    "name": "feather cloak",
+    "shape": "fcloak",
+    "tags": [
+     "SKY"
+    ]
+   },
+   {
+    "id": "armour",
+    "name": "armour",
+    "shape": "armour",
+    "tags": [
+     "WAR",
+     "FORGE"
+    ]
+   },
+   {
+    "id": "robes",
+    "name": "robes",
+    "shape": "robes",
+    "tags": [
+     "SCRIBE",
+     "MAGIC"
+    ]
+   },
+   {
+    "id": "garlands",
+    "name": "garlands",
+    "shape": "garlands",
+    "tags": [
+     "HARVEST",
+     "HEARTH"
+    ]
+   }
+  ],
+  "special": [
+   {
+    "id": "none",
+    "name": "nothing more",
+    "shape": "none",
+    "tags": []
+   },
+   {
+    "id": "two_heads",
+    "name": "two heads",
+    "shape": "twoheads",
+    "tags": [
+     "god",
+     "colossal",
+     "eerie"
+    ]
+   },
+   {
+    "id": "third_eye",
+    "name": "a third eye",
+    "shape": "third",
+    "tags": [
+     "MAGIC",
+     "god"
+    ]
+   },
+   {
+    "id": "burning",
+    "name": "is always burning",
+    "shape": "burning",
+    "tags": [
+     "FIRE"
+    ]
+   },
+   {
+    "id": "translucent",
+    "name": "is translucent",
+    "shape": "translucent",
+    "tags": [
+     "DEATH",
+     "SEA"
+    ]
+   },
+   {
+    "id": "giant",
+    "name": "is giant",
+    "shape": "giant",
+    "tags": [
+     "colossal"
+    ]
+   },
+   {
+    "id": "tiny",
+    "name": "is tiny",
+    "shape": "tiny",
+    "tags": [
+     "forest",
+     "gentle"
+    ]
+   },
+   {
+    "id": "crystal",
+    "name": "grows crystals",
+    "shape": "crystals",
+    "tags": [
+     "MAGIC",
+     "underground"
+    ]
+   },
+   {
+    "id": "bones",
+    "name": "wears its bones outside",
+    "shape": "bones",
+    "tags": [
+     "DEATH"
+    ]
+   },
+   {
+    "id": "shifting",
+    "name": "changes shape",
+    "shape": "shifting",
+    "tags": [
+     "eerie",
+     "god",
+     "MAGIC"
+    ]
+   }
+  ]
+ }
+}

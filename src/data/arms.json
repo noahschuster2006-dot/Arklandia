@@ -1,0 +1,857 @@
+{
+ "_comment": "Arms catalog (\u00a735.2): by era, fitted to people (makes), culture (finishes) and character (quality, heirlooms). A weapon = kind \u00d7 material \u00d7 make \u00d7 finish \u00d7 quality.",
+ "eras": {
+  "1": {
+   "name": "Stone and Copper",
+   "materials": [
+    "flint",
+    "bone",
+    "fire-hardened",
+    "copper",
+    "obsidian",
+    "antler"
+   ],
+   "kinds": [
+    {
+     "id": "club",
+     "name": "club",
+     "cls": "blunt",
+     "bonus": 0.0
+    },
+    {
+     "id": "knife",
+     "name": "knife",
+     "cls": "blade",
+     "bonus": 0.01
+    },
+    {
+     "id": "handaxe",
+     "name": "hand-axe",
+     "cls": "axe",
+     "bonus": 0.01
+    },
+    {
+     "id": "spear",
+     "name": "spear",
+     "cls": "spear",
+     "bonus": 0.02
+    },
+    {
+     "id": "sling",
+     "name": "sling",
+     "cls": "ranged",
+     "bonus": 0.01
+    },
+    {
+     "id": "javelin",
+     "name": "throwing spear",
+     "cls": "spear",
+     "bonus": 0.02
+    },
+    {
+     "id": "maul",
+     "name": "maul",
+     "cls": "blunt",
+     "bonus": 0.02
+    },
+    {
+     "id": "adze",
+     "name": "war-adze",
+     "cls": "axe",
+     "bonus": 0.02
+    },
+    {
+     "id": "dagger",
+     "name": "dagger",
+     "cls": "blade",
+     "bonus": 0.01
+    },
+    {
+     "id": "staff",
+     "name": "fighting staff",
+     "cls": "blunt",
+     "bonus": 0.01
+    },
+    {
+     "id": "bow",
+     "name": "short bow",
+     "cls": "ranged",
+     "bonus": 0.02
+    },
+    {
+     "id": "atlatl",
+     "name": "spear-thrower",
+     "cls": "ranged",
+     "bonus": 0.02
+    },
+    {
+     "id": "tooth",
+     "name": "shark-tooth sword",
+     "cls": "blade",
+     "bonus": 0.02,
+     "species": [
+      "HUMAN",
+      "ORC",
+      "ORC_MAN"
+     ]
+    },
+    {
+     "id": "pick",
+     "name": "stone pick",
+     "cls": "axe",
+     "bonus": 0.02,
+     "species": [
+      "DWARF",
+      "GOBLIN"
+     ]
+    }
+   ]
+  },
+  "2": {
+   "name": "Bronze and Iron",
+   "materials": [
+    "bronze",
+    "iron",
+    "copper",
+    "tin-bronze",
+    "bog-iron",
+    "bronze-shod"
+   ],
+   "kinds": [
+    {
+     "id": "sword",
+     "name": "short sword",
+     "cls": "blade",
+     "bonus": 0.04
+    },
+    {
+     "id": "khopesh",
+     "name": "sickle-sword",
+     "cls": "blade",
+     "bonus": 0.04
+    },
+    {
+     "id": "axe",
+     "name": "battle-axe",
+     "cls": "axe",
+     "bonus": 0.04
+    },
+    {
+     "id": "spear",
+     "name": "spear",
+     "cls": "spear",
+     "bonus": 0.04
+    },
+    {
+     "id": "mace",
+     "name": "mace",
+     "cls": "blunt",
+     "bonus": 0.03
+    },
+    {
+     "id": "dagger",
+     "name": "dagger",
+     "cls": "blade",
+     "bonus": 0.03
+    },
+    {
+     "id": "bow",
+     "name": "composite bow",
+     "cls": "ranged",
+     "bonus": 0.04,
+     "needs": "RIDING"
+    },
+    {
+     "id": "lance",
+     "name": "lance",
+     "cls": "spear",
+     "bonus": 0.05,
+     "needs": "RIDING"
+    },
+    {
+     "id": "falx",
+     "name": "falx",
+     "cls": "blade",
+     "bonus": 0.05,
+     "needs": "IRON_WORKING"
+    },
+    {
+     "id": "halberd",
+     "name": "pole-axe",
+     "cls": "axe",
+     "bonus": 0.05,
+     "needs": "IRON_WORKING"
+    },
+    {
+     "id": "javelin",
+     "name": "javelin",
+     "cls": "spear",
+     "bonus": 0.03
+    },
+    {
+     "id": "sling",
+     "name": "sling",
+     "cls": "ranged",
+     "bonus": 0.02
+    },
+    {
+     "id": "trident",
+     "name": "trident",
+     "cls": "spear",
+     "bonus": 0.04,
+     "needs": "FISHING"
+    },
+    {
+     "id": "hammer",
+     "name": "war-hammer",
+     "cls": "blunt",
+     "bonus": 0.05,
+     "species": [
+      "DWARF"
+     ]
+    },
+    {
+     "id": "cleaver",
+     "name": "cleaver",
+     "cls": "axe",
+     "bonus": 0.05,
+     "species": [
+      "ORC",
+      "ORC_MAN",
+      "GOBLIN"
+     ]
+    }
+   ]
+  },
+  "3": {
+   "name": "Steel",
+   "materials": [
+    "steel",
+    "fine steel",
+    "pattern-welded",
+    "blued steel",
+    "black iron",
+    "silvered"
+   ],
+   "kinds": [
+    {
+     "id": "longsword",
+     "name": "longsword",
+     "cls": "blade",
+     "bonus": 0.07
+    },
+    {
+     "id": "greatsword",
+     "name": "greatsword",
+     "cls": "blade",
+     "bonus": 0.08,
+     "needs": "MASTER_SMITHING"
+    },
+    {
+     "id": "axe",
+     "name": "bearded axe",
+     "cls": "axe",
+     "bonus": 0.07
+    },
+    {
+     "id": "pike",
+     "name": "pike",
+     "cls": "spear",
+     "bonus": 0.06
+    },
+    {
+     "id": "morningstar",
+     "name": "morning star",
+     "cls": "blunt",
+     "bonus": 0.07
+    },
+    {
+     "id": "flail",
+     "name": "flail",
+     "cls": "blunt",
+     "bonus": 0.06
+    },
+    {
+     "id": "crossbow",
+     "name": "crossbow",
+     "cls": "ranged",
+     "bonus": 0.07
+    },
+    {
+     "id": "longbow",
+     "name": "longbow",
+     "cls": "ranged",
+     "bonus": 0.07
+    },
+    {
+     "id": "glaive",
+     "name": "glaive",
+     "cls": "spear",
+     "bonus": 0.07
+    },
+    {
+     "id": "scimitar",
+     "name": "curved sword",
+     "cls": "blade",
+     "bonus": 0.07
+    },
+    {
+     "id": "dirk",
+     "name": "dirk",
+     "cls": "blade",
+     "bonus": 0.05
+    },
+    {
+     "id": "warpick",
+     "name": "war-pick",
+     "cls": "axe",
+     "bonus": 0.07
+    },
+    {
+     "id": "dragonlance",
+     "name": "dragon-lance",
+     "cls": "spear",
+     "bonus": 0.1,
+     "needs": "DRAGONBANE"
+    },
+    {
+     "id": "bane",
+     "name": "dragonbane blade",
+     "cls": "blade",
+     "bonus": 0.1,
+     "needs": "DRAGONBANE"
+    },
+    {
+     "id": "estoc",
+     "name": "estoc",
+     "cls": "blade",
+     "bonus": 0.07,
+     "species": [
+      "ELF",
+      "HALF_ELF",
+      "HUMAN"
+     ]
+    }
+   ]
+  },
+  "4": {
+   "name": "Powder",
+   "materials": [
+    "damascened",
+    "engraved",
+    "brass-bound",
+    "black-powder",
+    "dragon-scale",
+    "case-hardened"
+   ],
+   "kinds": [
+    {
+     "id": "rapier",
+     "name": "rapier",
+     "cls": "blade",
+     "bonus": 0.08
+    },
+    {
+     "id": "arquebus",
+     "name": "arquebus",
+     "cls": "gun",
+     "bonus": 0.1,
+     "needs": "FIREARMS"
+    },
+    {
+     "id": "pistol",
+     "name": "wheel-lock pistol",
+     "cls": "gun",
+     "bonus": 0.09,
+     "needs": "FIREARMS"
+    },
+    {
+     "id": "musket",
+     "name": "musket",
+     "cls": "gun",
+     "bonus": 0.1,
+     "needs": "FIREARMS"
+    },
+    {
+     "id": "blunderbuss",
+     "name": "blunderbuss",
+     "cls": "gun",
+     "bonus": 0.1,
+     "needs": "FIREARMS"
+    },
+    {
+     "id": "sabre",
+     "name": "sabre",
+     "cls": "blade",
+     "bonus": 0.08
+    },
+    {
+     "id": "zweihander",
+     "name": "two-hand sword",
+     "cls": "blade",
+     "bonus": 0.09
+    },
+    {
+     "id": "partisan",
+     "name": "partisan",
+     "cls": "spear",
+     "bonus": 0.08
+    },
+    {
+     "id": "harpoon",
+     "name": "harpoon gun",
+     "cls": "gun",
+     "bonus": 0.11,
+     "needs": "HARPOON_GUNS"
+    },
+    {
+     "id": "grenado",
+     "name": "fire-pot",
+     "cls": "ranged",
+     "bonus": 0.08,
+     "needs": "GUNPOWDER"
+    },
+    {
+     "id": "smallsword",
+     "name": "small-sword",
+     "cls": "blade",
+     "bonus": 0.08
+    },
+    {
+     "id": "bardiche",
+     "name": "bardiche",
+     "cls": "axe",
+     "bonus": 0.08
+    },
+    {
+     "id": "scale",
+     "name": "dragon-scale blade",
+     "cls": "blade",
+     "bonus": 0.11,
+     "needs": "DRAGON_SCALE_PLATE"
+    },
+    {
+     "id": "handcannon",
+     "name": "hand-cannon",
+     "cls": "gun",
+     "bonus": 0.1,
+     "needs": "CANNON",
+     "species": [
+      "DWARF",
+      "GOBLIN"
+     ]
+    }
+   ]
+  },
+  "5": {
+   "name": "Steam",
+   "materials": [
+    "forge-steel",
+    "rifled",
+    "nickel-plated",
+    "gunmetal",
+    "engine-turned",
+    "great-forged"
+   ],
+   "kinds": [
+    {
+     "id": "rifle",
+     "name": "rifle",
+     "cls": "gun",
+     "bonus": 0.13,
+     "needs": "RIFLED_GUNS"
+    },
+    {
+     "id": "revolver",
+     "name": "revolver",
+     "cls": "gun",
+     "bonus": 0.12,
+     "needs": "RIFLED_GUNS"
+    },
+    {
+     "id": "carbine",
+     "name": "carbine",
+     "cls": "gun",
+     "bonus": 0.12
+    },
+    {
+     "id": "sabre",
+     "name": "cavalry sabre",
+     "cls": "blade",
+     "bonus": 0.1
+    },
+    {
+     "id": "bayonet",
+     "name": "bayonet rifle",
+     "cls": "gun",
+     "bonus": 0.13,
+     "needs": "RIFLED_GUNS"
+    },
+    {
+     "id": "cutlass",
+     "name": "cutlass",
+     "cls": "blade",
+     "bonus": 0.1
+    },
+    {
+     "id": "steamhammer",
+     "name": "steam-hammer",
+     "cls": "blunt",
+     "bonus": 0.13,
+     "needs": "STEAM_ENGINE",
+     "species": [
+      "DWARF",
+      "GOBLIN",
+      "ORC"
+     ]
+    },
+    {
+     "id": "pepperbox",
+     "name": "pepperbox pistol",
+     "cls": "gun",
+     "bonus": 0.11
+    },
+    {
+     "id": "swordcane",
+     "name": "sword-cane",
+     "cls": "blade",
+     "bonus": 0.09
+    },
+    {
+     "id": "elephant",
+     "name": "heavy rifle",
+     "cls": "gun",
+     "bonus": 0.14,
+     "needs": "GREAT_FORGE"
+    },
+    {
+     "id": "machete",
+     "name": "machete",
+     "cls": "blade",
+     "bonus": 0.09
+    },
+    {
+     "id": "harpoon",
+     "name": "harpoon rifle",
+     "cls": "gun",
+     "bonus": 0.13
+    }
+   ]
+  },
+  "6": {
+   "name": "Lightning",
+   "materials": [
+    "arc-forged",
+    "copper-wound",
+    "dynamo-steel",
+    "galvanic",
+    "chromed",
+    "storm-tempered"
+   ],
+   "kinds": [
+    {
+     "id": "arcrifle",
+     "name": "arc-rifle",
+     "cls": "gun",
+     "bonus": 0.16,
+     "needs": "ARC_CANNON"
+    },
+    {
+     "id": "repeater",
+     "name": "repeating rifle",
+     "cls": "gun",
+     "bonus": 0.15
+    },
+    {
+     "id": "shockblade",
+     "name": "shock-blade",
+     "cls": "blade",
+     "bonus": 0.14,
+     "needs": "ELECTRICITY"
+    },
+    {
+     "id": "autopistol",
+     "name": "self-loading pistol",
+     "cls": "gun",
+     "bonus": 0.14
+    },
+    {
+     "id": "lancer",
+     "name": "lightning lance",
+     "cls": "spear",
+     "bonus": 0.15,
+     "needs": "DYNAMO_WORKS"
+    },
+    {
+     "id": "sabre",
+     "name": "officer's sabre",
+     "cls": "blade",
+     "bonus": 0.12
+    },
+    {
+     "id": "trench",
+     "name": "trench knife",
+     "cls": "blade",
+     "bonus": 0.11
+    },
+    {
+     "id": "gatling",
+     "name": "hand-gatling",
+     "cls": "gun",
+     "bonus": 0.16,
+     "needs": "DYNAMO_WORKS",
+     "species": [
+      "DWARF",
+      "GOBLIN"
+     ]
+    },
+    {
+     "id": "coil",
+     "name": "coil-gun",
+     "cls": "gun",
+     "bonus": 0.16,
+     "needs": "ELECTRICITY"
+    },
+    {
+     "id": "glaive",
+     "name": "storm glaive",
+     "cls": "spear",
+     "bonus": 0.14,
+     "species": [
+      "ELF",
+      "HALF_ELF"
+     ]
+    },
+    {
+     "id": "maul",
+     "name": "dynamo maul",
+     "cls": "blunt",
+     "bonus": 0.15,
+     "species": [
+      "ORC",
+      "ORC_MAN",
+      "DWARF"
+     ]
+    }
+   ]
+  }
+ },
+ "arcane": {
+  "FIRE": [
+   "ember staff",
+   "flame-sword",
+   "brand of the pyre",
+   "cinder rod"
+  ],
+  "FROST": [
+   "rime staff",
+   "ice-glaive",
+   "winter's edge",
+   "frost wand"
+  ],
+  "STORM": [
+   "thunder rod",
+   "storm-spear",
+   "bolt-staff",
+   "sky hammer"
+  ],
+  "WIND": [
+   "gale staff",
+   "whistling blade",
+   "feather spear",
+   "zephyr rod"
+  ],
+  "EARTH": [
+   "stone staff",
+   "mountain maul",
+   "root-spear",
+   "quake rod"
+  ],
+  "WATER": [
+   "tide staff",
+   "wave-trident",
+   "rain wand",
+   "deep-glaive"
+  ],
+  "LIGHT": [
+   "sun staff",
+   "dawn-blade",
+   "halo lance",
+   "radiant rod"
+  ],
+  "ASH": [
+   "grave staff",
+   "soot blade",
+   "pyre-scythe",
+   "bone wand"
+  ],
+  "LIFE": [
+   "living staff",
+   "thorn-sword",
+   "bloom wand",
+   "heartwood rod"
+  ]
+ },
+ "makes": {
+  "HUMAN": [
+   "plain",
+   "well-balanced",
+   "soldier's",
+   "lord's",
+   "river-forged",
+   "heavy",
+   "notched",
+   "long-hafted"
+  ],
+  "ELF": [
+   "leaf-bladed",
+   "moon-curved",
+   "singing",
+   "slender",
+   "willow-light",
+   "starlit",
+   "grove-carved",
+   "thin-edged"
+  ],
+  "DWARF": [
+   "rune-cut",
+   "broad",
+   "deep-forged",
+   "stout",
+   "hall-made",
+   "square-headed",
+   "anvil-proven",
+   "keg-heavy"
+  ],
+  "ORC": [
+   "jagged",
+   "brutal",
+   "hooked",
+   "spiked",
+   "blood-grooved",
+   "crude",
+   "heavy",
+   "tusk-hilted"
+  ],
+  "GOBLIN": [
+   "crooked",
+   "barbed",
+   "scavenged",
+   "patched",
+   "sneak's",
+   "clever",
+   "rat-sized",
+   "poison-grooved"
+  ],
+  "HALF_ELF": [
+   "leaf-bladed",
+   "well-balanced",
+   "wanderer's",
+   "slender",
+   "river-forged",
+   "bright",
+   "long-hafted",
+   "border-made"
+  ],
+  "ORC_MAN": [
+   "jagged",
+   "soldier's",
+   "hooked",
+   "heavy",
+   "notched",
+   "brutal",
+   "march-made",
+   "crude"
+  ]
+ },
+ "finishes": [
+  "with a bone grip",
+  "bound in leather",
+  "wrapped in red cord",
+  "with a gilded hilt",
+  "marked with the clan sign",
+  "with a horn handle",
+  "set with a river-stone",
+  "carved with old prayers",
+  "with a silver pommel",
+  "inlaid with copper",
+  "with a wolf-pelt grip",
+  "blessed at the shrine",
+  "painted with the ancestors",
+  "with a broken tip, still kept",
+  "hung with charms",
+  "etched with a lineage",
+  "black-lacquered",
+  "bound with sinew",
+  "with a wire-wrapped grip",
+  "set with dragon-glass"
+ ],
+ "quality": [
+  [
+   "crude",
+   -0.02
+  ],
+  [
+   "common",
+   0
+  ],
+  [
+   "good",
+   0.01
+  ],
+  [
+   "fine",
+   0.02
+  ],
+  [
+   "masterwork",
+   0.035
+  ]
+ ],
+ "heirloom": {
+  "first": [
+   "Oath",
+   "Grim",
+   "Dawn",
+   "Ash",
+   "Storm",
+   "Night",
+   "Wolf",
+   "Iron",
+   "Red",
+   "Star",
+   "Grief",
+   "Kin",
+   "Dusk",
+   "Bright",
+   "Bone",
+   "Winter",
+   "Sun",
+   "Blood",
+   "Hollow",
+   "Truth"
+  ],
+  "second": [
+   "keeper",
+   "fang",
+   "bringer",
+   "bite",
+   "song",
+   "reaver",
+   "brand",
+   "warden",
+   "maw",
+   "thorn",
+   "edge",
+   "fall",
+   "tongue",
+   "breaker",
+   "light",
+   "call",
+   "mourn",
+   "hand",
+   "crown",
+   "weaver"
+  ]
+ }
+}

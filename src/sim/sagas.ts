@@ -8,6 +8,8 @@ import { T } from "./state";
 import { DRAGON_SPECIES } from "./systems/dragons";
 import { portraitSeed, type PortraitSeed } from "./view";
 import { armsOf } from "./systems/arms";
+import { dragonDesign, personDesign } from "./looks";
+import type { Design } from "./design";
 import { wars } from "./systems/politics";
 
 export type SagaKind = "character" | "house" | "faction" | "dragon" | "war";
@@ -206,14 +208,18 @@ export interface DuelFighter {
   legendary?: boolean;
   /** what they carry (§35.2) */
   arm: string;
+  armCls?: string;
+  /** their body (§35.1) */
+  design?: Design;
 }
 function fighter(state: SimState, kind: string, id: number): DuelFighter {
   if (kind === "dragon") {
     const d = state.dragons[id];
-    return { kind: "dragon", id, name: d.name || "the dragon", color: DRAGON_SPECIES[d.species]?.color ?? "#c55", age: state.year - d.born, legendary: d.legendary, arm: "fire and claw" };
+    return { kind: "dragon", id, name: d.name || "the dragon", color: DRAGON_SPECIES[d.species]?.color ?? "#c55", age: state.year - d.born, legendary: d.legendary, arm: "fire and claw", design: dragonDesign(state, d) };
   }
   const c = state.characters[id];
-  return { kind: "character", id, name: c.name, portrait: portraitSeed(state, c), arm: armsOf(state, c).name };
+  const arm = armsOf(state, c);
+  return { kind: "character", id, name: c.name, portrait: portraitSeed(state, c), arm: arm.name, armCls: arm.cls, design: personDesign(state, c) };
 }
 export function momentView(state: SimState, m: Moment, sagas: Saga[]): MomentView {
   const entry = m.entry !== undefined ? state.chronicle.find((e) => e.id === m.entry) : undefined;

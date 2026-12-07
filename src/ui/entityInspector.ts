@@ -1,6 +1,8 @@
 // Inspectors for settlements, characters, Houses and factions (§14.2, §2.5 Divine Ledger cards).
 import type { ChronicleEntry } from "../sim/state";
 import { drawArmsThumb, drawPortrait } from "../render/portrait";
+import { drawDesign } from "../render/creature";
+import type { Design } from "../sim/design";
 import type { PortraitSeed, CharRow, CharacterInfo, CultureInfo, DeityInfo, DragonInfo, DragonRow, FactionInfo, FaithInfo, HouseInfo, InspectInfo, Ref, SettlementInfo, VolcanoInfo } from "../sim/view";
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -24,6 +26,7 @@ export function flushDraws(root: HTMLElement): void {
   draws = [];
   for (const cv of root.querySelectorAll<HTMLCanvasElement>("canvas[data-draw]")) list[Number(cv.dataset.draw)]?.(cv);
 }
+export const figure = (d: Design, size = 120) => canvas("figure", (cv) => drawDesign(cv, d, size));
 export const portraitThumb = (p: PortraitSeed, size = 30) => canvas("thumb", (cv) => drawPortrait(cv, p, size));
 export const armsThumb = (seed: number, species: string, color: number | undefined, rider: boolean, size = 26) =>
   canvas("arms", (cv) => drawArmsThumb(cv, seed, species, color, rider, size));
@@ -95,6 +98,8 @@ function character(i: CharacterInfo) {
     `<div class="portrait-wrap">${canvas("portrait", (cv) => drawPortrait(cv, i.portrait, 132))}</div>` +
     (flags ? `<div class="chips">${flags}</div>` : "") +
     row("Role", esc(i.role || "—")) +
+    (i.look ? row("Look", `<span class="look">${esc(i.look)}</span>`) : "") +
+    (i.arm ? row("Arms", `<span class="look">${esc(i.arm)}</span>`) : "") +
     (i.titles.length ? row("Titles", esc(i.titles.join(", "))) : "") +
     row("Home", link(i.settlement)) +
     (i.culture ? row("Culture", link(i.culture)) : "") +
@@ -198,9 +203,11 @@ function deity(i: DeityInfo) {
   return (
     `<div class="faction-band" style="background:${i.color}"></div>` +
     header("God", `${i.name}, ${i.epithet}`, status) +
-    `<div class="god-head">${godSigil(i.color, i.glyph, i.tierN, 72)}<div><div>${i.sex ? "He" : "She"} is shown ${FORM_WORD[i.form] ?? i.form}; sacred animal: the ${esc(i.animal)}.</div>` +
+    `<div class="figure-wrap god-figure" style="--gc:${i.color}">${figure(i.design, 170)}${godSigil(i.color, i.glyph, i.tierN, 34)}</div>` +
+    `<div class="god-head"><div><div>${i.sex ? "He" : "She"} is shown ${FORM_WORD[i.form] ?? i.form}; sacred animal: the ${esc(i.animal)}.</div>` +
     (i.pantheon.name ? `<div class="sub">${i.pantheon.head ? "Rules " : "One of "}${esc(i.pantheon.name)} · ${esc(i.pantheon.style || i.pantheon.stage)}${i.pantheon.reform ? ` (${esc(i.pantheon.reform)})` : ""}</div>` : "") +
     `</div></div>` +
+    row("Look", `<span class="look">${esc(i.look)}</span>`) +
     row("Belief", `${num(i.belief)} <span class="sub">peak ${num(i.peak)}</span>`) +
     row("Of you", `<span title="${esc(i.stanceText)}">${esc(i.stanceText.split(":")[0])}</span>`) +
     (i.demoted ? row("Fate", esc(i.demoted === "deposed" ? "thrown down by a younger god" : `made a ${i.demoted} by reform`)) : "") +
@@ -274,6 +281,8 @@ function dragon(i: DragonInfo) {
   return (
     `<div class="faction-band" style="background:${i.color}"></div>` +
     header(i.legendary ? "Legendary dragon" : "Dragon", i.name, `${esc(i.species)} · ${esc(i.sex)} · ${life}`) +
+    `<div class="figure-wrap">${figure(i.design, 150)}</div>` +
+    row("Look", `<span class="look">${esc(i.look)}</span>`) +
     (i.personality ? row("Temper", esc(i.personality)) : "") +
     row("Breath", esc(i.element.toLowerCase())) +
     (i.rider ? row("Rider", link(i.rider)) : "") +

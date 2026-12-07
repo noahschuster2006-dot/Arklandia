@@ -1032,8 +1032,33 @@ Liberties taken in M8e:
 - Only notables are counted as souls (not every commoner). Arms add a small era bonus to duels until M8f.
 - Feud duels between rival Houses and duels against mythical creatures wait for M8g.
 
-Next: M8f (design system and arms), M8g (mythical creatures and Bestiary), M8h (animation variants); A2 event
-scenes, A1 atlas and A4 family tree after that.
+**M8f (done): the living design system and arms (§35.1, §35.2).**
+- `data/anatomy.json` + `design.ts`: 10 body plans and 15 slots. Each slot has 10–20 tagged shape families × size (5) ×
+  detail (8) × material (10) × mark (7), so **28,000–56,000 designs per slot**. The coherence solver (`designFor`)
+  weights families by the subject's tags (species, god domains, mood, biome, sacred animal). It rules out parts made
+  for another kind of body, keeps mortals mortal (only parts of their own people, or plain human ones; ears instead
+  of horns; natural colours; rare scars or paint) and keeps dragons draconic. A child inherits 60% of a parent's parts.
+- `looks.ts` maps the sim to subjects:
+  - **Gods:** human → biped; animal-headed → biped plus the sacred animal's head parts; beast → the animal's plan
+    (bird → avian, snake → serpent, whale → aquatic, moth → insectile, others four-legged); dragon → drake;
+    elemental → amorphous or colossal; abstract → many-limbed or amorphous. A dragon made god looks like its dragon.
+  - **People** take after the parent of their sex, up to 3 generations. **Dragons** take after their mothers.
+- `render/creature.ts` draws any design as a figure. God and dragon cards show it with a "Look" line; figure cards
+  show Look and Arms; the duel scene draws both fighters from their designs (portraits beside the names).
+- `data/arms.json` + `systems/arms.ts`: 11–15 weapon kinds per era I–VI (stone and copper, bronze and iron, steel,
+  powder, steam, lightning), gated by the realm's techs (Firearms, Dragonbane, Rifled Guns, Arc Cannon…) and some by
+  people (dwarven war-hammers, goblin hand-cannons). Each kind × 6 era materials × 8 makes in the people's style ×
+  20 finishes (each culture favours 4) × 5 qualities fitted to the person (rulers and generals fine, champions
+  masterwork) gives **52,800–72,000 weapons per era**. Mages carry their element's arcane arms. A House at least
+  60 years old keeps a **named heirloom** ("Oathkeeper, the longsword of House X") carried by its ruler or
+  champion. The weapon's bonus feeds duel skill.
+
+Liberties taken in M8f:
+- Designs are cosmetic and do not change history; a weapon changes when the realm reaches a new era (re-armed).
+- Ageing, wounds and corruption do not yet change a design; portraits keep their own face renderer.
+
+Next: M8g (mythical creatures and Bestiary), M8h (animation variants); A2 event scenes, A1 atlas and A4 family tree
+after that.
 
 **Expansion backlog:** Halflings/Gnomes, Merfolk, sapient elder Sun Dragons.
 

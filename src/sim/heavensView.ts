@@ -1,3 +1,5 @@
+import { godDesign, lookLine } from "./looks";
+import type { Design } from "./design";
 // What the UI sees of the Heavens (§32): a god's card, the Codex lists of gods, pantheons and myths, and the
 // summary drawn by the Heavens view. Pure reads of the sim state; no DOM.
 import { activeGodWars } from "./systems/godWars";
@@ -42,6 +44,9 @@ export interface DeityInfo {
   acts: number;
   claimed: number;
   events: ChronicleEntry[];
+  /** the god's body (§35.1) */
+  design: Design;
+  look: string;
 }
 
 const TRAITS = ["Courage", "Cunning", "Animal affinity", "Curiosity", "Ambition", "Leadership", "Piety", "Empathy"];
@@ -67,6 +72,7 @@ export function deityInfo(state: SimState, id: number): DeityInfo | null {
     kind: "god", id, name: g.name, epithet: g.epithet, alive: g.faded < 0, born: g.born, faded: g.faded,
     tier: TIER_NAMES[g.tier], tierN: g.tier, belief: g.belief, peak: g.peak,
     domains: g.domains.map((x) => DOMAIN_BY_ID[x]).filter(Boolean).map((x) => ({ name: x.name, color: x.color, glyph: x.glyph })),
+    design: godDesign(state, g), look: lookLine(godDesign(state, g)),
     form: g.form, animal: g.animal, sex: g.sex, color: d0?.color ?? "#cccccc", glyph: d0?.glyph ?? "star",
     stance: g.stance, stanceText: STANCE_TEXT[g.stance] ?? "", demoted: g.demoted, bound: g.boundUntil > state.year ? g.boundUntil : -1,
     pantheon: p ? {
