@@ -155,6 +155,7 @@ character, House, settlement, people, faction, dragon, volcano, god.
   faction collapses, you continue as its largest successor state.
 - God powers are disabled (or limited to Whispers in a "Chosen People" variant).
 - This is built **after** the god game (milestone M10), on top of the same sim.
+- *Built in M10. See the M10 notes in §18 for how policies steer the realm's AI (a liberty).*
 
 ---
 
@@ -1225,7 +1226,7 @@ In the saga panel:
   species, stat, god acts, custom).
   - The worker checks them every 10 years and never in Sandbox.
   - The browser keeps them across worlds, with a toast when one is earned and a list under 🏆 (K).
-  - Faction Mode ones wait for M10.
+  - Faction Mode ones were added in M10 (7).
 - **Adaptive music and ambient sound (§31):** `ui/music.ts`, synthesized live with Web Audio (no recordings).
   - It follows the town nearest the centre of the view.
   - Scale: from the culture and people (e.g. Elves lydian, Dwarves low aeolian or phrygian, Orcs phrygian dominant).
@@ -1255,7 +1256,47 @@ In the saga panel:
   - At Y500: "now play the rest yourself", and the same world goes on.
 - **Still open:** share codes (a save is a file for now).
 
-Next: M10 Faction Mode, then packaging the game for easy download and play.
+**M10 Faction Mode (§2.6), done:**
+- **Setup:** "Play as: The god / A people's ruler" on the setup screen, then the people to lead and a "Chosen
+  People" checkbox. Saved in the setup as `player: {species, chosen}`, so it replays and saves like any world.
+- **Your realm:** you lead the largest realm of your people. If your people have no realm yet (Wreck), the game
+  waits for the first to rise. After 600 years with none, you lead the greatest realm there is.
+- **If your realm falls,** you go on as its heir. The heir is chosen in this order:
+  1. its largest breakaway;
+  2. whoever holds its old capital;
+  3. the largest realm of its people.
+
+  A "player_succession" entry records it, and the 👑 Rule panel lists every realm you have led.
+- **👑 Rule (R)** sets the realm's policies, which are acts (`rule:policy`, `rule:war`, `rule:peace`,
+  `rule:research`), recorded and replayed like god powers:
+  - **War:** peaceful / defensive / opportunist / aggressive.
+  - **Settling:** slow / normal / fast.
+  - **Dragons:** leave be / as usual / steal eggs / hunt.
+  - **Riders' flights:** forbid / rider's choice / order them.
+  - **Research:** a favoured line, or a tech to aim for.
+  - **War on a neighbour** you have contact with.
+  - **Sue for peace:** the enemy accepts more readily when it is losing, tired, or the war is long.
+- **Liberty:** policies tilt the realm's own AI; they do not replace it. Exactly how:
+  - **War:** an aggressive realm is ×2.5 as warlike; a peaceful or defensive one never starts a war, and a
+    peaceful one seeks peace twice as often.
+  - **Settling:** colonising is ×0.4 when slow, ×2.2 when fast.
+  - **Dragons:** egg theft is ×0 under "leave be", ×4 under "steal eggs", ×0.5 under "hunt"; hunting raises the
+    kill chance ×1.6.
+  - **Research:** the favoured line is ×4, and the aimed-for tech comes first.
+
+  This keeps the world alive and a 10,000-year run playable without micromanagement.
+- **God powers:** the ✦ menu is hidden. A Chosen People may still cast the Whispers tier.
+- **Following and achievements:** the camera's saga follows your realm automatically. 7 faction achievements:
+  - a crown held 100 years;
+  - a thousand years of rule;
+  - an empire of 40 towns;
+  - the first realm still standing at the end;
+  - leading a successor after a fall;
+  - 5 dragon riders;
+  - Steam.
+
+**Next:** package the game for easy download and play.
+
 
 **Expansion backlog:** Halflings/Gnomes, Merfolk, sapient elder Sun Dragons.
 
@@ -1282,6 +1323,7 @@ Next: M10 Faction Mode, then packaging the game for easy download and play.
 | Living world expansion (v0.9) | **One design system for every living thing (1,000+ designs per body part); arms by era for every race, culture and person; mythical creatures placed by gods or born of the land; 100+ creatures, legends and beasts per race, culture and faith; afterlives by faith; wars of the gods spilling into holy wars, the winner's culture usually winning; every event animated with 10 variants; watched death duels.** Catalogs are data + seeded grammars, since cultures and faiths are born in play; mythic creatures default to Rare with an Off option (§35). |
 | M9 balance liberties | Dragons recover from scarcity and a kind can return from a hidden clutch for up to 400 years (never in Twilight); tech costs and research pace retuned; Era pace option; batch metrics count steam lost per realm as well as worldwide (see M9 notes in §18). |
 | M9b liberties | Wiki export is one offline HTML file; music is synthesized live rather than recorded stems; mods are JSON merges without scripting. |
+| M10 liberties | Faction Mode policies tilt the realm AI (multipliers) rather than giving direct control; if your people have no realm, you wait up to 600 years before leading the greatest realm; heirs are chosen breakaway → holder of the capital → largest realm of the same people. |
 | Divinity modes | True God (default), **False Idols**, Mixed. Peoples invent gods modelled on real-world religious development; the gods manifest in the Heavens, have powers that scale with worship, and each interprets the player differently (§32) |
 
 ---

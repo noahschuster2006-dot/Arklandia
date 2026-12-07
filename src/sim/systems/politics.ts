@@ -1,5 +1,6 @@
 // Civilisation (§11, §3.3, §12.3): contact and tech diffusion, relations, wars and sieges, civil war and
 // fracture (the Ashgrove pattern), ocean voyages, and the rediscovery of the Lost Homeland.
+import { policyOf, WAR_MUL } from "../faction";
 import { momentEmit, onMoment, openMoment } from "../moments";
 import { openDuel } from "./duels";
 import { afterlifeMilitary } from "./afterlife";
@@ -265,14 +266,16 @@ function warStep(state: SimState, rng: Rng, w: War) {
   }
   // exhaustion: wars rarely last more than a few decades
   const exhaustion = years / 40 + w.deaths / Math.max(1000, (A.pop + B.pop) * 0.15);
-  if (rng.chance(Math.min(0.5, exhaustion * 0.08))) {
+  // a peaceful player realm seeks peace sooner (Faction Mode)
+  const seek = policyOf(state, w.a)?.war === "peaceful" || policyOf(state, w.b)?.war === "peaceful" ? 2 : 1;
+  if (rng.chance(Math.min(0.5, exhaustion * 0.08 * seek))) {
     const winner = w.taken.length ? state.factions[state.settlements[w.taken[w.taken.length - 1]].faction] : null;
     endWar(state, w, winner ?? null, "exhaustion");
   }
 }
 
 
-function endWar(state: SimState, w: War, winner: Faction | null, how: string) {
+export function endWar(state: SimState, w: War, winner: Faction | null, how: string) {
   w.end = state.year;
   const A = state.factions[w.a], B = state.factions[w.b];
   A.wars = A.wars.filter((x) => x !== w.id);
@@ -306,7 +309,10 @@ function maybeDeclareWars(state: SimState, rng: Rng) {
     if (!f.alive || f.wars.length >= 2) continue;
     const ruler = state.characters[f.ruler];
     if (!ruler) continue;
-    const hawk = ruler.traits[T.AMBITION] * (1.2 - ruler.traits[T.EMPATHY]);
+    // a player's realm goes to war as its war policy allows (Faction Mode)
+    const pol = policyOf(state, f.id);
+    const hawk = ruler.traits[T.AMBITION] * (1.2 - ruler.traits[T.EMPATHY]) * (pol ? WAR_MUL[pol.war] : 1);
+    if (hawk <= 0) continue;
     for (const o of cs[f.id] ?? []) {
       const g = state.factions[o];
       if (!g?.alive || atWar(state, f.id, o)) continue;

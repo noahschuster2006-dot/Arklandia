@@ -32,6 +32,13 @@
     { "id": "BUSY_GOD", "name": "A Busy God", "group": "god", "desc": "Use one hundred powers in one world.", "check": { "type": "acts", "min": 100 } },
     { "id": "CHAMPIONS", "name": "The Hand's Many Fingers", "group": "god", "desc": "Keep five champions at once.", "check": { "type": "custom", "id": "champions", "min": 5 } },
     { "id": "WRATH", "name": "Wrath", "group": "god", "desc": "Wake a supervolcano by your own hand.", "check": { "type": "acts", "min": 1, "power": "supervolcano" } },
+    { "id": "F_CROWN", "name": "A Crown of Your Own", "group": "faction", "desc": "Lead a people for a hundred years.", "check": { "type": "custom", "id": "ruledYears", "min": 100 } },
+    { "id": "F_MILLENNIUM", "name": "A Thousand Years of Rule", "group": "faction", "desc": "Lead a people for a thousand years.", "check": { "type": "custom", "id": "ruledYears", "min": 1000 } },
+    { "id": "F_EMPIRE", "name": "Empire", "group": "faction", "desc": "Your realm holds forty towns.", "check": { "type": "custom", "id": "realmTowns", "min": 40 } },
+    { "id": "F_STANDING", "name": "Still Standing", "group": "faction", "desc": "The first realm you led still stands in the year 5,000.", "check": { "type": "custom", "id": "firstStands", "min": 5000 } },
+    { "id": "F_PHOENIX", "name": "From the Ashes", "group": "faction", "desc": "Your realm falls, and you go on as its successor.", "check": { "type": "custom", "id": "phoenix" } },
+    { "id": "F_SKYLORDS", "name": "Lords of the Sky", "group": "faction", "desc": "Ten dragon riders serve your realm at once.", "check": { "type": "custom", "id": "realmRiders", "min": 10 } },
+    { "id": "F_STEAM", "name": "Engines of Our Own", "group": "faction", "desc": "Your realm builds steam engines.", "check": { "type": "custom", "id": "realmTech", "key": "STEAM_ENGINE" } },
     { "id": "APOTHEOSIS", "name": "Apotheosis", "group": "god", "desc": "A mortal becomes a god.", "check": { "type": "first", "key": "apotheosis" } }
   ]
 }

@@ -120,6 +120,10 @@ function sendFrame() {
     if (!sagas.some((x) => x.members.length === 1 && x.members[0].kind === "character" && x.members[0].id === c.id))
       sagas.push({ id: nextSaga++, members: [{ kind: "character", id: c.id }], name: c.name, hook: "Your champion, and the Hand's errand.", since: st.year, color: SAGA_COLORS[sagas.length % SAGA_COLORS.length], stops: "turning" });
   }
+  // Faction Mode (§2.6): your realm is a saga, so time stops for its Decisive Moments (its battles, its crises)
+  const pf = frame.player?.faction;
+  if (pf !== undefined && pf >= 0 && !sagas.some((x) => x.members.length === 1 && x.members[0].kind === "faction" && x.members[0].id === pf))
+    sagas.push({ id: nextSaga++, members: [{ kind: "faction", id: pf }], name: frame.player!.name, hook: "Your realm.", since: st.year, color: SAGA_COLORS[sagas.length % SAGA_COLORS.length], stops: "decisive" });
   frame.sagas = sagaBriefs(st, sagas);
   post({ type: "frame", frame, yearsPerSecondActual: rate }, transfer);
 }

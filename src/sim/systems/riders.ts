@@ -1,6 +1,7 @@
 // Dragon Riders (§7, §6.6): egg theft, dead eggs in hearths, the forge-hatching discovery, bonding and
 // bloodlines, re-bonding and feral dragons, captive breeding, riders at war, and Flight Leading /
 // Weaponization of Burning Flights.
+import { EGG_MUL, policyOf } from "../faction";
 import { momentEmit, onMoment, openMoment } from "../moments";
 import { townMagic } from "./magic";
 import { emit, first, grim } from "../chronicle";
@@ -62,7 +63,8 @@ registerAction({
     const bold = c.traits[T.COURAGE] * 0.6 + c.traits[T.CUNNING] * 0.8 + c.traits[T.ANIMAL] * 0.3;
     if (bold < 0.75 || c.role === "ruler") return 0;
     if (settlementPop(s) < 300 || state.eggs.some((e) => e.heldBy === s.id) || nearbyEggVolcano(state, s) < 0) return 0;
-    return (bold - 0.7) * (c.role === "hunter" || c.role === "explorer" ? 0.5 : 0.12);
+    const pol = policyOf(state, s.faction);
+    return (bold - 0.7) * (c.role === "hunter" || c.role === "explorer" ? 0.5 : 0.12) * (pol ? EGG_MUL[pol.dragons] : 1);
   },
   run: (state, _rng, c, s) => {
     const vid = nearbyEggVolcano(state, s);
@@ -428,7 +430,10 @@ setFlightLeader((state, rng, chainId, flyers): FlightPlan | null => {
   const divine = flightStanceOf(state, f) === "DIVINE_RIGHT";
   // a monstrous choice, not a routine one: each ruler decides, and a realm that has done it waits a generation
   const cool = (state.ext.weaponCooldown as Record<number, number>) ?? (state.ext.weaponCooldown = {});
-  const willing = ruler && ruler.traits[T.AMBITION] > (divine ? 0.45 : 0.55) && ruler.traits[T.EMPATHY] < (divine ? 0.55 : 0.45) &&
+  // a player's realm: never, the ruler's own choice, or on the player's order (Faction Mode)
+  const fp = policyOf(state, f.id)?.flights;
+  const willing = fp === "forbid" ? false : fp === "order" ? !!ruler && (cool[f.id] ?? -1) <= state.year :
+    ruler && ruler.traits[T.AMBITION] > (divine ? 0.45 : 0.55) && ruler.traits[T.EMPATHY] < (divine ? 0.55 : 0.45) &&
     (cool[f.id] ?? -1) <= state.year && rng.chance(divine ? 0.3 : 0.15);
   if (ruler && willing) {
     const enemies = state.factions.filter((g) => g.alive && atWar(state, f.id, g.id));

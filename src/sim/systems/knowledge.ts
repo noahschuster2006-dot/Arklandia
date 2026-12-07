@@ -1,5 +1,6 @@
 // Knowledge (§9.2–9.4): records and their media, copying, tech maintenance & loss, research and
 // discoveries made by named people.
+import { policyOf } from "../faction";
 import { goldenAge } from "../god";
 import { emit, first } from "../chronicle";
 import { SPECIES, TECHS, TECH_COUNT, TECH_INDEX, TUNING } from "../content";
@@ -292,6 +293,13 @@ export function techStep(state: SimState, rng: Rng): void {
 
 function chooseTarget(state: SimState, f: Faction, res: number, rng: Rng): number {
   const ts = f.tech;
+  // the player's chosen art, while it can be learned (Faction Mode)
+  const pol = policyOf(state, f.id);
+  if (pol && pol.target >= 0) {
+    const t = TECHS[pol.target];
+    if (!ts.known[t.index] && t.prereqIdx.every((p) => ts.known[p])) return t.index;
+    pol.target = -1;
+  }
   let best = -1;
   let bestScore = 0;
   for (const t of TECHS) {
@@ -303,7 +311,8 @@ function chooseTarget(state: SimState, f: Faction, res: number, rng: Rng): numbe
     // Wood Elves refuse industry (§9.6).
     if ((t.line === "steam" || t.line === "lightning") && (peopleMods(state, f).noIndustry || state.cultures[f.culture].archetype === "Wild Kindred")) continue;
     const rec = factionHasRecord(state, f, "TECH", t.id) ? 5 : ts.everKnown[t.index] ? 2 : 1;
-    const score = (rec * lineMultiplier(state, f, t.line) * diffusionBonus(state, f, t.index)) / t.cost * (0.7 + rng.next() * 0.6);
+    const favour = pol?.line && pol.line === t.line ? 4 : 1;
+    const score = (rec * lineMultiplier(state, f, t.line) * diffusionBonus(state, f, t.index) * favour) / t.cost * (0.7 + rng.next() * 0.6);
     if (score > bestScore) {
       bestScore = score;
       best = t.index;

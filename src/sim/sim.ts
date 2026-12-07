@@ -1,4 +1,5 @@
 // The simulation: owns state and RNG streams and runs the systems in the tick order of §13.
+import { initPlayer, playerStep } from "./faction";
 import { pantheonStep } from "./systems/pantheons";
 import { godStep, replayActs } from "./god";
 import { resolveMoments } from "./moments";
@@ -115,6 +116,7 @@ export class Simulation {
     if (mode) afterInit(this, mode);
     recomputeCatchments(this.state);
     updateFactionPop(this.state);
+    initPlayer(this.state);
     this.sample();
   }
 
@@ -204,6 +206,8 @@ export class Simulation {
 
 // ---- core systems (M2) ------------------------------------------------------------------
 registerSystem({ id: "init:dragons", order: 0, run: (sim) => initDragons(sim.state, sim.rng("dragons-init")) });
+// Faction Mode (§2.6): the player's realm, and its successor if it falls
+registerSystem({ id: "player", order: 99, run: (sim) => playerStep(sim.state) });
 registerSystem({ id: "volcanoes", order: 5, run: (sim) => volcanoStep(sim.state, sim.rng("volcanoes")) });
 registerSystem({ id: "dragonlife", order: 20, run: (sim) => dragonLife(sim.state, sim.rng("dragons")) });
 registerSystem({ id: "flights", order: 30, run: (sim) => burningFlights(sim.state, sim.rng("flights")) });

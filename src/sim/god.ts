@@ -2,6 +2,7 @@
 // Divine Ledger's one-click acts, champions with quests, and the record of every act so a world replays
 // exactly (same seed + same acts by year = same history). Effects live here; the systems read the few
 // lasting ones through the hook functions at the bottom (godMilitary, isSpared, goldenAge).
+import { ruleCommand } from "./faction";
 import powerData from "../data/powers.json";
 import { emit, grim } from "./chronicle";
 import { SPECIES, TECHS, TECH_INDEX } from "./content";
@@ -90,6 +91,8 @@ export const forgotten = (state: SimState, g: GodState) => g.everBelieved && !Ob
 /** Whether a power can be cast now, and why not. */
 export function canCast(state: SimState, p: PowerDef): string {
   const g = godOf(state);
+  // Faction Mode: you rule, and the gods are silent; a Chosen People still hears Whispers (§2.6)
+  if (state.setup.player && !(state.setup.player.chosen && p.tier === "W")) return state.setup.player.chosen ? "A Chosen People hears only Whispers." : "In Faction Mode you rule: the gods are silent.";
   if (state.setup.sandbox) return "";
   if (forgotten(state, g) && p.tier !== "W") return "No one remembers you: only Whispers remain.";
   if (g.favor < powerCost(p)) return `Needs ${powerCost(p)} Favor.`;
@@ -99,6 +102,14 @@ export function canCast(state: SimState, p: PowerDef): string {
 
 /** Cast a power now (from the UI) or during replay. Returns the outcome in words. */
 export function castPower(state: SimState, rng: Rng, act: Act, record = true): { ok: boolean; msg: string } {
+  // a ruler's command in Faction Mode: free, its own random stream, kept with the acts for replay
+  if (act.power.startsWith("rule:")) {
+    const g = godOf(state);
+    const r = new Rng(hashSeed(state.setup.seed, "rule", act.year, act.power, act.target, act.param ?? "", g.acts.length));
+    const res = ruleCommand(state, r, act.power, act.target, act.param);
+    if (res.ok && record) g.acts.push({ ...act });
+    return { ok: res.ok, msg: res.msg };
+  }
   const p = POWER_BY_ID[act.power];
   if (!p) return { ok: false, msg: "No such power." };
   const g = godOf(state);

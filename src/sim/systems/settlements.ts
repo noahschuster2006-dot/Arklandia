@@ -1,4 +1,5 @@
 // Settlements, carrying capacity, growth, famine and colonisation (§4.3, §9.1, §12.3, §20 F1).
+import { EXPAND_MUL, policyOf } from "../faction";
 import { goldenAge } from "../god";
 import { townMagic } from "./magic";
 import { mountReach } from "./mounts";
@@ -267,7 +268,8 @@ export function colonise(state: SimState, rng: Rng, onFound: (s: Settlement, fro
   for (const s of list) {
     const total = settlementPop(s);
     if (total < 40 || total < s.K * TUNING.COLONY_PRESSURE) continue;
-    if (!rng.chance(0.22)) continue;
+    const pol = policyOf(state, s.faction);
+    if (!rng.chance(0.22 * (pol ? EXPAND_MUL[pol.expand] : 1))) continue;
     // a town that found no free land recently does not search again for a while
     const noSite = (state.ext.noSite as Record<number, number>) ?? (state.ext.noSite = {});
     if ((noSite[s.id] ?? -1) > state.year) continue;

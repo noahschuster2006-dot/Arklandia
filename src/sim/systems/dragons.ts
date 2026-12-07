@@ -1,5 +1,6 @@
 // Dragons and volcanoes (§5, §6, §20 F8/F9, §28): lifecycle, breeding, hunger and provocation raids,
 // Burning Flights, the Dragon Calendar, eruptions and supervolcanoes, succession and wanderers.
+import { policyOf } from "../faction";
 import { momentEmit, onMoment, openMoment, resolving } from "../moments";
 import { openDuel } from "./duels";
 import { eggsAddled, isSpared } from "../god";
@@ -678,6 +679,7 @@ function raidOdds(state: SimState, d: Dragon, s: Settlement, str: number): { pKi
   const toughness = a < AGE.YOUNG ? 0.4 : a < AGE.ADULT ? 1 : a < AGE.ELDER ? 1.6 : 2.4;
   let pKill = (0.001 + def * 0.025 + (settlementPop(s) > 5000 ? 0.003 : 0)) / toughness / (d.legendary ? 2 : 1);
   if (d.species === "SUN_DRAGON") pKill *= 0.6;
+  if (policyOf(state, s.faction)?.dragons === "hunt") pKill *= 1.6; // a realm sworn to hunt them (Faction Mode)
   const pBurn = a < AGE.YOUNG ? 0 : (sp.burnChance * str * 0.6) / (1 + townMagic(state, s, "FROST") * 0.3);
   return { pKill, pBurn: Math.min(0.8, pBurn) };
 }

@@ -218,7 +218,7 @@ export class Music {
     const steps = MODES[modes[h % modes.length]];
     // roots between D and A; dwarves and orcs sit lower
     const low = fo.species === "DWARF" || fo.species === "ORC" || fo.species === "ORC_MAN" ? -5 : 0;
-    return { root: 50 + (h >> 4) % 8 + low, steps };
+    return { root: 50 + (h >>> 4) % 8 + low, steps };
   }
   private note(deg: number, oct = 0): number {
     const { root, steps } = this.scale();
@@ -268,7 +268,7 @@ export class Music {
     }
     // chords: a pad every half bar (strings later, a voice drone early)
     if (bar % 8 === 0) {
-      const deg = [0, 3, 4, 0, 5, 3, 4, 0][(phrase + (h >> 3)) % 8] + (bar === 8 ? 2 : 0);
+      const deg = [0, 3, 4, 0, 5, 3, 4, 0][(phrase + (h >>> 3)) % 8] + (bar === 8 ? 2 : 0);
       this.pad(t, deg, era, 60 / (fo.war ? 92 : 70) * 4);
     }
     // the melody: a seeded walk over the scale, thinner in plague and dark years

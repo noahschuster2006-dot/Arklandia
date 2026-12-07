@@ -8,6 +8,7 @@ import { godOf } from "./god";
 import { projectsOf } from "./systems/works";
 import { livingMages } from "./systems/magic";
 import { popBySpecies } from "./metrics";
+import { playerOf } from "./faction";
 
 export interface AchievementCheck {
   type: "year" | "first" | "tech" | "pop" | "species" | "stat" | "acts" | "custom";
@@ -53,6 +54,26 @@ const CUSTOM: Record<string, (state: SimState, c: AchievementCheck) => boolean> 
   }),
   works: (s, c) => projectsOf(s).filter((p) => p.status === "done").length >= (c.min ?? 1),
   mages: (s, c) => livingMages(s).length >= (c.min ?? 1),
+  // Faction Mode (§2.6)
+  ruledYears: (s, c) => !!playerOf(s) && s.year - (playerOf(s)!.led[0]?.from ?? s.year) >= (c.min ?? 100),
+  realmTowns: (s, c) => {
+    const p = playerOf(s);
+    return !!p && s.settlements.filter((t) => t.alive && t.faction === p.faction).length >= (c.min ?? 1);
+  },
+  firstStands: (s, c) => !!playerOf(s)?.firstStands && s.year >= (c.min ?? 5000),
+  phoenix: (s) => (playerOf(s)?.led.length ?? 0) >= 2,
+  realmRiders: (s, c) => {
+    const p = playerOf(s);
+    if (!p) return false;
+    let n = 0;
+    for (const id of s.livingDragons) if (s.dragons[id].rider >= 0 && s.characters[s.dragons[id].rider]?.faction === p.faction) n++;
+    return n >= (c.min ?? 1);
+  },
+  realmTech: (s, c) => {
+    const p = playerOf(s);
+    const i = TECH_INDEX[c.key ?? ""];
+    return !!p && i !== undefined && !!s.factions[p.faction]?.tech.known[i];
+  },
   champions: (s, c) => godOf(s).champions.filter((id) => s.characters[id]?.died < 0).length >= (c.min ?? 1),
 };
 
@@ -75,7 +96,8 @@ export function achieved(state: SimState, c: AchievementCheck): boolean {
     case "species": return (popBySpecies(state)[c.id!] ?? 0) >= (c.min ?? 1);
     case "stat": return ((state.dragonStats as unknown as Record<string, number>)[c.id!] ?? 0) >= (c.min ?? 1);
     case "acts": {
-      const acts = godOf(state).acts.filter((a) => !c.power || a.power === c.power).length;
+      if (state.setup.player) return false; // a god's achievement
+      const acts = godOf(state).acts.filter((a) => !a.power.startsWith("rule:") && (!c.power || a.power === c.power)).length;
       if (c.after !== undefined && state.year < c.after) return false;
       return acts >= (c.min ?? 0) && (c.max === undefined || acts <= c.max);
     }

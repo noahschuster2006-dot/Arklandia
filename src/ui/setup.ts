@@ -39,6 +39,10 @@ export function openSetup(root: HTMLElement, prev: Partial<SimSetup>, randomSeed
       <div class="cols">
         <section class="modes" aria-label="Start mode"></section>
         <section class="opts">
+          <h3>Play as</h3>
+          <div class="row"><div class="chips" id="su-role"></div></div>
+          <div class="row" id="su-lead-row"><span>People</span><div class="chips" id="su-lead"></div></div>
+          <label class="check" id="su-chosen-row"><input type="checkbox" id="su-chosen"> A Chosen People: Whispers still reach you</label>
           <div class="founders"><h3>Founders</h3><div class="chips" id="su-founders"></div></div>
           <h3>Peoples</h3><div class="chips" id="su-peoples"></div>
           <label class="check" id="su-natives-row"><input type="checkbox" id="su-natives"> Other peoples live here as native tribes</label>
@@ -141,6 +145,18 @@ export function openSetup(root: HTMLElement, prev: Partial<SimSetup>, randomSeed
     (q("#su-natives") as HTMLInputElement).checked = s.natives;
     chips("#su-founders", FOUNDERS, () => s.founders, (v) => (s.founders = v));
     renderPeoples();
+    // Play as (§2.6): the god, or the ruler of one people
+    chips("#su-role", [["GOD", "The god"], ["FACTION", "A people's ruler"]], () => (s.player ? "FACTION" : "GOD"), (v) => {
+      s.player = v === "FACTION" ? { species: s.player?.species ?? (s.founders !== "MIXED" ? s.founders : "HUMAN"), chosen: s.player?.chosen } : undefined;
+      renderOpts();
+    });
+    q("#su-lead-row").classList.toggle("hidden", !s.player);
+    q("#su-chosen-row").classList.toggle("hidden", !s.player);
+    if (s.player) {
+      chips("#su-lead", PEOPLES.map((p) => [p, SPECIES[p].plural] as [SpeciesId, string]), () => s.player!.species, (v) => (s.player = { ...s.player!, species: v }));
+      (q("#su-chosen") as HTMLInputElement).checked = !!s.player.chosen;
+      (q("#su-chosen") as HTMLInputElement).onchange = (e) => (s.player = { ...s.player!, chosen: (e.target as HTMLInputElement).checked });
+    }
     chips("#su-size", [["SMALL", "Small"], ["STANDARD", "Standard"], ["LARGE", "Large"]], () => s.worldSize, (v) => (s.worldSize = v));
     chips("#su-tone", [["UNFLINCHING", "Unflinching"], ["RESTRAINED", "Restrained"]], () => s.chronicleIntensity, (v) => (s.chronicleIntensity = v));
     chips("#su-div", [["TRUE_GOD", "True God"], ["FALSE_IDOLS", "False Idols"], ["MIXED", "Mixed"]], () => s.divinity, (v) => (s.divinity = v));

@@ -31,6 +31,7 @@ import { AtlasPanel } from "./ui/atlas";
 import { FamilyTreePanel } from "./ui/familyTree";
 import { SavesPanel } from "./ui/saves";
 import { LegendsPanel } from "./ui/legends";
+import { RulePanel } from "./ui/rule";
 import { Achievements } from "./ui/achievements";
 import { Music, type MusicFocus } from "./ui/music";
 import { ModsPanel } from "./ui/modsPanel";
@@ -266,6 +267,7 @@ function applyClimateTiles(t: NonNullable<Frame["tiles"]>) {
 
 let achievements: Achievements | null = null;
 let tutorial: Tutorial | null = null;
+let rule: RulePanel | null = null;
 /** start what the setup screen chose: a world, or the tutorial's world with its guide (§31) */
 async function begin(choice: SetupChoice): Promise<void> {
   if (choice.tutorial) {
@@ -302,6 +304,10 @@ function onFrame(f: Frame, rate: number) {
   if (f.achievements) achievements?.unlock(f.achievements, worldName(), f.year);
   music.onFrame(f);
   tutorial?.onFrame(f);
+  if (rule) {
+    document.getElementById("rule-btn")?.classList.toggle("hidden", f.player === undefined);
+    rule.update(f.player);
+  }
   if (f.cultures.length) kits.add(f.cultures);
   if (f.tiles) applyClimateTiles(f.tiles);
   year = f.year;
@@ -935,6 +941,21 @@ async function main() {
     };
     document.getElementById("atlas-btn")!.after(b);
   }
+  // Faction Mode (§2.6): the ruler's desk, shown only when the player leads a people
+  rule = new RulePanel({ cast: (p, t, param) => sim.cast(p, t, param), toast, pick: (id) => void showEntity("faction", id) });
+  {
+    const b = document.createElement("button");
+    b.id = "rule-btn";
+    b.className = "group hidden";
+    b.title = "Rule: your realm's policies, wars and research (R)";
+    b.textContent = "👑 Rule";
+    b.onclick = () => rule!.toggle();
+    document.getElementById("atlas-btn")!.before(b);
+  }
+  hotkeys.r = () => {
+    const b = document.getElementById("rule-btn");
+    if (b && !b.classList.contains("hidden")) b.click();
+  };
   // time stops for a Decisive Moment (§34.3)
   sim.onHeld = (ids) => {
     heldResume = speed;

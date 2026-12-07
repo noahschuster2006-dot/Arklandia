@@ -303,6 +303,8 @@ export interface SimSetup {
   chronicleIntensity: "UNFLINCHING" | "RESTRAINED";
   /** mythical creatures (§35.3) */
   mythic?: "OFF" | "RARE" | "COMMON";
+  /** Faction Mode (§2.6): lead the greatest realm of this people; chosen = Whispers still allowed */
+  player?: { species: SpeciesId; chosen?: boolean };
   /** research speed multiplier (F10): 0.5 slow ages, 1 normal, 2 fast */
   eraPace?: number;
   wager: { kind: string; value: string | number; confidence: number }[];

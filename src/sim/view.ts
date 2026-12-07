@@ -1,3 +1,4 @@
+import { playerView, type PlayerView } from "./faction";
 import { personDesign, dragonDesign, creatureDesign, lookLine } from "./looks";
 import { bestiaryOf, type Bestiary } from "./bestiary";
 import { ARCH_BY_ID, creaturesOf } from "./systems/creatures";
@@ -88,6 +89,8 @@ export interface Frame {
   tiles?: { land: Uint8Array; biome: Uint8Array };
   /** ruins not built over (§24) */
   ruins: { tile: number; settlement: number; name: string; year: number; found: boolean }[];
+  /** Faction Mode (§2.6): the realm the player leads */
+  player?: PlayerView | null;
   /** achievements newly earned in this world (§30) */
   achievements?: string[];
   /** Saga Mode (§34), filled in by the worker: waiting Moments, Moments resolved since the last frame, the sagas */
@@ -101,6 +104,8 @@ export interface GodView {
   income: number;
   sandbox: boolean;
   forgotten: boolean;
+  /** Faction Mode (§2.6): "ruler" may cast nothing, "chosen" only Whispers */
+  ruler?: "ruler" | "chosen";
   believers: number;
   cult: string;
   maxChampions: number;
@@ -121,7 +126,7 @@ export function godView(state: SimState): GodView {
   }
   faiths.sort((a, b) => b.belief - a.belief);
   return {
-    favor: Math.floor(g.favor), income: g.income, sandbox: state.setup.sandbox, forgotten: forgotten(state, g), believers: Math.round(believers),
+    favor: Math.floor(g.favor), income: g.income, sandbox: state.setup.sandbox, forgotten: forgotten(state, g), ruler: state.setup.player ? (state.setup.player.chosen ? "chosen" : "ruler") : undefined, believers: Math.round(believers),
     cult: g.cult >= 0 ? state.faiths[g.cult]?.name ?? "" : "", maxChampions: maxChampions(g),
     champions: g.champions.map((id) => {
       const c = state.characters[id];
@@ -181,6 +186,7 @@ export function buildFrame(state: SimState, sinceChronicleId: number, sinceYear 
     wager: (state.ext.wager as WagerState | undefined) ?? null,
     mode: state.setup.startMode,
     ruins: ruinsOf(state).filter((r) => state.tileSettlement[r.tile] < 0).map((r) => ({ tile: r.tile, settlement: r.settlement, name: r.name ?? "", year: r.year, found: r.found })),
+    player: state.setup.player ? playerView(state) : undefined,
     cultures: state.cultures.slice(sinceCulture).map((c) => ({ id: c.id, species: c.species, parent: c.parent, name: c.name, archetype: c.archetype })),
     faiths: state.faiths.filter((x) => x.alive && x.realms > 0).map((x) => ({ id: x.id, name: x.name, color: x.color, realms: x.realms, followers: x.followers })),
   };

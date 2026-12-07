@@ -103,6 +103,8 @@ export class PowersUI {
     const fav = this.menu.querySelector(".favor")!;
     fav.textContent = g.sandbox ? "∞" : String(g.favor);
     this.menu.classList.toggle("forgotten", g.forgotten);
+    // Faction Mode (§2.6): a ruler is no god; a Chosen People still hear the Whispers
+    this.menu.classList.toggle("hidden", g.ruler === "ruler");
     if (prev >= 0 && g.favor > prev) {
       // the meter pulses as belief pays in
       fav.classList.remove("pulse");
@@ -120,6 +122,8 @@ export class PowersUI {
   private affordable(p: PowerDef): boolean {
     const g = this.god;
     if (!g) return false;
+    if (g.ruler === "ruler") return false;
+    if (g.ruler === "chosen" && p.tier !== "W") return false;
     if (g.sandbox) return true;
     if (g.forgotten && p.tier !== "W") return false;
     if (p.id === "champion" && g.champions.length >= g.maxChampions) return false;
@@ -135,7 +139,8 @@ export class PowersUI {
 
   /** The Divine Ledger card appended to an inspector (§2.5). */
   ledger(kind: string, id: number): string {
-    const list = POWERS.filter((p) => p.target === kind);
+    const ruler = this.god?.ruler;
+    const list = POWERS.filter((p) => p.target === kind && (!ruler || (ruler === "chosen" && p.tier === "W")));
     if (!list.length || !this.god) return "";
     const main = LEDGER[kind] ? LEDGER[kind].map((x) => BY_ID[x]).filter(Boolean) : list.slice(0, 6);
     const rest = list.filter((p) => !main.includes(p));
