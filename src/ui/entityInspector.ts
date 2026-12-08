@@ -6,6 +6,7 @@ import { drawDesign } from "../render/creature";
 import type { Design } from "../sim/design";
 import type { Bestiary, BestiaryEntry } from "../sim/bestiary";
 import type { CreatureInfo, PortraitSeed, CharRow, CharacterInfo, CultureInfo, DeityInfo, DragonInfo, DragonRow, FactionInfo, FaithInfo, HouseInfo, InspectInfo, Ref, SettlementInfo, VolcanoInfo } from "../sim/view";
+import { SPECIES } from "../sim/content";
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const row = (k: string, v: string) => `<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`;
@@ -123,7 +124,8 @@ function character(i: CharacterInfo) {
 
 /** the look code in words (§36.4): no one else in the world has this combination */
 function featuresOf(p: PortraitSeed): string {
-  const beard = p.age >= p.maturity && (p.species === "DWARF" || (p.sex === 1 && ["HUMAN", "HALF_ELF", "ORC_MAN", "ORC"].includes(p.species)));
+  const br = SPECIES[p.species]?.look?.beard;
+  const beard = p.age >= p.maturity && br ? br === "all" || (br === "male" && p.sex === 1) : p.age >= p.maturity && (p.species === "DWARF" || (p.sex === 1 && ["HUMAN", "HALF_ELF", "ORC_MAN", "ORC"].includes(p.species)));
   return lookLine(lookOf(p.id, p.world ?? 0), p.sex, beard);
 }
 /** the culture's war gear or crown, for those who wear it */

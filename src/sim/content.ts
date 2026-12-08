@@ -24,7 +24,7 @@ export interface SpeciesDef {
   traitSpread: number;
   biomeAffinity: number[];
   underground: number;
-  voice: { onsets: string[]; vowels: string[]; codas: string[]; placeSuffixes: string[]; houseStyle: string };
+  voice: { onsets: string[]; vowels: string[]; codas: string[]; placeSuffixes: string[]; houseStyle: string; houseTails?: string[] };
   /** research multiplier by tech line (§9.4 race research profiles) */
   lineBonus: Record<string, number>;
   /** fracture-rate multiplier (F5 goblin brakes, orc fracture, Orc-Man empires) */
@@ -46,6 +46,30 @@ export interface SpeciesDef {
   tribeForms: string[];
   /** hybrids (§9.6): born of calm contact between two parent peoples */
   hybrid?: { parents: [SpeciesId, SpeciesId]; calmYears: number };
+  /** one of the 100 possible peoples a world may draw (§39); the classic seven leave it out */
+  pool?: boolean;
+  /** the archetype it grew from, shown in the setup screen and Codex */
+  inspiration?: string;
+  /** first gods its tribes worship, and their WORSHIP / SLAY / INDIFFERENT lean toward dragons */
+  gods?: string[];
+  faithBias?: [number, number, number];
+  /** musical modes of its themes, favoured heraldic charges, the arts its tribes start with */
+  music?: string[];
+  charges?: string[];
+  nativeTech?: string[];
+  /** the paper and ink of its maps ("As they see it") */
+  mapStyle?: { paper: string; ink: string; label: string };
+  /** its own Wreck: what kind of homeland fell, why, and what faith and book it carried */
+  wreck?: { homelandKind: string; why: string; faith: string; scripture: string };
+  /** how it is drawn: height, skin ramp, body features (§39.3) */
+  look?: RaceLook;
+}
+export interface RaceLook {
+  height: number;
+  skin: string[];
+  features: string[];
+  ears: number;
+  beard: "none" | "male" | "all";
 }
 
 export interface VariantEffects {
@@ -104,6 +128,19 @@ export const SPECIES: Record<SpeciesId, SpeciesDef> = Object.fromEntries(
   (speciesData.species as unknown as SpeciesDef[]).map((s) => [s.id, s]),
 ) as Record<SpeciesId, SpeciesDef>;
 export const SPECIES_IDS = Object.keys(SPECIES) as SpeciesId[];
+/** the classic peoples (always available) and the pool of possible peoples a world draws from (§39) */
+export const CLASSIC_PEOPLES = SPECIES_IDS.filter((s) => !SPECIES[s].hybrid && !SPECIES[s].pool);
+export const POOL_PEOPLES = SPECIES_IDS.filter((s) => SPECIES[s].pool);
+const NO_FEATURES: ReadonlySet<string> = new Set();
+const FEATURE_SETS = new Map<string, ReadonlySet<string>>();
+/** a people's body features (horns, beak, fur, wings…), empty for the classic peoples */
+export function featuresOf(sp: string): ReadonlySet<string> {
+  let f = FEATURE_SETS.get(sp);
+  if (!f) FEATURE_SETS.set(sp, (f = SPECIES[sp]?.look ? new Set(SPECIES[sp].look!.features) : NO_FEATURES));
+  return f;
+}
+/** the plural name of any people, falling back to the id */
+export const peopleName = (sp: string) => SPECIES[sp]?.plural ?? sp;
 
 export const TECHS: TechDef[] = (techData.techs as unknown as TechDef[]).map((t, index) => ({ ...t, index, prereqIdx: [], resMask: 0 }));
 export const TECH_INDEX: Record<string, number> = Object.fromEntries(TECHS.map((t) => [t.id, t.index]));

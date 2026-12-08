@@ -1,6 +1,6 @@
 // Natives (§3.2): the other peoples start as scattered Era I tribes, a few on the founders' continent and
 // more on the others. Toggle with setup.natives / setup.nativeRaces.
-import { SPECIES, SPECIES_IDS, TECH_INDEX } from "../content";
+import { SPECIES, TECH_INDEX } from "../content";
 import { createCulture, factionName, placeName } from "../culture";
 import type { Rng } from "../rng";
 import type { Culture, SimState, SpeciesId } from "../state";
@@ -10,7 +10,7 @@ import { nativeFaith } from "../systems/faith";
 import { baseCapacity, newSettlement, recomputeCatchments } from "../systems/settlements";
 import { Biome } from "../types";
 import { clamp01 } from "../util";
-import { flightTiles } from "./modes";
+import { enabledPeoples, flightTiles } from "./modes";
 
 const NATIVE_TECH: Record<string, string[]> = {
   HUMAN: ["AGRICULTURE", "HUSBANDRY", "FISHING", "ORAL_LORE"],
@@ -22,8 +22,7 @@ const NATIVE_TECH: Record<string, string[]> = {
 
 export function placeNatives(state: SimState, rng: Rng, founders: SpeciesId[], landing: number): void {
   if (!state.setup.natives) return;
-  const races = (state.setup.nativeRaces ?? SPECIES_IDS.filter((s) => !SPECIES[s].hybrid && !founders.includes(s)))
-    .filter((s) => SPECIES[s] && !SPECIES[s].hybrid && !founders.includes(s));
+  const races = enabledPeoples(state).filter((s) => !founders.includes(s));
   const { tiles, grid } = state.world;
   const baseK = baseCapacity(state);
   const home = state.world.tiles.continent[landing];
@@ -79,7 +78,7 @@ export function placeNatives(state: SimState, rng: Rng, founders: SpeciesId[], l
       }]);
       town.food = 0.8;
       const f = newFaction(state, rng, town, { name: factionName(rng, culture, town.name, true), government: "Camp" });
-      for (const id of NATIVE_TECH[sp] ?? NATIVE_TECH.HUMAN) f.tech.known[TECH_INDEX[id]] = f.tech.everKnown[TECH_INDEX[id]] = 1;
+      for (const id of NATIVE_TECH[sp] ?? SPECIES[sp].nativeTech ?? NATIVE_TECH.HUMAN) f.tech.known[TECH_INDEX[id]] = f.tech.everKnown[TECH_INDEX[id]] = 1;
       if (culture.faith < 0) nativeFaith(state, rng, culture, town.id, false);
       f.faith = culture.faith;
       recomputeCatchments(state);

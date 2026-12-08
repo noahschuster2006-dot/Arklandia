@@ -1,27 +1,1571 @@
 {
-  "_comment": "Sub-variants (GAME_DESIGN.md §9.6). A population group drifts into a variant after `generations` generations (species generation length) in the qualifying `condition` (coded in src/sim/systems/peoples.ts). Effects: r (growth ×), military (×), plagueResist (+), research (by tech line ×), seawormImmune, forge (forge-hatch discovery ×), beastTamer (hatch without a forge), fracture (×), dragonDefense (+), noIndustry, traits (shift).",
-  "variants": [
-    { "id": "HIGH_ELF", "species": "ELF", "name": "High Elves", "one": "High Elf", "condition": "library_forest", "generations": 2,
-      "effects": { "research": { "lore": 1.4, "trade": 1.2 }, "fracture": 0.7, "traits": { "empathy": 0.04, "curiosity": 0.05 } } },
-    { "id": "WOOD_ELF", "species": "ELF", "name": "Wood Elves", "one": "Wood Elf", "condition": "deep_forest", "generations": 2,
-      "effects": { "military": 1.25, "noIndustry": true, "r": 1.1, "traits": { "animal": 0.06, "courage": 0.04 } } },
-    { "id": "DARK_ELF", "species": "ELF", "name": "Dark Elves", "one": "Dark Elf", "condition": "fire_or_deep", "generations": 2,
-      "effects": { "beastTamer": true, "forge": 2.0, "military": 1.15, "traits": { "cunning": 0.08, "animal": 0.08, "empathy": -0.08 } } },
-    { "id": "SEA_ELF", "species": "ELF", "name": "Sea Elves", "one": "Sea Elf", "condition": "coast_sailing", "generations": 2,
-      "effects": { "seawormImmune": true, "research": { "sea": 1.6, "trade": 1.3 }, "traits": { "curiosity": 0.05 } } },
-    { "id": "MOUNTAIN_DWARF", "species": "DWARF", "name": "Mountain Dwarves", "one": "Mountain Dwarf", "condition": "mountain", "generations": 2,
-      "effects": { "research": { "metal": 1.3, "powder": 1.3, "steam": 1.3 }, "military": 1.1 } },
-    { "id": "HILL_DWARF", "species": "DWARF", "name": "Hill Dwarves", "one": "Hill Dwarf", "condition": "hills", "generations": 2,
-      "effects": { "r": 1.2, "research": { "trade": 1.4, "farm": 1.3 }, "traits": { "empathy": 0.05 } } },
-    { "id": "DEEP_DWARF", "species": "DWARF", "name": "Deep Dwarves", "one": "Deep Dwarf", "condition": "under_volcano", "generations": 3,
-      "effects": { "forge": 3.0, "dragonDefense": 0.4, "military": 1.15, "traits": { "courage": 0.08 } } },
-    { "id": "IRON_SLAYER", "species": "DWARF", "name": "Iron-Slayers", "one": "Iron-Slayer", "condition": "event", "generations": 0,
-      "effects": { "military": 1.4, "r": 0.8, "traits": { "courage": 0.12, "empathy": -0.06 } } },
-    { "id": "WAR_ORC", "species": "ORC", "name": "War-Orcs", "one": "War-Orc", "condition": "iron_discipline", "generations": 4,
-      "effects": { "military": 1.3, "fracture": 0.5, "traits": { "leadership": 0.1 } } },
-    { "id": "OGRE_KIN", "species": "ORC", "name": "Ogre-Kin", "one": "Ogre-Kin", "condition": "mountain_rare", "generations": 4,
-      "effects": { "military": 1.5, "r": 0.6, "dragonDefense": 0.3, "traits": { "courage": 0.1, "curiosity": -0.08 } } },
-    { "id": "HOBGOBLIN", "species": "GOBLIN", "name": "Hobgoblins", "one": "Hobgoblin", "condition": "iron_discipline", "generations": 4,
-      "effects": { "military": 1.3, "fracture": 0.35, "traits": { "leadership": 0.15 } } }
-  ]
+ "_comment": "Sub-variants (GAME_DESIGN.md §9.6). A population group drifts into a variant after `generations` generations (species generation length) in the qualifying `condition` (coded in src/sim/systems/peoples.ts). Effects: r (growth ×), military (×), plagueResist (+), research (by tech line ×), seawormImmune, forge (forge-hatch discovery ×), beastTamer (hatch without a forge), fracture (×), dragonDefense (+), noIndustry, traits (shift).",
+ "variants": [
+  {
+   "id": "HIGH_ELF",
+   "species": "ELF",
+   "name": "High Elves",
+   "one": "High Elf",
+   "condition": "library_forest",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "lore": 1.4,
+     "trade": 1.2
+    },
+    "fracture": 0.7,
+    "traits": {
+     "empathy": 0.04,
+     "curiosity": 0.05
+    }
+   }
+  },
+  {
+   "id": "WOOD_ELF",
+   "species": "ELF",
+   "name": "Wood Elves",
+   "one": "Wood Elf",
+   "condition": "deep_forest",
+   "generations": 2,
+   "effects": {
+    "military": 1.25,
+    "noIndustry": true,
+    "r": 1.1,
+    "traits": {
+     "animal": 0.06,
+     "courage": 0.04
+    }
+   }
+  },
+  {
+   "id": "DARK_ELF",
+   "species": "ELF",
+   "name": "Dark Elves",
+   "one": "Dark Elf",
+   "condition": "fire_or_deep",
+   "generations": 2,
+   "effects": {
+    "beastTamer": true,
+    "forge": 2.0,
+    "military": 1.15,
+    "traits": {
+     "cunning": 0.08,
+     "animal": 0.08,
+     "empathy": -0.08
+    }
+   }
+  },
+  {
+   "id": "SEA_ELF",
+   "species": "ELF",
+   "name": "Sea Elves",
+   "one": "Sea Elf",
+   "condition": "coast_sailing",
+   "generations": 2,
+   "effects": {
+    "seawormImmune": true,
+    "research": {
+     "sea": 1.6,
+     "trade": 1.3
+    },
+    "traits": {
+     "curiosity": 0.05
+    }
+   }
+  },
+  {
+   "id": "MOUNTAIN_DWARF",
+   "species": "DWARF",
+   "name": "Mountain Dwarves",
+   "one": "Mountain Dwarf",
+   "condition": "mountain",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "metal": 1.3,
+     "powder": 1.3,
+     "steam": 1.3
+    },
+    "military": 1.1
+   }
+  },
+  {
+   "id": "HILL_DWARF",
+   "species": "DWARF",
+   "name": "Hill Dwarves",
+   "one": "Hill Dwarf",
+   "condition": "hills",
+   "generations": 2,
+   "effects": {
+    "r": 1.2,
+    "research": {
+     "trade": 1.4,
+     "farm": 1.3
+    },
+    "traits": {
+     "empathy": 0.05
+    }
+   }
+  },
+  {
+   "id": "DEEP_DWARF",
+   "species": "DWARF",
+   "name": "Deep Dwarves",
+   "one": "Deep Dwarf",
+   "condition": "under_volcano",
+   "generations": 3,
+   "effects": {
+    "forge": 3.0,
+    "dragonDefense": 0.4,
+    "military": 1.15,
+    "traits": {
+     "courage": 0.08
+    }
+   }
+  },
+  {
+   "id": "IRON_SLAYER",
+   "species": "DWARF",
+   "name": "Iron-Slayers",
+   "one": "Iron-Slayer",
+   "condition": "event",
+   "generations": 0,
+   "effects": {
+    "military": 1.4,
+    "r": 0.8,
+    "traits": {
+     "courage": 0.12,
+     "empathy": -0.06
+    }
+   }
+  },
+  {
+   "id": "WAR_ORC",
+   "species": "ORC",
+   "name": "War-Orcs",
+   "one": "War-Orc",
+   "condition": "iron_discipline",
+   "generations": 4,
+   "effects": {
+    "military": 1.3,
+    "fracture": 0.5,
+    "traits": {
+     "leadership": 0.1
+    }
+   }
+  },
+  {
+   "id": "OGRE_KIN",
+   "species": "ORC",
+   "name": "Ogre-Kin",
+   "one": "Ogre-Kin",
+   "condition": "mountain_rare",
+   "generations": 4,
+   "effects": {
+    "military": 1.5,
+    "r": 0.6,
+    "dragonDefense": 0.3,
+    "traits": {
+     "courage": 0.1,
+     "curiosity": -0.08
+    }
+   }
+  },
+  {
+   "id": "HOBGOBLIN",
+   "species": "GOBLIN",
+   "name": "Hobgoblins",
+   "one": "Hobgoblin",
+   "condition": "iron_discipline",
+   "generations": 4,
+   "effects": {
+    "military": 1.3,
+    "fracture": 0.35,
+    "traits": {
+     "leadership": 0.15
+    }
+   }
+  },
+  {
+   "id": "HEARTHLING__RIVERWARDS",
+   "species": "HEARTHLING",
+   "name": "Riverwards",
+   "one": "Riverward",
+   "condition": "coast_sailing",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "sea": 1.3,
+     "trade": 1.3
+    },
+    "r": 1.1
+   }
+  },
+  {
+   "id": "GNOME__DEEP_TINKERS",
+   "species": "GNOME",
+   "name": "Deep Tinkers",
+   "one": "Deep Tinker",
+   "condition": "fire_or_deep",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "steam": 1.4,
+     "lightning": 1.4
+    },
+    "forge": 1.5
+   }
+  },
+  {
+   "id": "CENTAUR__STEPPE_LANCERS",
+   "species": "CENTAUR",
+   "name": "Steppe Lancers",
+   "one": "Steppe Lancer",
+   "condition": "iron_discipline",
+   "generations": 3,
+   "effects": {
+    "military": 1.35,
+    "fracture": 0.6
+   }
+  },
+  {
+   "id": "MINOTAUR__LABYRINTH_BORN",
+   "species": "MINOTAUR",
+   "name": "Labyrinth-Born",
+   "one": "Labyrinth-Born",
+   "condition": "mountain",
+   "generations": 2,
+   "effects": {
+    "military": 1.2,
+    "dragonDefense": 0.25,
+    "research": {
+     "build": 1.3
+    }
+   }
+  },
+  {
+   "id": "SATYR__MAENAD_KIN",
+   "species": "SATYR",
+   "name": "Maenad Kin",
+   "one": "Maenad",
+   "condition": "deep_forest",
+   "generations": 2,
+   "effects": {
+    "military": 1.25,
+    "traits": {
+     "courage": 0.08,
+     "empathy": -0.06
+    }
+   }
+  },
+  {
+   "id": "DRYAD__THORNBOUND",
+   "species": "DRYAD",
+   "name": "Thornbound",
+   "one": "Thornbound",
+   "condition": "deep_forest",
+   "generations": 2,
+   "effects": {
+    "military": 1.3,
+    "dragonDefense": 0.15,
+    "noIndustry": true
+   }
+  },
+  {
+   "id": "MERFOLK__ABYSSALS",
+   "species": "MERFOLK",
+   "name": "Abyssals",
+   "one": "Abyssal",
+   "condition": "coast_sailing",
+   "generations": 2,
+   "effects": {
+    "seawormImmune": true,
+    "military": 1.2
+   }
+  },
+  {
+   "id": "NAGA__ROYAL_NAGAS",
+   "species": "NAGA",
+   "name": "Royal Nagas",
+   "one": "Royal Naga",
+   "condition": "library_forest",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "lore": 1.4
+    },
+    "traits": {
+     "leadership": 0.08
+    }
+   }
+  },
+  {
+   "id": "LIZARDFOLK__SWAMP_KINGS",
+   "species": "LIZARDFOLK",
+   "name": "Swamp Kings",
+   "one": "Swamp King",
+   "condition": "iron_discipline",
+   "generations": 3,
+   "effects": {
+    "military": 1.35,
+    "r": 0.9
+   }
+  },
+  {
+   "id": "KOBOLD__DRAGON_SWORN",
+   "species": "KOBOLD",
+   "name": "Dragon-Sworn",
+   "one": "Dragon-Sworn",
+   "condition": "under_volcano",
+   "generations": 2,
+   "effects": {
+    "beastTamer": true,
+    "forge": 2.0,
+    "traits": {
+     "piety": 0.1
+    }
+   }
+  },
+  {
+   "id": "GNOLL__PACK_LORDS",
+   "species": "GNOLL",
+   "name": "Pack Lords",
+   "one": "Pack Lord",
+   "condition": "iron_discipline",
+   "generations": 3,
+   "effects": {
+    "military": 1.3,
+    "fracture": 0.5
+   }
+  },
+  {
+   "id": "CATFOLK__WAYFARERS",
+   "species": "CATFOLK",
+   "name": "Wayfarers",
+   "one": "Wayfarer",
+   "condition": "coast_sailing",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "trade": 1.4,
+     "sea": 1.3
+    }
+   }
+  },
+  {
+   "id": "RATKIN__PLAGUE_PRIESTS",
+   "species": "RATKIN",
+   "name": "Plague Priests",
+   "one": "Plague Priest",
+   "condition": "fire_or_deep",
+   "generations": 2,
+   "effects": {
+    "plagueResist": 0.3,
+    "traits": {
+     "piety": 0.1
+    }
+   }
+  },
+  {
+   "id": "TENGU__DAITENGU",
+   "species": "TENGU",
+   "name": "Daitengu",
+   "one": "Daitengu",
+   "condition": "mountain",
+   "generations": 2,
+   "effects": {
+    "military": 1.25,
+    "research": {
+     "lore": 1.3
+    },
+    "traits": {
+     "leadership": 0.08
+    }
+   }
+  },
+  {
+   "id": "KITSUNE__NINE_TAILS",
+   "species": "KITSUNE",
+   "name": "Nine-Tails",
+   "one": "Nine-Tailed",
+   "condition": "library_forest",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "lore": 1.5
+    },
+    "traits": {
+     "cunning": 0.08
+    }
+   }
+  },
+  {
+   "id": "HARPY__STORM_HARPIES",
+   "species": "HARPY",
+   "name": "Storm Harpies",
+   "one": "Storm Harpy",
+   "condition": "mountain_rare",
+   "generations": 3,
+   "effects": {
+    "military": 1.4,
+    "r": 0.85
+   }
+  },
+  {
+   "id": "GARUDA__SUPARNA",
+   "species": "GARUDA",
+   "name": "Suparna",
+   "one": "Suparna",
+   "condition": "mountain",
+   "generations": 2,
+   "effects": {
+    "military": 1.3,
+    "dragonDefense": 0.3
+   }
+  },
+  {
+   "id": "JOTUN__HRIMTHURSAR",
+   "species": "JOTUN",
+   "name": "Hrimthursar",
+   "one": "Hrimthurs",
+   "condition": "mountain_rare",
+   "generations": 3,
+   "effects": {
+    "military": 1.5,
+    "r": 0.7,
+    "dragonDefense": 0.4
+   }
+  },
+  {
+   "id": "WOODWOSE__GREEN_MEN",
+   "species": "WOODWOSE",
+   "name": "Green Men",
+   "one": "Green Man",
+   "condition": "deep_forest",
+   "generations": 2,
+   "effects": {
+    "military": 1.25,
+    "r": 1.1,
+    "noIndustry": true
+   }
+  },
+  {
+   "id": "TROLL__STONE_TROLLS",
+   "species": "TROLL",
+   "name": "Stone Trolls",
+   "one": "Stone Troll",
+   "condition": "mountain",
+   "generations": 2,
+   "effects": {
+    "military": 1.35,
+    "dragonDefense": 0.35,
+    "r": 0.85
+   }
+  },
+  {
+   "id": "YETI__AVALANCHE_BORN",
+   "species": "YETI",
+   "name": "Avalanche-Born",
+   "one": "Avalanche-Born",
+   "condition": "mountain_rare",
+   "generations": 3,
+   "effects": {
+    "military": 1.4,
+    "dragonDefense": 0.3,
+    "r": 0.8
+   }
+  },
+  {
+   "id": "SELKIE__ROANE",
+   "species": "SELKIE",
+   "name": "Roane",
+   "one": "Roane",
+   "condition": "coast_sailing",
+   "generations": 2,
+   "effects": {
+    "seawormImmune": true,
+    "research": {
+     "sea": 1.3
+    }
+   }
+  },
+  {
+   "id": "MIREKIN__POISON_SKINS",
+   "species": "MIREKIN",
+   "name": "Poison-Skins",
+   "one": "Poison-Skin",
+   "condition": "deep_forest",
+   "generations": 2,
+   "effects": {
+    "military": 1.3,
+    "traits": {
+     "courage": 0.06
+    }
+   }
+  },
+  {
+   "id": "SHELLBACK__ELDER_SHELLS",
+   "species": "SHELLBACK",
+   "name": "Elder Shells",
+   "one": "Elder Shell",
+   "condition": "library_forest",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "lore": 1.4
+    },
+    "plagueResist": 0.2
+   }
+  },
+  {
+   "id": "MANTID__SPIRE_DUELLISTS",
+   "species": "MANTID",
+   "name": "Spire Duellists",
+   "one": "Spire Duellist",
+   "condition": "iron_discipline",
+   "generations": 3,
+   "effects": {
+    "military": 1.4,
+    "fracture": 0.5
+   }
+  },
+  {
+   "id": "HIVEKIN__SOLDIER_CASTES",
+   "species": "HIVEKIN",
+   "name": "Soldier Castes",
+   "one": "Soldier",
+   "condition": "iron_discipline",
+   "generations": 3,
+   "effects": {
+    "military": 1.4,
+    "fracture": 0.3
+   }
+  },
+  {
+   "id": "APIARINE__HONEYLORDS",
+   "species": "APIARINE",
+   "name": "Honeylords",
+   "one": "Honeylord",
+   "condition": "hills",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "trade": 1.4,
+     "farm": 1.3
+    },
+    "r": 1.1
+   }
+  },
+  {
+   "id": "MOTHKIN__LAMPLIGHTERS",
+   "species": "MOTHKIN",
+   "name": "Lamplighters",
+   "one": "Lamplighter",
+   "condition": "library_forest",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "lore": 1.4,
+     "lightning": 1.3
+    }
+   }
+  },
+  {
+   "id": "SPINNERKIN__FATE_WEAVERS",
+   "species": "SPINNERKIN",
+   "name": "Fate-Weavers",
+   "one": "Fate-Weaver",
+   "condition": "fire_or_deep",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "lore": 1.4,
+     "trade": 1.3
+    },
+    "traits": {
+     "cunning": 0.08
+    }
+   }
+  },
+  {
+   "id": "SPORELING__SOVEREIGN_CAPS",
+   "species": "SPORELING",
+   "name": "Sovereign Caps",
+   "one": "Sovereign Cap",
+   "condition": "fire_or_deep",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "farm": 1.4
+    },
+    "plagueResist": 0.2
+   }
+  },
+  {
+   "id": "BLOOMKIN__THORNROSES",
+   "species": "BLOOMKIN",
+   "name": "Thornroses",
+   "one": "Thornrose",
+   "condition": "deep_forest",
+   "generations": 2,
+   "effects": {
+    "military": 1.3,
+    "traits": {
+     "courage": 0.08
+    }
+   }
+  },
+  {
+   "id": "GRANITEBORN__BASALT_BORN",
+   "species": "GRANITEBORN",
+   "name": "Basalt-Born",
+   "one": "Basalt-Born",
+   "condition": "under_volcano",
+   "generations": 2,
+   "effects": {
+    "forge": 2.5,
+    "dragonDefense": 0.45,
+    "military": 1.15
+   }
+  },
+  {
+   "id": "CLAYBORN__GLAZED_ONES",
+   "species": "CLAYBORN",
+   "name": "Glazed Ones",
+   "one": "Glazed",
+   "condition": "library_forest",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "lore": 1.3,
+     "build": 1.3
+    }
+   }
+  },
+  {
+   "id": "EMBERKIN__FLAMEBOUND",
+   "species": "EMBERKIN",
+   "name": "Flamebound",
+   "one": "Flamebound",
+   "condition": "under_volcano",
+   "generations": 2,
+   "effects": {
+    "forge": 3.0,
+    "beastTamer": true,
+    "dragonDefense": 0.3
+   }
+  },
+  {
+   "id": "RIMEBORN__AURORANS",
+   "species": "RIMEBORN",
+   "name": "Aurorans",
+   "one": "Auroran",
+   "condition": "mountain",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "lore": 1.3,
+     "lightning": 1.4
+    }
+   }
+  },
+  {
+   "id": "WINDBORN__STORM_CALLERS",
+   "species": "WINDBORN",
+   "name": "Storm-Callers",
+   "one": "Storm-Caller",
+   "condition": "mountain",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "lightning": 1.5,
+     "sea": 1.2
+    }
+   }
+  },
+  {
+   "id": "UNDINE__MERE_QUEENS",
+   "species": "UNDINE",
+   "name": "Mere-Queens",
+   "one": "Mere-Queen",
+   "condition": "coast_sailing",
+   "generations": 2,
+   "effects": {
+    "seawormImmune": true,
+    "research": {
+     "sea": 1.3
+    }
+   }
+  },
+  {
+   "id": "GLOAMKIN__UMBRAL_KIN",
+   "species": "GLOAMKIN",
+   "name": "Umbral Kin",
+   "one": "Umbral",
+   "condition": "fire_or_deep",
+   "generations": 2,
+   "effects": {
+    "military": 1.2,
+    "traits": {
+     "cunning": 0.08
+    }
+   }
+  },
+  {
+   "id": "DAWNBORN__SERAPHIC_KIN",
+   "species": "DAWNBORN",
+   "name": "Seraphic Kin",
+   "one": "Seraphic",
+   "condition": "library_forest",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "lore": 1.4
+    },
+    "dragonDefense": 0.2
+   }
+  },
+  {
+   "id": "ASHBORN__PACTBOUND",
+   "species": "ASHBORN",
+   "name": "Pactbound",
+   "one": "Pactbound",
+   "condition": "under_volcano",
+   "generations": 2,
+   "effects": {
+    "forge": 2.0,
+    "military": 1.15,
+    "traits": {
+     "ambition": 0.08
+    }
+   }
+  },
+  {
+   "id": "NIGHTBLOOD__ELDER_BLOOD",
+   "species": "NIGHTBLOOD",
+   "name": "Elder Blood",
+   "one": "Elder",
+   "condition": "library_forest",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "lore": 1.3
+    },
+    "traits": {
+     "leadership": 0.1
+    }
+   }
+  },
+  {
+   "id": "WOLFKIN__MOONBOUND",
+   "species": "WOLFKIN",
+   "name": "Moonbound",
+   "one": "Moonbound",
+   "condition": "deep_forest",
+   "generations": 2,
+   "effects": {
+    "military": 1.35,
+    "traits": {
+     "courage": 0.08
+    }
+   }
+  },
+  {
+   "id": "BEARKIN__CAVE_LORDS",
+   "species": "BEARKIN",
+   "name": "Cave-Lords",
+   "one": "Cave-Lord",
+   "condition": "mountain_rare",
+   "generations": 3,
+   "effects": {
+    "military": 1.45,
+    "r": 0.75,
+    "dragonDefense": 0.3
+   }
+  },
+  {
+   "id": "TUSKAR__RAZORBACKS",
+   "species": "TUSKAR",
+   "name": "Razorbacks",
+   "one": "Razorback",
+   "condition": "iron_discipline",
+   "generations": 3,
+   "effects": {
+    "military": 1.35,
+    "fracture": 0.5
+   }
+  },
+  {
+   "id": "HAREFOLK__JACKRUNNERS",
+   "species": "HAREFOLK",
+   "name": "Jackrunners",
+   "one": "Jackrunner",
+   "condition": "hills",
+   "generations": 2,
+   "effects": {
+    "r": 1.15,
+    "research": {
+     "trade": 1.3
+    }
+   }
+  },
+  {
+   "id": "OWLKIN__PARLIAMENTS",
+   "species": "OWLKIN",
+   "name": "Parliaments",
+   "one": "Parliament-Elder",
+   "condition": "library_forest",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "lore": 1.5
+    }
+   }
+  },
+  {
+   "id": "RAVENFOLK__OMEN_SPEAKERS",
+   "species": "RAVENFOLK",
+   "name": "Omen-Speakers",
+   "one": "Omen-Speaker",
+   "condition": "library_forest",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "lore": 1.3,
+     "trade": 1.3
+    },
+    "traits": {
+     "cunning": 0.06
+    }
+   }
+  },
+  {
+   "id": "SHELLCLAW__IRONSHELLS",
+   "species": "SHELLCLAW",
+   "name": "Ironshells",
+   "one": "Ironshell",
+   "condition": "coast_sailing",
+   "generations": 2,
+   "effects": {
+    "military": 1.3,
+    "seawormImmune": true
+   }
+  },
+  {
+   "id": "INKFOLK__ABYSSAL_MINDS",
+   "species": "INKFOLK",
+   "name": "Abyssal Minds",
+   "one": "Abyssal Mind",
+   "condition": "library_forest",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "lore": 1.5
+    }
+   }
+  },
+  {
+   "id": "REEFJAW__HAMMER_HEADS",
+   "species": "REEFJAW",
+   "name": "Hammer-Heads",
+   "one": "Hammer-Head",
+   "condition": "iron_discipline",
+   "generations": 3,
+   "effects": {
+    "military": 1.35,
+    "seawormImmune": true
+   }
+  },
+  {
+   "id": "OTTERKIN__SEA_OTTERS",
+   "species": "OTTERKIN",
+   "name": "Sea-Otters",
+   "one": "Sea-Otter",
+   "condition": "coast_sailing",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "sea": 1.4
+    },
+    "seawormImmune": true
+   }
+  },
+  {
+   "id": "BROCKFOLK__OLD_SETTS",
+   "species": "BROCKFOLK",
+   "name": "Old Setts",
+   "one": "Old Sett",
+   "condition": "hills",
+   "generations": 2,
+   "effects": {
+    "military": 1.2,
+    "research": {
+     "build": 1.3
+    }
+   }
+  },
+  {
+   "id": "MOLEKIN__DEEP_GALLERIES",
+   "species": "MOLEKIN",
+   "name": "Deep Galleries",
+   "one": "Deep Gallery",
+   "condition": "fire_or_deep",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "build": 1.4,
+     "metal": 1.3
+    },
+    "forge": 1.5
+   }
+  },
+  {
+   "id": "BATKIN__ECHO_SINGERS",
+   "species": "BATKIN",
+   "name": "Echo-Singers",
+   "one": "Echo-Singer",
+   "condition": "fire_or_deep",
+   "generations": 2,
+   "effects": {
+    "military": 1.2,
+    "research": {
+     "lore": 1.2
+    }
+   }
+  },
+  {
+   "id": "MAMMOTHKIN__WOOLLY_ELDERS",
+   "species": "MAMMOTHKIN",
+   "name": "Woolly Elders",
+   "one": "Woolly Elder",
+   "condition": "mountain_rare",
+   "generations": 3,
+   "effects": {
+    "military": 1.3,
+    "r": 0.8,
+    "research": {
+     "lore": 1.3
+    }
+   }
+  },
+  {
+   "id": "RHINOKIN__IRONHIDES",
+   "species": "RHINOKIN",
+   "name": "Ironhides",
+   "one": "Ironhide",
+   "condition": "iron_discipline",
+   "generations": 3,
+   "effects": {
+    "military": 1.4,
+    "dragonDefense": 0.2
+   }
+  },
+  {
+   "id": "HIGHHORN__PEAK_RAMS",
+   "species": "HIGHHORN",
+   "name": "Peak-Rams",
+   "one": "Peak-Ram",
+   "condition": "mountain",
+   "generations": 2,
+   "effects": {
+    "military": 1.25,
+    "research": {
+     "metal": 1.3
+    }
+   }
+  },
+  {
+   "id": "HARTFOLK__WHITE_HARTS",
+   "species": "HARTFOLK",
+   "name": "White Harts",
+   "one": "White Hart",
+   "condition": "library_forest",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "lore": 1.3
+    },
+    "traits": {
+     "piety": 0.08
+    }
+   }
+  },
+  {
+   "id": "PRIDEKIN__GOLDEN_MANES",
+   "species": "PRIDEKIN",
+   "name": "Golden Manes",
+   "one": "Golden Mane",
+   "condition": "iron_discipline",
+   "generations": 3,
+   "effects": {
+    "military": 1.3,
+    "traits": {
+     "leadership": 0.08
+    }
+   }
+  },
+  {
+   "id": "RAKSHAN__MAHARAKSHANS",
+   "species": "RAKSHAN",
+   "name": "Maharakshans",
+   "one": "Maharakshan",
+   "condition": "fire_or_deep",
+   "generations": 2,
+   "effects": {
+    "military": 1.25,
+    "traits": {
+     "cunning": 0.08,
+     "ambition": 0.06
+    }
+   }
+  },
+  {
+   "id": "VANARA__WIND_SONS",
+   "species": "VANARA",
+   "name": "Wind-Sons",
+   "one": "Wind-Son",
+   "condition": "deep_forest",
+   "generations": 2,
+   "effects": {
+    "military": 1.3,
+    "traits": {
+     "courage": 0.08
+    }
+   }
+  },
+  {
+   "id": "MARSHJAW__JAW_KINGS",
+   "species": "MARSHJAW",
+   "name": "Jaw-Kings",
+   "one": "Jaw-King",
+   "condition": "iron_discipline",
+   "generations": 3,
+   "effects": {
+    "military": 1.35,
+    "dragonDefense": 0.2
+   }
+  },
+  {
+   "id": "DRAKEBLOOD__WYRM_KIN",
+   "species": "DRAKEBLOOD",
+   "name": "Wyrm-Kin",
+   "one": "Wyrm-Kin",
+   "condition": "under_volcano",
+   "generations": 2,
+   "effects": {
+    "forge": 3.0,
+    "beastTamer": true,
+    "dragonDefense": 0.4
+   }
+  },
+  {
+   "id": "PIXIE__UNSEELIE",
+   "species": "PIXIE",
+   "name": "Unseelie",
+   "one": "Unseelie",
+   "condition": "deep_forest",
+   "generations": 2,
+   "effects": {
+    "military": 1.2,
+    "traits": {
+     "cunning": 0.1,
+     "empathy": -0.08
+    }
+   }
+  },
+  {
+   "id": "BROWNIE__HOBS",
+   "species": "BROWNIE",
+   "name": "Hobs",
+   "one": "Hob",
+   "condition": "hills",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "build": 1.3,
+     "farm": 1.3
+    }
+   }
+  },
+  {
+   "id": "DJINN__MARID_KIN",
+   "species": "DJINN",
+   "name": "Marid Kin",
+   "one": "Marid",
+   "condition": "under_volcano",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "lore": 1.4,
+     "lightning": 1.3
+    },
+    "forge": 1.5
+   }
+  },
+  {
+   "id": "SPHINXKIN__ANDROSPHINXES",
+   "species": "SPHINXKIN",
+   "name": "Androsphinxes",
+   "one": "Androsphinx",
+   "condition": "library_forest",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "lore": 1.5,
+     "build": 1.2
+    }
+   }
+  },
+  {
+   "id": "JACKALFOLK__WEIGHERS",
+   "species": "JACKALFOLK",
+   "name": "Weighers",
+   "one": "Weigher",
+   "condition": "library_forest",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "lore": 1.4
+    },
+    "traits": {
+     "piety": 0.08
+    }
+   }
+  },
+  {
+   "id": "SCARABKIN__JEWELBACKS",
+   "species": "SCARABKIN",
+   "name": "Jewelbacks",
+   "one": "Jewelback",
+   "condition": "hills",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "trade": 1.3,
+     "build": 1.3
+    }
+   }
+  },
+  {
+   "id": "CYCLOPS__THUNDER_SMITHS",
+   "species": "CYCLOPS",
+   "name": "Thunder-Smiths",
+   "one": "Thunder-Smith",
+   "condition": "under_volcano",
+   "generations": 2,
+   "effects": {
+    "forge": 3.0,
+    "research": {
+     "metal": 1.4,
+     "lightning": 1.3
+    }
+   }
+  },
+  {
+   "id": "GORGONAE__STONE_GAZERS",
+   "species": "GORGONAE",
+   "name": "Stone-Gazers",
+   "one": "Stone-Gazer",
+   "condition": "fire_or_deep",
+   "generations": 2,
+   "effects": {
+    "military": 1.3,
+    "dragonDefense": 0.35
+   }
+  },
+  {
+   "id": "SIREN__DEEP_CHOIRS",
+   "species": "SIREN",
+   "name": "Deep Choirs",
+   "one": "Deep Choir",
+   "condition": "coast_sailing",
+   "generations": 2,
+   "effects": {
+    "seawormImmune": true,
+    "military": 1.2
+   }
+  },
+  {
+   "id": "ONI__THUNDER_ONI",
+   "species": "ONI",
+   "name": "Thunder Oni",
+   "one": "Thunder Oni",
+   "condition": "under_volcano",
+   "generations": 2,
+   "effects": {
+    "military": 1.35,
+    "forge": 2.0,
+    "dragonDefense": 0.3
+   }
+  },
+  {
+   "id": "KAPPA__ELDER_KAPPA",
+   "species": "KAPPA",
+   "name": "Elder Kappa",
+   "one": "Elder Kappa",
+   "condition": "library_forest",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "lore": 1.3,
+     "farm": 1.3
+    }
+   }
+  },
+  {
+   "id": "TANUKI__BAKE_DANUKI",
+   "species": "TANUKI",
+   "name": "Bake-danuki",
+   "one": "Bake-danuki",
+   "condition": "deep_forest",
+   "generations": 2,
+   "effects": {
+    "military": 1.15,
+    "traits": {
+     "cunning": 0.1
+    }
+   }
+  },
+  {
+   "id": "HULDRA__UNDERFOLK",
+   "species": "HULDRA",
+   "name": "Underfolk",
+   "one": "Underfolk",
+   "condition": "fire_or_deep",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "metal": 1.3
+    },
+    "traits": {
+     "cunning": 0.06
+    }
+   }
+  },
+  {
+   "id": "GARGOYLE__GROTESQUES",
+   "species": "GARGOYLE",
+   "name": "Grotesques",
+   "one": "Grotesque",
+   "condition": "mountain",
+   "generations": 2,
+   "effects": {
+    "military": 1.3,
+    "dragonDefense": 0.4
+   }
+  },
+  {
+   "id": "GREMLIN__WRECKERS",
+   "species": "GREMLIN",
+   "name": "Wreckers",
+   "one": "Wrecker",
+   "condition": "iron_discipline",
+   "generations": 3,
+   "effects": {
+    "research": {
+     "powder": 1.4,
+     "lightning": 1.4
+    },
+    "fracture": 0.6
+   }
+  },
+  {
+   "id": "IMP__FAMILIARS",
+   "species": "IMP",
+   "name": "Familiars",
+   "one": "Familiar",
+   "condition": "library_forest",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "lore": 1.3
+    },
+    "traits": {
+     "cunning": 0.06
+    }
+   }
+  },
+  {
+   "id": "MIRRORFOLK__TRUE_FACES",
+   "species": "MIRRORFOLK",
+   "name": "True Faces",
+   "one": "True Face",
+   "condition": "coast_sailing",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "trade": 1.4
+    },
+    "traits": {
+     "empathy": 0.06
+    }
+   }
+  },
+  {
+   "id": "MANDRAKE__SHRIEKROOTS",
+   "species": "MANDRAKE",
+   "name": "Shriekroots",
+   "one": "Shriekroot",
+   "condition": "deep_forest",
+   "generations": 2,
+   "effects": {
+    "military": 1.3,
+    "dragonDefense": 0.15
+   }
+  },
+  {
+   "id": "GELKIN__PRISM_GELS",
+   "species": "GELKIN",
+   "name": "Prism Gels",
+   "one": "Prism Gel",
+   "condition": "fire_or_deep",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "lore": 1.3
+    },
+    "plagueResist": 0.3
+   }
+  },
+  {
+   "id": "SHARDKIN__RESONANTS",
+   "species": "SHARDKIN",
+   "name": "Resonants",
+   "one": "Resonant",
+   "condition": "under_volcano",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "lightning": 1.4
+    },
+    "forge": 1.8
+   }
+  },
+  {
+   "id": "DUNEBORN__SAND_RIDERS",
+   "species": "DUNEBORN",
+   "name": "Sand-Riders",
+   "one": "Sand-Rider",
+   "condition": "iron_discipline",
+   "generations": 3,
+   "effects": {
+    "military": 1.3,
+    "research": {
+     "trade": 1.2
+    }
+   }
+  },
+  {
+   "id": "STARBORN__COMET_TOUCHED",
+   "species": "STARBORN",
+   "name": "Comet-Touched",
+   "one": "Comet-Touched",
+   "condition": "library_forest",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "lore": 1.4,
+     "lightning": 1.4
+    }
+   }
+  },
+  {
+   "id": "STRIDEKIN__THUNDER_RUNNERS",
+   "species": "STRIDEKIN",
+   "name": "Thunder-Runners",
+   "one": "Thunder-Runner",
+   "condition": "iron_discipline",
+   "generations": 3,
+   "effects": {
+    "military": 1.3,
+    "r": 1.05
+   }
+  },
+  {
+   "id": "ROOKFOLK__EMPEROR_ROOKS",
+   "species": "ROOKFOLK",
+   "name": "Emperor Rooks",
+   "one": "Emperor Rook",
+   "condition": "coast_sailing",
+   "generations": 2,
+   "effects": {
+    "seawormImmune": true,
+    "research": {
+     "sea": 1.3
+    }
+   }
+  },
+  {
+   "id": "WALRUSKIN__BULL_TUSKS",
+   "species": "WALRUSKIN",
+   "name": "Bull Tusks",
+   "one": "Bull Tusk",
+   "condition": "mountain_rare",
+   "generations": 3,
+   "effects": {
+    "military": 1.4,
+    "r": 0.8
+   }
+  },
+  {
+   "id": "QUILLKIN__SPINEBACKS",
+   "species": "QUILLKIN",
+   "name": "Spinebacks",
+   "one": "Spineback",
+   "condition": "hills",
+   "generations": 2,
+   "effects": {
+    "military": 1.25,
+    "dragonDefense": 0.15
+   }
+  },
+  {
+   "id": "DAMWRIGHT__MASTER_WRIGHTS",
+   "species": "DAMWRIGHT",
+   "name": "Master Wrights",
+   "one": "Master Wright",
+   "condition": "hills",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "build": 1.5,
+     "steam": 1.2
+    }
+   }
+  },
+  {
+   "id": "FOMORIAN__BALOR_S_KIN",
+   "species": "FOMORIAN",
+   "name": "Balor's Kin",
+   "one": "Balor-Kin",
+   "condition": "mountain_rare",
+   "generations": 3,
+   "effects": {
+    "military": 1.45,
+    "r": 0.75
+   }
+  },
+  {
+   "id": "COGBORN__OVERWOUND",
+   "species": "COGBORN",
+   "name": "Overwound",
+   "one": "Overwound",
+   "condition": "iron_discipline",
+   "generations": 3,
+   "effects": {
+    "military": 1.3,
+    "research": {
+     "steam": 1.3
+    }
+   }
+  },
+  {
+   "id": "OAKHEART__ELDER_OAKS",
+   "species": "OAKHEART",
+   "name": "Elder Oaks",
+   "one": "Elder Oak",
+   "condition": "deep_forest",
+   "generations": 2,
+   "effects": {
+    "military": 1.4,
+    "noIndustry": true,
+    "dragonDefense": 0.25
+   }
+  },
+  {
+   "id": "SHIFTSCALE__UNSEEN",
+   "species": "SHIFTSCALE",
+   "name": "Unseen",
+   "one": "Unseen",
+   "condition": "deep_forest",
+   "generations": 2,
+   "effects": {
+    "military": 1.3,
+    "traits": {
+     "cunning": 0.08
+    }
+   }
+  },
+  {
+   "id": "DROMEKIN__SALT_LORDS",
+   "species": "DROMEKIN",
+   "name": "Salt-Lords",
+   "one": "Salt-Lord",
+   "condition": "hills",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "trade": 1.5
+    },
+    "r": 1.05
+   }
+  },
+  {
+   "id": "WADEKIN__IBIS_SAGES",
+   "species": "WADEKIN",
+   "name": "Ibis Sages",
+   "one": "Ibis Sage",
+   "condition": "library_forest",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "lore": 1.4
+    }
+   }
+  },
+  {
+   "id": "WRAITHKIN__BANSHEE_KIN",
+   "species": "WRAITHKIN",
+   "name": "Banshee-Kin",
+   "one": "Banshee-Kin",
+   "condition": "fire_or_deep",
+   "generations": 2,
+   "effects": {
+    "military": 1.2,
+    "traits": {
+     "piety": 0.08
+    }
+   }
+  },
+  {
+   "id": "SAGUARIN__OLD_SPINES",
+   "species": "SAGUARIN",
+   "name": "Old Spines",
+   "one": "Old Spine",
+   "condition": "hills",
+   "generations": 2,
+   "effects": {
+    "military": 1.2,
+    "dragonDefense": 0.2
+   }
+  },
+  {
+   "id": "LAMASSU__SHEDU",
+   "species": "LAMASSU",
+   "name": "Shedu",
+   "one": "Shedu",
+   "condition": "library_forest",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "lore": 1.4
+    },
+    "dragonDefense": 0.3
+   }
+  },
+  {
+   "id": "COATL__SKY_PLUMES",
+   "species": "COATL",
+   "name": "Sky-Plumes",
+   "one": "Sky-Plume",
+   "condition": "library_forest",
+   "generations": 2,
+   "effects": {
+    "research": {
+     "lore": 1.4,
+     "build": 1.2
+    }
+   }
+  }
+ ]
 }

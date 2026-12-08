@@ -67,6 +67,28 @@ export const WRECK_SPECS: Partial<Record<SpeciesId | "MIXED", WreckSpec>> = {
   },
 };
 
+/** The Wreck of any people: the classic five have their own, the 100 possible peoples build theirs from
+ * their data (§39): survivors scaled by how fast they breed, their own homeland, faith and book. */
+export function wreckSpec(founders: SpeciesId | "MIXED"): WreckSpec {
+  const own = WRECK_SPECS[founders];
+  if (own) return own;
+  const def = SPECIES[founders];
+  const w = def?.wreck;
+  if (!def || !w) return WRECK_SPECS.HUMAN!;
+  // slow-breeding peoples bring more survivors, as the Dwarves and Elves have their sealed egg and libraries to lean on
+  const count = Math.round(Math.max(def.r < 0.012 ? 90 : 60, Math.min(200, def.r * 5000)));
+  const lore = (def.lineBonus.lore ?? 1) >= 1.4;
+  const medium: WreckSpec["medium"] = def.craftMedium?.medium === "RUNE" ? "RUNE" : def.oralMedium === "TALLY" ? "TALLY" : lore ? "SCROLL" : "ORAL";
+  const known = [...BASE_KNOWN, "BRONZE", ...(medium === "SCROLL" || medium === "RUNE" ? ["CLAY_TABLETS", "WRITING"] : []), ...(def.nativeTech ?? []).filter((t) => !BASE_KNOWN.includes(t))];
+  const fav = (def.faithBias ?? [1, 1, 2]) as number[];
+  const stance = (["WORSHIP", "SLAY", "INDIFFERENT"] as const)[fav.indexOf(Math.max(...fav))];
+  return {
+    count, houses: Math.max(4, Math.round(count / 12)), homelandKind: w.homelandKind, why: w.why,
+    known: [...new Set(known)], stock: { BRONZE: 30 }, books: lore ? EMPIRE_BOOKS : ["BRONZE", "IRON_WORKING", "RIDING"],
+    medium, scripture: w.scripture, faith: w.faith, dragonStance: stance,
+  };
+}
+
 /** A temperate, fertile coast within sight of a volcanic ridge (the Hopestrand situation). */
 export function chooseLandingSite(state: SimState, rng: Rng, species: SpeciesId): number {
   const { grid, tiles } = state.world;
@@ -135,8 +157,8 @@ function homelandSite(state: SimState, rng: Rng, exclude: number): { tile: numbe
 
 export function startWreck(state: SimState, rng: Rng): void {
   const founders = state.setup.founders;
-  const spec = WRECK_SPECS[founders] ?? WRECK_SPECS.HUMAN!;
-  const mainSpecies: SpeciesId = founders === "MIXED" || !WRECK_SPECS[founders] ? "HUMAN" : founders;
+  const spec = wreckSpec(founders);
+  const mainSpecies: SpeciesId = founders === "MIXED" || !SPECIES[founders] ? "HUMAN" : founders;
   const site = chooseLandingSite(state, rng, mainSpecies);
   const culture = createCulture(state, rng, mainSpecies, mainSpecies === "HUMAN" ? "Maritime Archipelagans" : undefined);
 

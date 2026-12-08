@@ -1,3 +1,4 @@
+import { SPECIES } from "./content";
 // Variety without repeats (§38): any set of art "slots" with counts n1..nk gives n1×…×nk combinations; an affine
 // permutation of that space, its constants drawn from (world, salt), hands each id its own combination. Two ids
 // below the space size never share one. Used for map people, creatures, dragons, mounts, House arms, buildings…
@@ -101,8 +102,19 @@ export const SKIN_ANCHORS: Record<string, number[]> = {
   ORC_MAN: [0xc8b08a, 0xb7a07c, 0x9a8a68, 0x8a7a5a, 0xa0906a, 0x7a6a4a],
 };
 export const SKIN_STEPS = 32;
+const poolSkin: Record<string, number[]> = {};
+/** a pool people's skin anchors from species.json look.skin (§39) */
+function anchorsOf(species: string): number[] {
+  if (SKIN_ANCHORS[species]) return SKIN_ANCHORS[species];
+  if (!poolSkin[species]) {
+    const hex = SPECIES[species]?.look?.skin ?? [];
+    poolSkin[species] = hex.length ? hex.map((h) => parseInt(h.replace("#", ""), 16)) : SKIN_ANCHORS.HUMAN;
+    if (poolSkin[species].length === 1) poolSkin[species].push(shift(poolSkin[species][0], 0, 0, -0.08));
+  }
+  return poolSkin[species];
+}
 export function skinTone(species: string, step: number, undertone: number): number {
-  const base = ramp(SKIN_ANCHORS[species] ?? SKIN_ANCHORS.HUMAN, SKIN_STEPS)[Math.max(0, Math.min(SKIN_STEPS - 1, step))];
+  const base = ramp(anchorsOf(species), SKIN_STEPS)[Math.max(0, Math.min(SKIN_STEPS - 1, step))];
   return undertone === 0 ? base : undertone === 1 ? shift(base, 6, -0.04, 0) : undertone === 2 ? shift(base, 18, -0.06, -0.01) : shift(base, -8, 0.04, 0.01);
 }
 /** cloth dyes: 64 colours across the wheel at a few strengths, plus undyed naturals */

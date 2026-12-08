@@ -832,3 +832,14 @@ button:active:not(:disabled) { transform: translateY(1px); }
 ::-webkit-scrollbar-track { background: transparent; }
 #inspector:not(.hidden) { animation: insp-in 0.22s cubic-bezier(.2,.8,.2,1); }
 @keyframes insp-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+
+/* hover tooltips (X2) */
+.tooltip { position: fixed; z-index: 10000; max-width: 300px; padding: 6px 9px; border-radius: 6px; pointer-events: none;
+  background: rgba(14, 17, 21, 0.96); color: var(--text); border: 1px solid rgba(232, 163, 61, 0.55); box-shadow: 0 4px 14px rgba(0,0,0,.45);
+  font: 12px/1.4 var(--sans); opacity: 0; transform: translateY(2px); transition: opacity .12s, transform .12s; }
+.tooltip.show { opacity: 1; transform: none; }
+/* the possible-peoples picker on the setup screen */
+.poolpick summary { cursor: pointer; margin: 4px 0; }
+.poolpick input[type=search] { width: 100%; margin: 4px 0; box-sizing: border-box; }
+.poolchips { max-height: 180px; overflow-y: auto; }
+#su-founder-pool { max-width: 220px; }

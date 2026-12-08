@@ -5,6 +5,7 @@ import type { PortraitSeed } from "../sim/view";
 import { armsFor, drawShield, realmArms } from "./heraldry";
 import { canvasPen, css, hash2, mix, prng, shade } from "./pen";
 import { ARMOUR, LOOK_DATA, cultureGear, lookOf, type CultureGear } from "../sim/lookCode";
+import * as RF from "./raceFeatures";
 import { DYES, HAIR_PALETTE, SKIN_STEPS, shift, skinTone, uniqueDigits } from "../sim/variety";
 
 interface Face { jaw: number; cheek: number; nose: number; eyes: number; brow: number; mouth: number; hair: number; skinK: number; ears: number; beard: number }
@@ -205,12 +206,14 @@ export function drawPortrait(cv: HTMLCanvasElement, p: PortraitSeed, size = 120)
   if (VARIANT_HAIR[p.variant] !== undefined) hair = VARIANT_HAIR[p.variant];
   const grey = Math.max(0, (ageK - (sp === "ELF" ? 0.75 : 0.5)) * 2.2);
   hair = mix(hair, 0xd8d6d0, Math.min(1, grey));
+  const rh = RF.raceHair(sp, hair, f.hair);
+  hair = rh.hair;
   // clothing: House colour, role and era; warriors wear their realm's colour
   const arms = armsFor(p.house >= 0 ? p.house : p.id, sp, undefined, p.rider);
   const cloth = p.house >= 0 ? arms.field : shade(0x8a7a62, 0.6 + r() * 0.5);
   const trim = arms.chargeColor;
   const armoured = p.role === "general" || p.champion || (p.role === "heir" && p.era >= 2);
-  const bald = BALD_STYLES.has(L.hairStyle) || (sp === "ORC" && f.hair < 0.25);
+  const bald = rh.bald || BALD_STYLES.has(L.hairStyle) || (sp === "ORC" && f.hair < 0.25);
 
   // background: a soft vignette in the House's colour, with a ray of the realm's
   const bg = c.createRadialGradient(s / 2, s * 0.4, s * 0.1, s / 2, s / 2, s * 0.75);
@@ -232,13 +235,15 @@ export function drawPortrait(cv: HTMLCanvasElement, p: PortraitSeed, size = 120)
     GOBLIN: { headW: 0.24, headH: 0.26, neck: 0.07, shoulders: 0.3 },
     HALF_ELF: { headW: 0.235, headH: 0.32, neck: 0.11, shoulders: 0.34 },
     ORC_MAN: { headW: 0.27, headH: 0.31, neck: 0.09, shoulders: 0.42 },
-  }[sp] ?? { headW: 0.25, headH: 0.31, neck: 0.1, shoulders: 0.36 };
+  }[sp] ?? RF.poolProportions(sp) ?? { headW: 0.25, headH: 0.31, neck: 0.1, shoulders: 0.36 };
   const childK = young ? 0.85 : 1;
   const hw = s * P.headW * (0.92 + f.jaw * 0.16) * childK;
   const hh = s * P.headH * (0.94 + f.cheek * 0.1) * childK;
   const cx = s / 2, cy = s * (young ? 0.5 : 0.44);
   const neckY = cy + hh * 0.85;
   const sh = s * P.shoulders * childK;
+  const FX: RF.FeatCtx = { c, s, cx, cy, hw, hh, skin, hair, k: f.ears, k2: f.cheek };
+  RF.drawBack(FX, sp, sh, neckY);
 
   // the weapon over the shoulder, behind everything else
   const carries = !young && p.arm && (MARTIAL.has(p.role) || p.champion || p.rider || p.arm.cls === "arcane" || p.arm.signature);
@@ -376,8 +381,10 @@ export function drawPortrait(cv: HTMLCanvasElement, p: PortraitSeed, size = 120)
   drawJewelry(c, s, cx, neckY, hw, L.jewelry, trim);
 
   // ears (elves long, goblins huge), with what is worn in them
-  const earLen = sp === "ELF" ? 0.75 + f.ears * 0.4 : sp === "GOBLIN" ? 1.1 : sp === "HALF_ELF" ? 0.35 : sp === "ORC" ? 0.2 : 0;
-  for (const side of [-1, 1]) {
+  const ek = RF.earKind(sp);
+  if (ek) RF.drawEars(FX, ek);
+  const earLen = ek ? (ek.kind === "point" ? ek.len : 0) : sp === "ELF" ? 0.75 + f.ears * 0.4 : sp === "GOBLIN" ? 1.1 : sp === "HALF_ELF" ? 0.35 : sp === "ORC" ? 0.2 : 0;
+  for (const side of ek && ek.kind !== "round" && ek.kind !== "point" ? [] : [-1, 1]) {
     c.fillStyle = css(shade(skin, 0.92));
     c.beginPath();
     const ex = cx + side * hw * (1.15 + earLen * 0.6), ey = cy - hh * (0.25 + earLen * 0.45);
@@ -432,11 +439,13 @@ export function drawPortrait(cv: HTMLCanvasElement, p: PortraitSeed, size = 120)
   c.ellipse(cx + hw * 0.55, cy + hh * 0.3, hw * 0.25, hh * 0.18, 0, 0, Math.PI * 2);
   c.fill();
 
+  RF.drawSkin(FX, sp);
   // markings under the hair: freckles, tattoos, paint, scars
   drawMarking(c, s, cx, cy, hw, hh, L.marking, skin, p.realmColor ?? 0x3a5a8a, f);
 
   // hair on top, by style
   drawHairTop(c, s, cx, cy, hw, hh, L.hairStyle, hair, bald, sp);
+  RF.drawTop(FX, sp);
   // what is worn in the hair
   if (p.sex === 0 && L.ornament > 0 && !armoured && p.role !== "ruler") drawOrnament(c, s, cx, cy, hw, hh, L.ornament, trim, hair);
 
@@ -444,11 +453,13 @@ export function drawPortrait(cv: HTMLCanvasElement, p: PortraitSeed, size = 120)
   const mood = p.mood;
   const eyeY = cy - hh * 0.05 + (L.eyes === 5 ? hh * 0.03 : 0);
   const eyeDX = hw * (0.36 + f.eyes * 0.08 + (L.eyes === 3 ? 0.04 : 0));
-  const eyeR = hw * (sp === "GOBLIN" ? 0.19 : 0.12) * (L.eyes === 3 ? 1.15 : L.eyes === 1 ? 0.9 : 1);
+  const EP = RF.eyePlan(sp);
+  const eyeR = EP.mul * hw * (sp === "GOBLIN" ? 0.19 : 0.12) * (L.eyes === 3 ? 1.15 : L.eyes === 1 ? 0.9 : 1);
   const open = [0.9, 0.55, 0.65, 1.05, 0.7, 0.75, 0.8, 0.6][L.eyes] * (sp === "ELF" ? 0.85 : 1);
   const slant = L.eyes === 6 || L.eyes === 4 ? 0.18 : L.eyes === 2 ? -0.08 : 0;
-  const eyeCol = p.variant === "DARK_ELF" ? 0xc0343a : sp === "GOBLIN" ? mix(0xd0a020, EYE_COLS[L.eyeColour], 0.3) : sp === "ORC" ? mix(0x8a2a1a, EYE_COLS[L.eyeColour], 0.35) : EYE_COLS[L.eyeColour];
-  for (const side of [-1, 1]) {
+  const eyeCol = p.variant === "DARK_ELF" ? 0xc0343a : sp === "GOBLIN" ? mix(0xd0a020, EYE_COLS[L.eyeColour], 0.3) : sp === "ORC" ? mix(0x8a2a1a, EYE_COLS[L.eyeColour], 0.35) : EP.col !== undefined ? mix(EP.col, EYE_COLS[L.eyeColour], 0.3) : EYE_COLS[L.eyeColour];
+  if (EP.mode === "many") RF.drawManyEyes(FX, eyeY, eyeR);
+  for (const side of EP.mode === "none" ? [] : EP.mode === "one" ? [0] : [-1, 1]) {
     const ex = cx + side * eyeDX;
     c.fillStyle = "#f4efe6";
     c.beginPath();
@@ -476,7 +487,7 @@ export function drawPortrait(cv: HTMLCanvasElement, p: PortraitSeed, size = 120)
     c.lineWidth = s * (thick + f.brow * 0.006);
     c.beginPath();
     const tilt = mood === "angry" || L.brows === 4 ? 0.12 : mood === "sad" ? -0.1 : (f.brow - 0.5) * 0.08;
-    const bx0 = ex - side * eyeR * 1.4, bx1 = ex + side * eyeR * 1.4;
+    const bx0 = ex - (side || 1) * eyeR * 1.4, bx1 = ex + (side || 1) * eyeR * 1.4;
     const by0 = eyeY - hh * (0.18 + tilt * 0.5) * (sp === "ORC" ? 0.8 : 1), by1 = eyeY - hh * (0.2 - tilt * 0.5);
     c.moveTo(bx0, by0);
     if (L.brows === 2) c.quadraticCurveTo((bx0 + bx1) / 2, Math.min(by0, by1) - hh * 0.08, bx1, by1);
@@ -504,7 +515,7 @@ export function drawPortrait(cv: HTMLCanvasElement, p: PortraitSeed, size = 120)
     c.lineTo(cx + tip, eyeY + noseL);
   } else c.lineTo(cx + tip, eyeY + noseL);
   c.lineTo(cx - hw * (L.nose === 3 ? 0.14 : 0.05), eyeY + noseL + hh * 0.03);
-  c.stroke();
+  if (!RF.hidesNose(sp)) c.stroke(); // a snout, beak or trunk is drawn instead
   if (L.jewelry === 8) {
     c.strokeStyle = css(0xd6ad3a);
     c.lineWidth = s * 0.007;
@@ -546,8 +557,10 @@ export function drawPortrait(cv: HTMLCanvasElement, p: PortraitSeed, size = 120)
       c.fill();
     }
   }
+  RF.drawFace(FX, sp, eyeY, my);
   // beards: dwarves of both sexes, and men of peoples that grow them, in the style of the look
-  const canBeard = !young && (sp === "DWARF" || (p.sex === 1 && (sp === "HUMAN" || sp === "HALF_ELF" || sp === "ORC_MAN" || sp === "ORC")));
+  const br = RF.beardRule(sp);
+  const canBeard = !young && (br ? br === "all" || (br === "male" && p.sex === 1) : sp === "DWARF" || (p.sex === 1 && (sp === "HUMAN" || sp === "HALF_ELF" || sp === "ORC_MAN" || sp === "ORC")));
   let fh = canBeard ? L.faceHair : 0;
   if (sp === "DWARF" && fh < 2) fh = 2 + (L.faceHair % 10);
   if (sp === "DWARF" && p.sex === 0 && fh !== 10 && fh !== 4) fh = L.faceHair % 2 ? 10 : 4;

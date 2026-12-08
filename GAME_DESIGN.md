@@ -1330,6 +1330,8 @@ In the saga panel:
 | Live sandbox rework (V5, user-requested) | The game plays like a live god-sandbox: little people, soldiers, creatures and dragons move on the map; smooth zoom to 7×; a bottom **god bar** of power categories (click a power, click the world; Sandbox worlds paint by dragging); clicking a unit opens it. Our own art and UI, not a copy of any other game's look (§37). |
 | Title screen and Catalog (V3) | An animated title screen over the drifting world (New world / Quick start / Learn to play / Load), Cinzel and Inter type, and a Catalog panel (faces, armouries, creatures, counts) (§36.5, §37.6). |
 | Art variety (W1–W2, user-requested) | Every drawn thing has hundreds to thousands of looks, dealt one-to-one where it matters so no two in a world look the same: map people, mounts, creatures, dragons, crowds, portrait colours, culture war gear, heraldry, buildings, Great Works, terrain marks, volcanoes, ships, wagons, banners, event animations and glyphs, creature designs. All cosmetic: no effect on history (§38). |
+| Possible peoples (X3, user-requested) | 100 new peoples from shared fantasy, myth and folklore archetypes, each original and as deep as the classic five: biology, land, mind, polity, voice, gods, music, arms, map style, look (76 features), a sub-variant, a Wreck founding. Each world draws 4 by its seed (configurable), or the player chooses them. Any can found a Wreck or be led. Slow breeders get r ≥ 0.007 and coast ≥ 0.85 so all 100 survive as founders (§39). |
+| Full screen and tooltips (X1–X2, user-requested) | Full screen by default from the first click (setting, ⛶ button, F key); a GitHub Pages workflow and web manifest so it runs in its own tab; a shared hover and focus tooltip on every control (§40). |
 
 ---
 
@@ -2127,3 +2129,162 @@ Reduced motion keeps the plain mood.
 - Seeded per world (`setHeraldryWorld`).
 - Realms draw from their own seed space, apart from Houses.
 
+## 39. The hundred possible peoples (v1.2, user-requested)
+*Request: "Add 100 more possible races, with the same quality and depth as the current races, but unique and
+based on other fantasy media."* Each new people is an **original** take on a widely shared archetype from
+fantasy, myth and folklore (centaurs, kitsune, gargoyles, mandrakes, djinn…). None copies a named, trademarked
+or copyrighted creation: names, gods, voices and lore are generated or written fresh.
+
+### 39.1 What each people has (as deep as the classic five)
+All of it is data (`src/data/species.json`, `pool: true`; one sub-variant each in `variants.json`), built by
+`scripts/races/build.py` from the hand-written sheets `scripts/races/part1–4.py`. The build validates every entry.
+| Part | Content |
+|---|---|
+| Biology | r (growth), lifespan, maturity, fertility, generation, plague resistance, density, by one of 6 life tables (brief, short, mortal, long-lived, elder, ageless) with per-people overrides |
+| Land | biome affinities from up to 3 homelands (1.35 / 1.2 / 1.05), underground and sea dwellers, volcano aversion |
+| Mind | trait deltas on the 8 traits; tech-line bonuses (research profile); fracture and kin-feud brakes |
+| Society | one of 20 polity types (faction and tribe forms, government names, diffusion, fracture, knowledge medium) |
+| Culture | a voice (onsets, vowels, codas, place suffixes and House tails, so names sound their own); 5 gods; faith bias towards dragons; 3 musical modes; 5 favoured heraldic charges; map paper, ink and name |
+| Look | height; a skin ramp of 2–6 anchors; 1–4 features from 76 (horns, antlers, snout, beak, trunk, fur, scales, bark, stone, wings, four arms, a horse's or a serpent's body, leaf, flame or water hair, one eye or many…); ears; who grows beards |
+| Story | a sub-variant with its own condition (forest, mountain, coast, volcano, iron discipline, event…) and effects; a Wreck founding (homeland kind, why it fell, faith, scripture); a native starting tech |
+
+### 39.2 How they enter a world
+- **Drawn by the seed (default):** every world holds the classic peoples plus **4** of the hundred, drawn by the
+  world seed (`worldPeoples`, its own PRNG stream). The setup screen's *Possible peoples* row sets how many
+  (None, 2, 4, 8, 16, 32).
+- **Chosen:** *Choose them yourself* lists all hundred (with a filter); picking any replaces the random draw.
+- **As founders:** the Wreck's *More peoples…* list makes any of them the survivors. The survivor count follows
+  their breeding (60–200; at least 90 for the slowest), with media, techs and books from their data.
+- **As a ruler:** in Faction Mode you can lead any chosen people. *Place people* (Creation) can set any of them down.
+
+### 39.3 Liberties and balance
+- Slow breeders (ageless and elder) collapsed as Wreck founders. Fixes: r is at least 0.007 (like Elves) and
+  density at least 0.9 for r < 0.01; every people holds a shore at ≥ 0.85 coast affinity (the Wreck lands on
+  one). Founder test (200 years, every people, seed 7): all 100 survive; the smallest is Clayborn at 253.
+- Portraits draw their features in layers (behind the body, ears, over the skin, on the head, the lower face,
+  `src/render/raceFeatures.ts`). Map sprites draw them in pixels. Heights, skins, music, arms, map paper and the
+  map legend all read the data, so a mod can add a people without code.
+
+### 39.4 The hundred
+| People | Archetype | Lifespan | Homes | Features | Variant |
+|---|---|---|---|---|---|
+| Hearthlings | the small, home-loving hill folk of many fantasy shires | 110–200 | Plains, Hills | curls, bigfeet | Riverwards |
+| Gnomes | the clever burrowing tinkers of folklore and fantasy | 220–400 | Hills, Forest | bignose | Deep Tinkers |
+| Centaurs | the horse-bodied archers and star-readers of Greek myth | 55–85 | Plains, Hills | horsebody | Steppe Lancers |
+| Minotaurs | the bull-headed labyrinth builders of Greek myth | 55–85 | Hills, Mountains | bullhorns, snout, fur | Labyrinth-Born |
+| Satyrs | the goat-legged revellers and pipers of Greek myth | 55–85 | Forest, Hills | smallhorns, goatlegs | Maenad Kin |
+| Dryads | the tree-bound nymphs of Greek myth and woodland fantasy | 450–850 | Forest, Deep forest | bark, leafhair | Thornbound |
+| Merfolk | the sea-people of countless legends | 110–200 | Coast, Plains | fins, scales, gills | Abyssals |
+| Nagas | the serpent-bodied guardians of South and Southeast Asian myth | 220–400 | Swamp, Desert | scales, serpentbody, hood | Royal Nagas |
+| Lizardfolk | the cold-blooded marsh hunters of sword-and-sorcery | 40–60 | Swamp, Coast | scales, snout, tail | Swamp Kings |
+| Kobolds | the small, dragon-adoring tunnel folk of German folklore and fantasy | 25–40 | Hills, Mountains | scales, snout, smallhorns, tail | Dragon-Sworn |
+| Gnolls | the hyena-headed raiders of fantasy wastelands | 40–60 | Desert, Plains | snout, fur, spots | Pack Lords |
+| Catfolk | the feline wanderers and traders of many fantasy worlds | 55–85 | Forest, Plains | catears, fur, tail | Wayfarers |
+| Ratkin | the teeming rat-folk of dark fantasy sewers | 25–40 | Swamp, Plains | snout, fur, tail, whiskers | Plague Priests |
+| Tengu | the crow-faced mountain swordsmen of Japanese folklore | 110–200 | Mountains, Forest | beak, feathers, wings | Daitengu |
+| Kitsune | the shape-shifting fox spirits of East Asian folklore | 450–850 | Forest, Hills | foxears, tail, glow | Nine-Tails |
+| Harpies | the winged storm-snatchers of Greek myth | 40–60 | Mountains, Coast | wings, feathers, talons | Storm Harpies |
+| Garudas | the eagle-folk of Hindu and Buddhist myth, foes of serpents | 110–200 | Mountains, Hills | beak, feathers, wings | Suparna |
+| Jotnar | the frost giants of Norse myth | 220–400 | Tundra, Mountains | frost | Hrimthursar |
+| Woodwoses | the hairy wild folk of medieval European forests | 55–85 | Deep forest, Forest | fur | Green Men |
+| Trolls | the regenerating hill and cave trolls of Scandinavian folklore | 110–200 | Mountains, Hills | tusks, bignose, stone | Stone Trolls |
+| Yetis | the shaggy snow-dwellers of Himalayan legend | 110–200 | Tundra, Mountains | fur | Avalanche-Born |
+| Selkies | the seal-skinned shore folk of Celtic and Norse folklore | 55–85 | Coast, Tundra | sealskin | Roane |
+| Mirekin | the frog-folk of fantasy marshes | 25–40 | Swamp, Coast | bigeyes | Poison-Skins |
+| Shellbacks | the slow, wise turtle-folk of fantasy shores | 450–850 | Coast, Swamp | shell, beak | Elder Shells |
+| Mantids | the praying-mantis warrior-philosophers of desert fantasy | 40–60 | Desert, Plains | mandibles, antennae, fourarms, chitin | Spire Duellists |
+| Hivekin | the ant-like hive peoples of fantasy and science fantasy | 25–40 | Plains, Desert | antennae, mandibles, chitin | Soldier Castes |
+| Apiarines | the bee-folk of meadow fantasy | 40–60 | Plains, Forest | antennae, wings, stripes | Honeylords |
+| Mothkin | the gentle, lamp-loving moth-folk of dreamlike fantasy | 40–60 | Forest, Deep forest | antennae, wings, fur | Lamplighters |
+| Spinnerkin | the many-eyed spider-folk of underground fantasy | 55–85 | Deep forest, Hills | manyeyes, fourarms | Fate-Weavers |
+| Sporelings | the mushroom folk of underground and fairy fantasy | 40–60 | Swamp, Deep forest | cap | Sovereign Caps |
+| Bloomkin | the flower-people of fairy-tale gardens | 55–85 | Plains, Forest | petals | Thornroses |
+| Graniteborn | the living-stone folk of elemental fantasy | 450–850 | Mountains, Hills | stone | Basalt-Born |
+| Clayborn | the golem-folk and animated statues of myth and fantasy | 450–850 | Plains, Hills | cracks, glow | Glazed Ones |
+| Emberkin | the fire-touched folk of elemental fantasy | 55–85 | Volcanic, Desert | flamehair, glow | Flamebound |
+| Rimeborn | the ice-touched folk of elemental fantasy | 110–200 | Tundra, Mountains | frost, crystals | Aurorans |
+| Windborn | the air-touched sky folk of elemental fantasy | 55–85 | Mountains, Hills | windhair | Storm-Callers |
+| Undines | the water spirits of Renaissance alchemy and folklore | 110–200 | Coast, Swamp | translucent, waterhair | Mere-Queens |
+| Gloamkin | the shadow-folk of twilight fantasy | 110–200 | Deep forest, Hills | glow | Umbral Kin |
+| Dawnborn | the heaven-touched folk of celestial fantasy | 110–200 | Plains, Hills | halo, glow | Seraphic Kin |
+| Ashborn | the horned, fiend-touched outcasts of dark fantasy | 55–85 | Volcanic, Desert | horns, tail, glow | Pactbound |
+| Nightbloods | the pale, undying blood-drinkers of gothic folklore | 450–850 | Deep forest, Hills | fangs, glow | Elder Blood |
+| Wolfkin | the moon-bound wolf-folk and werewolves of European legend | 55–85 | Forest, Tundra | snout, fur, wolfears, tail | Moonbound |
+| Bearkin | the great bear-folk of northern legend | 55–85 | Forest, Tundra | snout, fur, roundears | Cave-Lords |
+| Tuskar | the boar-folk of forest fantasy | 40–60 | Forest, Plains | snout, tusks, fur | Razorbacks |
+| Harefolk | the quick, long-eared hare and rabbit folk of fable | 25–40 | Plains, Hills | longears, fur | Jackrunners |
+| Owlkin | the wise night-scholar owl-folk of fable and fantasy | 110–200 | Deep forest, Forest | beak, feathers, bigeyes | Parliaments |
+| Ravenfolk | the trickster raven-folk of Norse and Pacific Northwest legend | 55–85 | Tundra, Forest | beak, feathers | Omen-Speakers |
+| Shellclaw | the crab-folk of coastal fantasy | 40–60 | Coast, Swamp | chitin, claws | Ironshells |
+| Inkfolk | the clever octopus-folk of deep-sea fantasy | 40–60 | Coast, Plains | tentacles, bigeyes | Abyssal Minds |
+| Reefjaw | the shark-toothed sea raiders of fantasy oceans | 40–60 | Coast, Plains | fins, gills, fangs | Hammer-Heads |
+| Otterkin | the playful river otter-folk of animal fable | 40–60 | Coast, Forest | snout, fur, whiskers, tail | Sea-Otters |
+| Brockfolk | the stubborn badger-folk of animal fable | 55–85 | Hills, Forest | snout, fur, stripes | Old Setts |
+| Molekin | the near-blind deep diggers of animal fable | 40–60 | Plains, Hills | snout, fur, smalleyes | Deep Galleries |
+| Batkin | the cave-dwelling bat-folk of dark fantasy | 55–85 | Hills, Mountains | batears, wings, fur | Echo-Singers |
+| Mammothkin | the trunked, tusked giant herd-folk of ice-age fantasy | 220–400 | Tundra, Plains | trunk, tusks, fur | Woolly Elders |
+| Rhinokin | the armoured, horned savanna folk of fantasy plains | 55–85 | Plains, Desert | nosehorn, snout | Ironhides |
+| Highhorns | the ram-horned mountain folk of alpine fantasy | 55–85 | Mountains, Hills | ramhorns, fur | Peak-Rams |
+| Hartfolk | the antlered deer-folk of woodland myth | 55–85 | Forest, Deep forest | antlers, deerears | White Harts |
+| Pridekin | the lion-maned savanna nobles of fantasy | 55–85 | Plains, Desert | mane, snout, catears | Golden Manes |
+| Rakshans | the tiger-headed shape-shifting lords of Hindu and Buddhist myth | 220–400 | Deep forest, Forest | snout, fur, stripes, catears | Maharakshans |
+| Vanaras | the monkey-folk heroes of the Ramayana and Asian myth | 55–85 | Forest, Deep forest | fur, tail, monkeyface | Wind-Sons |
+| Marshjaw | the crocodile-folk of river and swamp myth | 110–200 | Coast, Swamp | snout, scales, tail | Jaw-Kings |
+| Drakebloods | the dragon-descended warrior peoples of high fantasy | 55–85 | Volcanic, Mountains | scales, snout, horns, tail | Wyrm-Kin |
+| Pixies | the tiny winged fairy-folk of British folklore | 110–200 | Forest, Deep forest | wings, glow | Unseelie |
+| Brownies | the helpful little house-spirits of Scottish folklore | 110–200 | Plains, Hills | bignose | Hobs |
+| Djinn | the smokeless-fire spirits of Arabian folklore | 450–850 | Desert, Volcanic | smoketail, glow | Marid Kin |
+| Sphinxkin | the riddling lion-winged guardians of Egyptian and Greek myth | 450–850 | Desert, Hills | mane, wings, catears | Androsphinxes |
+| Jackalfolk | the jackal-headed tomb-keepers of Egyptian myth | 55–85 | Desert, Plains | snout, jackalears | Weighers |
+| Scarabkin | the beetle-folk of desert and Egyptian fantasy | 40–60 | Desert, Plains | chitin, antennae, shine | Jewelbacks |
+| Cyclopes | the one-eyed giant smiths of Greek myth | 220–400 | Hills, Volcanic | cyclops | Thunder-Smiths |
+| Gorgonae | the snake-haired, stone-gazed people of Greek myth | 110–200 | Hills, Volcanic | snakehair, scales, glow | Stone-Gazers |
+| Sirens | the luring sea-singers of Greek myth | 110–200 | Coast, Hills | wings, feathers | Deep Choirs |
+| Oni | the horned ogre-folk of Japanese folklore | 110–200 | Mountains, Hills | horns, tusks | Thunder Oni |
+| Kappa | the beaked river imps of Japanese folklore | 55–85 | Coast, Swamp | beak, shell, dishhead | Elder Kappa |
+| Tanuki | the jolly, shape-shifting raccoon-dogs of Japanese folklore | 55–85 | Forest, Hills | snout, fur, mask, roundears | Bake-danuki |
+| Huldrafolk | the hidden folk of Scandinavian legend, fair from the front and hollow behind | 220–400 | Forest, Hills | cowtail | Underfolk |
+| Gargoyles | the winged stone sentinels of medieval cathedrals | 450–850 | Mountains, Hills | stone, wings, horns | Grotesques |
+| Gremlins | the mischievous machine-wreckers of 20th-century folklore | 25–40 | Hills, Plains | batears, bigeyes | Wreckers |
+| Imps | the small horned, winged tricksters of medieval folklore | 40–60 | Volcanic, Hills | smallhorns, wings, tail | Familiars |
+| Mirrorfolk | the faceless changelings of European folklore | 55–85 | Plains, Forest | blankface | True Faces |
+| Mandrakes | the screaming root-people of medieval herbals | 40–60 | Plains, Swamp | bark, leafhair | Shriekroots |
+| Gelkin | the shapeless, translucent ooze-folk of dungeon fantasy | 40–60 | Swamp, Deep forest | translucent, glow | Prism Gels |
+| Shardkin | the crystalline folk of gem-studded fantasy | 450–850 | Mountains, Volcanic | crystals, glow | Resonants |
+| Duneborn | the veiled desert nomads of sword-and-sandal fantasy | 55–85 | Desert, Plains | veil | Sand-Riders |
+| Starborn | the star-fallen sky people of cosmic fantasy | 220–400 | Mountains, Tundra | starspeckle, glow | Comet-Touched |
+| Stridekin | the long-legged flightless runner-birds of plains fantasy | 40–60 | Plains, Desert | beak, feathers | Thunder-Runners |
+| Rookfolk | the penguin-folk of icy shores | 40–60 | Coast, Tundra | beak, feathers, whitebelly | Emperor Rooks |
+| Walruskin | the tusked, whiskered sea-giants of polar fantasy | 55–85 | Coast, Tundra | tusks, whiskers | Bull Tusks |
+| Quillkin | the hedgehog and porcupine folk of hedgerow fable | 40–60 | Plains, Forest | snout, quills | Spinebacks |
+| Damwrights | the beaver-folk builders of animal fable | 55–85 | Coast, Forest | snout, fur, buckteeth, tail | Master Wrights |
+| Fomorians | the misshapen sea-giants of Irish myth | 110–200 | Coast, Tundra | tusks, cyclops | Balor's Kin |
+| Cogborn | the clockwork people of steampunk-touched fantasy | 450–850 | Plains, Hills | metal, glow | Overwound |
+| Oakhearts | the slow, walking tree-giants of woodland fantasy | 450–850 | Deep forest, Forest | bark, leafhair | Elder Oaks |
+| Shiftscales | the colour-changing chameleon-folk of jungle fantasy | 40–60 | Deep forest, Forest | scales, bigeyes, tail | Unseen |
+| Dromekin | the patient camel-folk of desert fantasy | 55–85 | Desert, Plains | snout, fur | Salt-Lords |
+| Wadekin | the stilt-legged heron and crane folk of marsh fable | 55–85 | Swamp, Coast | beak, feathers | Ibis Sages |
+| Wraithkin | the pale, half-departed ghost-folk of gothic and Celtic legend | 220–400 | Tundra, Swamp | translucent, glow | Banshee-Kin |
+| Saguarin | the cactus-folk of desert fantasy | 110–200 | Desert, Hills | spines, flower | Old Spines |
+| Lamassu | the winged, human-faced bull guardians of Mesopotamian myth | 450–850 | Plains, Desert | wings, bullhorns | Shedu |
+| Coatls | the feathered-serpent folk of Mesoamerican myth | 220–400 | Deep forest, Forest | feathers, scales, serpentbody | Sky-Plumes |
+
+## 40. Full screen and tooltips (v1.2, user-requested)
+### 40.1 Its own tab, full screen by default
+*Request: "the game runs in its own browser/tab so it can take up the whole screen automatically as a default."*
+- Browsers only allow full screen after a click or key press. So by default the **first click anywhere** (usually
+  on the title screen) enters full screen. Settings → *Full screen on start* turns this off. The ⛶ button in the
+  top bar and the **F** key toggle it. Leaving with Esc is respected for the rest of the visit.
+- **Its own tab:** a GitHub Pages workflow (`.github/workflows/pages.yml`) publishes the game as a standalone site
+  on every push to main (enable it once: Settings → Pages → Source: GitHub Actions). A web manifest
+  (`display: fullscreen`) lets it be installed as an app that opens full screen.
+- Inside a page that embeds it and forbids full screen, the ⛶ button opens the game in a tab of its own.
+
+### 40.2 Tooltips on every control
+*Request: "a tooltip which pops up explaining what a button does when the cursor hovers over it."*
+- One shared tooltip (`src/ui/tooltip.ts`) appears after 0.35 s of hovering and follows the cursor. Keyboard
+  focus shows it too. Its text comes from `data-tip`, else `title` (moved over so the browser's own tooltip
+  does not double it), else `aria-label`, else a table by id, input name or button text.
+- Settings → *Tooltips* turns them off.
+- A Playwright scan of the title screen, the game, every opened menu, the Codex, the inspector and the setup
+  screen finds no button, chip, select, slider or toggle without an explanation.

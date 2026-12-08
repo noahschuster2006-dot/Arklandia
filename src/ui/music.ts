@@ -6,6 +6,7 @@
 // Cosmetic only: it reads frames and never touches the sim.
 import type { ChronicleEntry, } from "../sim/state";
 import type { Frame } from "../sim/view";
+import { SPECIES } from "../sim/content";
 
 export interface MusicFocus {
   /** the culture and people whose music plays */
@@ -213,11 +214,11 @@ export class Music {
 
   private scale(): { root: number; steps: number[] } {
     const fo = this.focus;
-    const modes = SPECIES_MODES[fo.species] ?? SPECIES_MODES.HUMAN;
+    const modes = SPECIES_MODES[fo.species] ?? SPECIES[fo.species]?.music?.filter((m) => MODES[m]) ?? SPECIES_MODES.HUMAN;
     const h = hash(fo.culture + 17);
     const steps = MODES[modes[h % modes.length]];
     // roots between D and A; dwarves and orcs sit lower
-    const low = fo.species === "DWARF" || fo.species === "ORC" || fo.species === "ORC_MAN" ? -5 : 0;
+    const low = fo.species === "DWARF" || fo.species === "ORC" || fo.species === "ORC_MAN" || (SPECIES[fo.species]?.look?.height ?? 1) > 1.3 ? -5 : (SPECIES[fo.species]?.look?.height ?? 1) < 0.7 ? 4 : 0;
     return { root: 50 + (h >>> 4) % 8 + low, steps };
   }
   private note(deg: number, oct = 0): number {

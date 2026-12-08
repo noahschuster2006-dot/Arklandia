@@ -1,0 +1,10 @@
+{
+  "name": "Arklandia",
+  "short_name": "Arklandia",
+  "description": "A living fantasy world simulator and god sandbox.",
+  "start_url": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#101418",
+  "theme_color": "#101418"
+}

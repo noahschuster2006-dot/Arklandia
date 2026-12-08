@@ -2,7 +2,8 @@
 // snapshots/rewind and posted between the worker and the UI.
 import type { World } from "./types";
 
-export type SpeciesId = "HUMAN" | "ELF" | "DWARF" | "ORC" | "GOBLIN" | "HALF_ELF" | "ORC_MAN";
+/** a people's id: the seven classic peoples, or any race of species.json (§9.5, §39) */
+export type SpeciesId = string;
 
 /** Trait indices (§8.2). */
 export const T = {
@@ -132,7 +133,7 @@ export interface Culture {
   parent: number;
   founded: number;
   /** phoneme sets (mutated by name drift) */
-  voice: { onsets: string[]; vowels: string[]; codas: string[]; placeSuffixes: string[]; houseStyle: string };
+  voice: { onsets: string[]; vowels: string[]; codas: string[]; placeSuffixes: string[]; houseStyle: string; houseTails?: string[] };
   soundChanges: number;
   archetype: string;
   doctrine: string;
@@ -291,6 +292,8 @@ export interface SimSetup {
   natives: boolean;
   /** which peoples appear as natives (default: every non-founding race) */
   nativeRaces?: SpeciesId[];
+  /** how many of the 100 possible peoples this world draws on top of the classic ones, when nativeRaces is not set (§39; default 4) */
+  extraPeoples?: number;
   divinity: "TRUE_GOD" | "FALSE_IDOLS" | "MIXED";
   sandbox: boolean;
   runLength: number;

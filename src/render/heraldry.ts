@@ -3,6 +3,7 @@
 // the map, in the city view, on armies and on portraits.
 import { type Pen, shade } from "./pen";
 import { uniqueDigits } from "../sim/variety";
+import { SPECIES } from "../sim/content";
 
 // Tinctures: the classic colours and metals, and the rarer stains (§38.2)
 const TINCTURES = [0xb3261e, 0x1f4e9a, 0x1f7a3c, 0x5b2a86, 0x1b1b1b, 0xc8a13a, 0xe8e4d8, 0x8a4a20, 0x2a7f86, 0xd2691e, 0xc85a7a, 0x6aa0d8, 0x7a1830, 0x5a5a62, 0x3a5a20, 0xe0b060];
@@ -38,7 +39,7 @@ export function armsFor(seed: number, species: string, primary?: number, riderLi
   if (second === field) second = field === 0xe8e4d8 ? 0x1b1b1b : 0xe8e4d8;
   const third = TINCTURES[(si + 5) % TINCTURES.length];
   // a people bears its favourites more often: half the charges are drawn from them
-  const fav = FAVOURED[species] ?? FAVOURED.HUMAN;
+  const fav = FAVOURED[species] ?? SPECIES[species]?.charges?.filter((c) => CHARGES.includes(c)) ?? FAVOURED.HUMAN;
   const charge = riderLine ? "dragon" : ci % 2 === 0 ? fav[(ci >> 1) % fav.length] : CHARGES[ci];
   const metal = METALS[tint % 2];
   const chargeColor = tint === 3 ? (third === field ? second : third) : tint === 2 ? (field === 0x1b1b1b ? 0xe8e4d8 : 0x1b1b1b) : metal === field ? 0x1b1b1b : metal;

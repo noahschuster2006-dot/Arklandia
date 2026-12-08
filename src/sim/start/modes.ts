@@ -2,9 +2,9 @@
 // peoples placed on the map at a given era, as one realm or many, with Houses, libraries and riders.
 import modesData from "../../data/modes.json";
 import { emit } from "../chronicle";
-import { SPECIES, SPECIES_IDS, TECHS } from "../content";
+import { CLASSIC_PEOPLES, POOL_PEOPLES, SPECIES, TECHS } from "../content";
 import { createCulture, factionName, placeName } from "../culture";
-import type { Rng } from "../rng";
+import { hashSeed, Rng } from "../rng";
 import type { Culture, Faction, PopGroup, Settlement, SimState, SpeciesId } from "../state";
 import { T } from "../state";
 import type { Simulation } from "../sim";
@@ -56,9 +56,20 @@ export interface ModeDef {
 export const MODES: ModeDef[] = (modesData as unknown as { modes: ModeDef[] }).modes;
 export const MODE_INDEX: Record<string, ModeDef> = Object.fromEntries(MODES.map((m) => [m.id, m]));
 
-/** The peoples a mode or the setup screen has switched on (default: every non-hybrid people). */
+/** The peoples a mode or the setup screen has switched on (default: the classic peoples plus a few drawn from the pool, §39). */
 export function enabledPeoples(state: SimState): SpeciesId[] {
-  return (state.setup.nativeRaces ?? SPECIES_IDS).filter((s) => SPECIES[s] && !SPECIES[s].hybrid);
+  const chosen = state.setup.nativeRaces;
+  // a chosen list that names any possible people (§39) is exact; one of classic peoples only still draws the pool
+  const list = !chosen ? worldPeoples(state.setup.seed, state.setup.extraPeoples)
+    : chosen.some((s) => SPECIES[s]?.pool) ? chosen
+    : [...chosen, ...worldPeoples(state.setup.seed, state.setup.extraPeoples).filter((s) => SPECIES[s]?.pool)];
+  return list.filter((s) => SPECIES[s] && !SPECIES[s].hybrid);
+}
+/** The classic peoples and the ones this seed draws from the 100 possible peoples. Its own seeded stream, so it never moves history's dice. */
+export function worldPeoples(seed: number, extra = 4): SpeciesId[] {
+  const pool = [...POOL_PEOPLES];
+  new Rng(hashSeed("peoples", seed)).shuffle(pool);
+  return [...CLASSIC_PEOPLES, ...pool.slice(0, Math.max(0, Math.min(pool.length, extra)))];
 }
 
 const FOREST = new Set<number>([Biome.FOREST, Biome.DEEP_FOREST]);

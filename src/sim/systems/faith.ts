@@ -57,9 +57,9 @@ export function newFaith(state: SimState, o: Partial<Faith> & { name: string; cu
 /** A native or newly founded faith for a culture (no scripture yet). */
 export function nativeFaith(state: SimState, rng: Rng, culture: Culture, holySite: number, nearDragons: boolean): Faith {
   const used = new Set(state.faiths.map((f) => f.name));
-  const opts = (NATIVE_NAMES[culture.species] ?? NATIVE_NAMES.HUMAN).filter((n) => !used.has(n));
+  const opts = (NATIVE_NAMES[culture.species] ?? SPECIES[culture.species]?.gods ?? NATIVE_NAMES.HUMAN).filter((n) => !used.has(n));
   const name = opts.length ? rng.pick(opts) : `the ${culture.name} ${rng.pick(["Way", "Rite", "Mysteries", "Spirits"])}`;
-  const bias = [...(STANCE_BIAS[culture.species] ?? STANCE_BIAS.HUMAN)];
+  const bias = [...(STANCE_BIAS[culture.species] ?? SPECIES[culture.species]?.faithBias ?? STANCE_BIAS.HUMAN)];
   if (nearDragons) bias[0] *= 2;
   const fa = newFaith(state, { name, culture: culture.id, holySite, dragonStance: rng.weighted(STANCES, bias) });
   culture.faith = fa.id;
@@ -321,6 +321,6 @@ export function flightStanceOf(state: SimState, f: Faction | undefined): FlightS
 }
 
 export function speciesFaithBias(sp: SpeciesId) {
-  return STANCE_BIAS[sp];
+  return STANCE_BIAS[sp] ?? SPECIES[sp]?.faithBias ?? STANCE_BIAS.HUMAN;
 }
 void settlementPop;

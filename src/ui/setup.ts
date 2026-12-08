@@ -1,15 +1,32 @@
 // The setup screen (§3.1): start mode, peoples, world, run length, seed and the Wager (§2.2).
-import { SPECIES, SPECIES_IDS } from "../sim/content";
+import { CLASSIC_PEOPLES, POOL_PEOPLES, SPECIES } from "../sim/content";
 import { MODES, MODE_INDEX } from "../sim/start/modes";
 import { DEFAULT_SETUP, type SimSetup, type SpeciesId } from "../sim/state";
 import { WAGER_KINDS } from "../sim/wager";
 
-const PEOPLES = SPECIES_IDS.filter((s) => !SPECIES[s].hybrid);
+const PEOPLES = CLASSIC_PEOPLES;
+/** the 100 possible peoples (§39), by name */
+const POOL = [...POOL_PEOPLES].sort((a, b) => SPECIES[a].plural.localeCompare(SPECIES[b].plural));
+const poolTip = (sp: string) => `${SPECIES[sp].plural}: ${SPECIES[sp].inspiration ?? ""}`;
 const FOUNDERS: [SimSetup["founders"], string][] = [
   ["HUMAN", "Humans (100)"], ["DWARF", "Dwarves (60, a sealed egg)"], ["ELF", "Elves (40, the libraries)"],
   ["ORC", "Orcs (150)"], ["GOBLIN", "Goblins (200, half-known powder)"], ["MIXED", "Mixed crew"],
 ];
+const FOUNDER_TIPS: Record<string, string> = {
+  HUMAN: "A hundred Human survivors: quick to breed and to spread, the baseline of the world.",
+  DWARF: "Sixty Dwarves with a sealed dragon egg: slow to grow, masters of stone and the forge.",
+  ELF: "Forty Elves who saved their libraries: few and slow, but they remember the most.",
+  ORC: "A hundred and fifty Orcs: hardy, warlike, quick to fracture into rival clans.",
+  GOBLIN: "Two hundred Goblins who half-remember black powder: they breed fastest of all.",
+  MIXED: "A crew of every people aboard: a mixed realm from the first year.",
+};
 
+const SLIDER_TIPS: Partial<Record<keyof SimSetup, string>> = {
+  volcanoDensity: "How many volcanoes the world has: more fire, more dragon forges, more eruptions",
+  dragonAbundance: "How many dragons are born into the world",
+  seawormDensity: "How many Seaworms haunt the deep sea: they sink ships and wall continents apart",
+  runLength: "How many years history runs before the end of the world's tale",
+};
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 /** Encode only what differs from the defaults, for share links. */
@@ -30,7 +47,8 @@ export function decodeSetup(code: string): Partial<SimSetup> | null {
 export type SetupChoice = Partial<SimSetup> & { tutorial?: boolean };
 export function openSetup(root: HTMLElement, prev: Partial<SimSetup>, randomSeed: () => number): Promise<SetupChoice> {
   const s: SimSetup = { ...DEFAULT_SETUP, ...prev };
-  const peoples = new Set<SpeciesId>(s.nativeRaces ?? PEOPLES);
+  const peoples = new Set<SpeciesId>(s.nativeRaces?.filter((p) => !SPECIES[p]?.pool) ?? PEOPLES);
+  const picked = new Set<SpeciesId>(s.nativeRaces?.filter((p) => SPECIES[p]?.pool) ?? []);
   const wager = [...(s.wager ?? [])];
   root.classList.remove("hidden");
   root.innerHTML = `
@@ -43,9 +61,15 @@ export function openSetup(root: HTMLElement, prev: Partial<SimSetup>, randomSeed
           <div class="row"><div class="chips" id="su-role"></div></div>
           <div class="row" id="su-lead-row"><span>People</span><div class="chips" id="su-lead"></div></div>
           <label class="check" id="su-chosen-row"><input type="checkbox" id="su-chosen"> A Chosen People: Whispers still reach you</label>
-          <div class="founders"><h3>Founders</h3><div class="chips" id="su-founders"></div></div>
+          <div class="founders"><h3>Founders</h3><div class="chips" id="su-founders"></div>
+            <div class="row"><span data-tip="Any of the hundred possible peoples can be the Wreck's survivors">Or</span><select id="su-founder-pool" data-tip="Choose one of the hundred possible peoples as the Wreck's survivors"><option value="">More peoples…</option>${POOL.map((p) => `<option value="${p}" title="${esc(poolTip(p))}">${esc(SPECIES[p].plural)}</option>`).join("")}</select></div></div>
           <h3>Peoples</h3><div class="chips" id="su-peoples"></div>
-          <label class="check" id="su-natives-row"><input type="checkbox" id="su-natives"> Other peoples live here as native tribes</label>
+          <h3 data-tip="Besides the classic peoples, each world draws some of the hundred possible peoples (§39): centaurs, kitsune, gargoyles, mandrakes…">Possible peoples</h3>
+          <div class="row"><span>Drawn at random</span><div class="chips" id="su-extra"></div></div>
+          <details class="poolpick"><summary data-tip="Choose exactly which possible peoples live in this world (overrides the random draw)">Choose them yourself <span class="muted" id="su-picked-n"></span></summary>
+            <input id="su-pool-filter" type="search" placeholder="Filter…" aria-label="Filter possible peoples">
+            <div class="chips poolchips" id="su-pool"></div></details>
+          <label class="check" id="su-natives-row"><input type="checkbox" id="su-natives" data-tip="If on, the land is not empty: other peoples already live in it as native tribes"> Other peoples live here as native tribes</label>
           <h3>World</h3>
           <div class="row"><span>Size</span><div class="chips" id="su-size"></div></div>
           ${slider("volcanoDensity", "Volcanoes", 0.4, 2, 0.1)}
@@ -60,9 +84,9 @@ export function openSetup(root: HTMLElement, prev: Partial<SimSetup>, randomSeed
           <h3>The Wager</h3>
           <ul class="wager" id="su-wager"></ul>
           <div class="row wadd">
-            <select id="su-wk">${Object.entries(WAGER_KINDS).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join("")}</select>
+            <select id="su-wk" data-tip="What you bet will happen in this world's history">${Object.entries(WAGER_KINDS).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join("")}</select>
             <span id="su-wv"></span>
-            <label class="conf">Confidence <input id="su-wc" type="range" min="0.1" max="1" step="0.1" value="0.5"></label>
+            <label class="conf">Confidence <input id="su-wc" data-tip="How sure you are: higher confidence wins more and loses more" type="range" min="0.1" max="1" step="0.1" value="0.5"></label>
             <button id="su-wadd">Add</button>
           </div>
         </section>
@@ -72,7 +96,7 @@ export function openSetup(root: HTMLElement, prev: Partial<SimSetup>, randomSeed
   const q = <T extends HTMLElement>(sel: string) => root.querySelector(sel) as T;
 
   function slider(key: keyof SimSetup, label: string, min: number, max: number, step: number) {
-    return `<div class="row"><span>${label}</span><input type="range" data-k="${key}" min="${min}" max="${max}" step="${step}"><output data-o="${key}"></output></div>`;
+    return `<div class="row"><span>${label}</span><input type="range" data-k="${key}" data-tip="${esc(SLIDER_TIPS[key] ?? label)}" min="${min}" max="${max}" step="${step}"><output data-o="${key}"></output></div>`;
   }
   const syncSliders = () => {
     for (const el of root.querySelectorAll<HTMLInputElement>("input[data-k]")) {
@@ -88,12 +112,13 @@ export function openSetup(root: HTMLElement, prev: Partial<SimSetup>, randomSeed
     };
   }
 
-  const chips = <T extends string>(id: string, opts: [T, string][], get: () => T, set: (v: T) => void) => {
+  const chips = <T extends string>(id: string, opts: [T, string, string?][], get: () => T, set: (v: T) => void) => {
     const box = q(id);
     box.innerHTML = "";
-    for (const [v, label] of opts) {
+    for (const [v, label, tip] of opts) {
       const b = document.createElement("button");
       b.textContent = label;
+      if (tip) b.dataset.tip = tip;
       b.setAttribute("aria-pressed", String(get() === v));
       b.onclick = () => {
         set(v);
@@ -107,7 +132,7 @@ export function openSetup(root: HTMLElement, prev: Partial<SimSetup>, randomSeed
     const box = q(".modes");
     const groups = [...new Set(MODES.map((m) => m.group))];
     box.innerHTML = groups.map((g) => `<h3>${esc(g)}</h3><div class="cards">${MODES.filter((m) => m.group === g).map((m) =>
-      `<button class="card" data-mode="${m.id}" aria-pressed="${m.id === s.startMode}"><b>${esc(m.name)}</b><span>${esc(m.blurb)}</span></button>`).join("")}</div>`).join("");
+      `<button class="card" data-mode="${m.id}" data-tip="${esc(`Start mode: ${m.name}. ${m.blurb}`)}" aria-pressed="${m.id === s.startMode}"><b>${esc(m.name)}</b><span>${esc(m.blurb)}</span></button>`).join("")}</div>`).join("");
     for (const b of box.querySelectorAll<HTMLButtonElement>("[data-mode]")) {
       b.onclick = () => {
         s.startMode = b.dataset.mode!;
@@ -122,12 +147,33 @@ export function openSetup(root: HTMLElement, prev: Partial<SimSetup>, randomSeed
     }
   };
 
+  const renderPool = () => {
+    const box = q("#su-pool");
+    const f = (q("#su-pool-filter") as HTMLInputElement).value.trim().toLowerCase();
+    box.innerHTML = "";
+    for (const sp of POOL) {
+      if (f && !poolTip(sp).toLowerCase().includes(f)) continue;
+      const b = document.createElement("button");
+      b.innerHTML = `<i class="sw" style="background:${SPECIES[sp].color}"></i>${esc(SPECIES[sp].plural)}`;
+      b.dataset.tip = poolTip(sp);
+      b.setAttribute("aria-pressed", String(picked.has(sp)));
+      b.onclick = () => {
+        if (picked.has(sp)) picked.delete(sp);
+        else picked.add(sp);
+        b.setAttribute("aria-pressed", String(picked.has(sp)));
+        q("#su-picked-n").textContent = picked.size ? `(${picked.size} chosen)` : "";
+      };
+      box.appendChild(b);
+    }
+    q("#su-picked-n").textContent = picked.size ? `(${picked.size} chosen)` : "";
+  };
   const renderPeoples = () => {
     const box = q("#su-peoples");
     box.innerHTML = "";
     for (const sp of PEOPLES) {
       const b = document.createElement("button");
       b.innerHTML = `<i class="sw" style="background:${SPECIES[sp].color}"></i>${esc(SPECIES[sp].plural)}`;
+      b.dataset.tip = `${SPECIES[sp].plural}: click to leave them out of this world, or bring them back`;
       b.setAttribute("aria-pressed", String(peoples.has(sp)));
       b.onclick = () => {
         if (peoples.has(sp)) peoples.delete(sp);
@@ -143,25 +189,39 @@ export function openSetup(root: HTMLElement, prev: Partial<SimSetup>, randomSeed
     q(".founders").classList.toggle("hidden", !m?.wreck);
     q("#su-natives-row").classList.toggle("hidden", !m?.wreck);
     (q("#su-natives") as HTMLInputElement).checked = s.natives;
-    chips("#su-founders", FOUNDERS, () => s.founders, (v) => (s.founders = v));
+    chips("#su-founders", FOUNDERS.map(([v, l]) => [v, l, FOUNDER_TIPS[v]] as [SimSetup["founders"], string, string?]), () => s.founders, (v) => {
+      s.founders = v;
+      (q("#su-founder-pool") as HTMLSelectElement).value = "";
+    });
+    const fp = q("#su-founder-pool") as HTMLSelectElement;
+    fp.value = SPECIES[s.founders]?.pool ? s.founders : "";
+    fp.onchange = () => {
+      if (!fp.value) return;
+      s.founders = fp.value;
+      for (const x of q("#su-founders").querySelectorAll("button")) x.setAttribute("aria-pressed", "false");
+    };
     renderPeoples();
+    const ex = (n: number) => String(n);
+    chips("#su-extra", [0, 2, 4, 8, 16, 32].map((n) => [ex(n), n ? String(n) : "None", n ? `${n} of the hundred possible peoples, drawn by the world's seed` : "Only the classic peoples"] as [string, string, string?]), () => ex(s.extraPeoples ?? 4), (v) => (s.extraPeoples = Number(v)));
+    renderPool();
+    (q("#su-pool-filter") as HTMLInputElement).oninput = renderPool;
     // Play as (§2.6): the god, or the ruler of one people
-    chips("#su-role", [["GOD", "The god"], ["FACTION", "A people's ruler"]], () => (s.player ? "FACTION" : "GOD"), (v) => {
+    chips("#su-role", [["GOD", "The god", "Watch and reach in with divine powers; no one people is yours"], ["FACTION", "A people's ruler", "Lead one people: their realm, wars and heirs are yours to steer"]], () => (s.player ? "FACTION" : "GOD"), (v) => {
       s.player = v === "FACTION" ? { species: s.player?.species ?? (s.founders !== "MIXED" ? s.founders : "HUMAN"), chosen: s.player?.chosen } : undefined;
       renderOpts();
     });
     q("#su-lead-row").classList.toggle("hidden", !s.player);
     q("#su-chosen-row").classList.toggle("hidden", !s.player);
     if (s.player) {
-      chips("#su-lead", PEOPLES.map((p) => [p, SPECIES[p].plural] as [SpeciesId, string]), () => s.player!.species, (v) => (s.player = { ...s.player!, species: v }));
+      chips("#su-lead", [...PEOPLES, ...(SPECIES[s.player.species]?.pool ? [s.player.species] : []), ...[...picked].filter((p) => p !== s.player!.species)].map((p) => [p, SPECIES[p].plural, SPECIES[p].inspiration] as [SpeciesId, string, string?]), () => s.player!.species, (v) => (s.player = { ...s.player!, species: v }));
       (q("#su-chosen") as HTMLInputElement).checked = !!s.player.chosen;
       (q("#su-chosen") as HTMLInputElement).onchange = (e) => (s.player = { ...s.player!, chosen: (e.target as HTMLInputElement).checked });
     }
-    chips("#su-size", [["SMALL", "Small"], ["STANDARD", "Standard"], ["LARGE", "Large"]], () => s.worldSize, (v) => (s.worldSize = v));
-    chips("#su-tone", [["UNFLINCHING", "Unflinching"], ["RESTRAINED", "Restrained"]], () => s.chronicleIntensity, (v) => (s.chronicleIntensity = v));
-    chips("#su-div", [["TRUE_GOD", "True God"], ["FALSE_IDOLS", "False Idols"], ["MIXED", "Mixed"]], () => s.divinity, (v) => (s.divinity = v));
-    chips("#su-myth", [["OFF", "Off"], ["RARE", "Rare"], ["COMMON", "Common"]], () => s.mythic ?? "RARE", (v) => (s.mythic = v));
-    chips("#su-pace", [["0.5", "Slow"], ["1", "Normal"], ["1.6", "Fast"]], () => String(s.eraPace ?? 1), (v) => (s.eraPace = Number(v)));
+    chips("#su-size", [["SMALL", "Small", "A small world: faster, fewer realms"], ["STANDARD", "Standard", "The usual size"], ["LARGE", "Large", "A large world: more continents and realms, slower to simulate"]], () => s.worldSize, (v) => (s.worldSize = v));
+    chips("#su-tone", [["UNFLINCHING", "Unflinching", "The chronicle tells massacres and cruelty plainly"], ["RESTRAINED", "Restrained", "The chronicle softens the worst of history"]], () => s.chronicleIntensity, (v) => (s.chronicleIntensity = v));
+    chips("#su-div", [["TRUE_GOD", "True God", "You are the only god; mortal faiths are about you"], ["FALSE_IDOLS", "False Idols", "Mortals worship gods of their own making, who may rival you"], ["MIXED", "Mixed", "Some faiths are yours, some are idols"]], () => s.divinity, (v) => (s.divinity = v));
+    chips("#su-myth", [["OFF", "Off", "No mythic creatures"], ["RARE", "Rare", "A few griffins, wights and krakens"], ["COMMON", "Common", "Mythic creatures everywhere"]], () => s.mythic ?? "RARE", (v) => (s.mythic = v));
+    chips("#su-pace", [["0.5", "Slow", "Ages linger in bronze and iron"], ["1", "Normal", "The usual pace of discovery"], ["1.6", "Fast", "Reach steam and lightning sooner"]], () => String(s.eraPace ?? 1), (v) => (s.eraPace = Number(v)));
     syncSliders();
   };
 
@@ -219,8 +279,9 @@ export function openSetup(root: HTMLElement, prev: Partial<SimSetup>, randomSeed
     q("#su-go").onclick = () => {
       const n = Number(seed.value.trim());
       s.seed = Number.isFinite(n) && seed.value.trim() !== "" ? Math.abs(Math.floor(n)) : [...seed.value].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 0) % 1e9;
-      const all = PEOPLES.every((p) => peoples.has(p));
-      const out: Partial<SimSetup> = { ...s, wager, nativeRaces: all ? undefined : [...peoples] };
+      const all = PEOPLES.every((p) => peoples.has(p)) && !picked.size;
+      if (s.player && SPECIES[s.player.species]?.pool) picked.add(s.player.species);
+      const out: Partial<SimSetup> = { ...s, wager, nativeRaces: all ? undefined : [...peoples, ...picked] };
       if (all) delete out.nativeRaces;
       root.classList.add("hidden");
       root.innerHTML = "";

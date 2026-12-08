@@ -6,6 +6,8 @@
     <title>Arklandia</title>
     <meta name="claude:search" content="Arklandia is a living fantasy world simulator and god sandbox. Watch peoples, dragons and realms rise and fall on a hex map, read their chronicle, and reach in with god powers. It plays like a history-generating sandbox in the vein of world-builder and colony sims." />
     <link rel="stylesheet" href="/src/ui/style.css" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#101418" />
   </head>
   <body>
     <div id="map"></div>
@@ -32,6 +34,7 @@
         <button id="regen" title="Generate this seed">Go</button>
         <button id="random" class="primary" title="New random world">New world</button>
       </div>
+      <button id="btn-fullscreen" class="group" aria-label="Full screen" aria-pressed="false">⛶</button>
     </header>
 
     <aside id="inspector" class="panel hidden" aria-live="polite"></aside>

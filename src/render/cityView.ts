@@ -10,6 +10,7 @@ import { drawBuilding, drawTower, drawWalls, type Kit, STRUCTURES } from "./arch
 import { realmArms, drawBannerFlag } from "./heraldry";
 import { hash2, mix, pixiPen, prng, shade } from "./pen";
 import { drawGreatWork, drawStructure, drawWaterside } from "./structures";
+import { SPECIES } from "../sim/content";
 
 const BIOME_GROUND = [0x24405c, 0xb8bd86, 0xa7b56b, 0x6a9452, 0x41703f, 0xa3a072, 0x8d867a, 0x4d3b35, 0xb9c3b6, 0xdcc48f, 0x62775a];
 const BURN_TYPES = new Set(["raid", "burning_flight", "weaponized_flight", "rider_attack", "settlement_fell", "pogrom", "revolt", "siege"]);
@@ -549,7 +550,7 @@ export class CityView {
       const s = this.acquire("person");
       s.alpha = 1;
       s.tint = g ? parseInt(g.color.slice(1), 16) : 0xf2ead8;
-      const sc = g?.species === "DWARF" || g?.species === "GOBLIN" ? 0.85 : g?.species === "ORC" ? 1.25 : g?.species === "ELF" ? 1.15 : 1.05;
+      const sc = g?.species === "DWARF" || g?.species === "GOBLIN" ? 0.85 : g?.species === "ORC" ? 1.25 : g?.species === "ELF" ? 1.15 : g && SPECIES[g.species]?.look ? Math.max(0.7, Math.min(1.5, SPECIES[g.species].look!.height * 1.05)) : 1.05;
       s.scale.set(sc);
       s.anchor.set(0.5, 1);
       const p = this.randomPoint(r);

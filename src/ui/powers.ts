@@ -150,7 +150,7 @@ export class PowersUI {
       `<div class="pw-row">${main.map((p) => this.button(p, id)).join("")}` +
       (kind === "character" ? `<button class="pw watch${this.hooks.watching() === id ? " on" : ""}" data-watch="${id}" title="Follow them on the map (F) · free">${this.hooks.watching() === id ? "Watching" : "Watch"}</button>` : "") +
       `</div>` +
-      (rest.length ? `<details class="more"><summary>More powers…</summary><div class="pw-row">${rest.map((p) => this.button(p, id)).join("")}</div></details>` : "") +
+      (rest.length ? `<details class="more"><summary data-tip="The rest of this domain's powers">More powers…</summary><div class="pw-row">${rest.map((p) => this.button(p, id)).join("")}</div></details>` : "") +
       `</div>`;
   }
 
@@ -249,10 +249,10 @@ export class PowersUI {
       `</div>` +
       domains.map((d) => {
         const list = POWERS.filter((p) => p.domain === d);
-        return `<details class="domain"><summary>${esc(d)} <span class="sub">${list.length}</span></summary><ul class="pw-list">${list.map((p) => {
+        return `<details class="domain"><summary data-tip="${esc(`Show or hide the ${list.length} powers over ${d.toLowerCase()}`)}">${esc(d)} <span class="sub">${list.length}</span></summary><ul class="pw-list">${list.map((p) => {
           const direct = p.target === "world" || p.target === "tile";
           return `<li><div><b class="${p.kind}">${esc(p.name)}</b> <span class="sub">${cost(p)} · on ${targetName[p.target] ?? p.target}${p.visible ? "" : " · unseen"}</span><div class="sub">${esc(p.desc)}</div></div>` +
-            (direct ? `<span class="pw-wrap">${paramOf(p) ? `<select data-param-for="${p.id}">${PARAMS[paramOf(p)!].map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join("")}</select>` : ""}<button data-menu-power="${p.id}" ${this.affordable(p) ? "" : "disabled"}>${p.target === "tile" ? "Aim" : "Cast"}</button></span>` : `<span class="sub how">open ${targetName[p.target] ?? "it"}</span>`) +
+            (direct ? `<span class="pw-wrap">${paramOf(p) ? `<select data-param-for="${p.id}" data-tip="${esc(`Choose how ${p.name} is cast`)}">${PARAMS[paramOf(p)!].map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join("")}</select>` : ""}<button data-menu-power="${p.id}" ${this.affordable(p) ? "" : "disabled"} data-tip="${esc(`${p.target === "tile" ? "Aim" : "Cast"} ${p.name} (${cost(p)} favour): ${p.desc}`)}">${p.target === "tile" ? "Aim" : "Cast"}</button></span>` : `<span class="sub how">open ${targetName[p.target] ?? "it"}</span>`) +
             `</li>`;
         }).join("")}</ul></details>`;
       }).join("");

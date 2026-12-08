@@ -36,6 +36,7 @@ export function createCulture(state: SimState, rng: Rng, species: SpeciesId, arc
     codas: [...base.codas],
     placeSuffixes: [...base.placeSuffixes],
     houseStyle: base.houseStyle,
+    houseTails: base.houseTails ? [...base.houseTails] : undefined,
   };
   const picked = archetypeFor(species, biome, rng);
   const known = SPECIES[species].archetypes.find((a) => a.name === archetype);
@@ -84,6 +85,11 @@ function rawHouseName(rng: Rng, c: Culture): string {
       return root + rng.pick(["-skull", "-fang", "-tusk", " Bloodhand", "-maw"]);
     case "warren":
       return root + rng.pick(["-nik", "-snatch", " Grub", "-rot"]);
+    case "tails": {
+      // each of the newer peoples names its Houses with its own words (§39)
+      const t = c.voice.houseTails?.length ? rng.pick(c.voice.houseTails) : "";
+      return t ? root + (rng.chance(0.5) ? t : "-" + t) : root;
+    }
     default:
       return root;
   }

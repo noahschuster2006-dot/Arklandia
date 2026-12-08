@@ -28,6 +28,8 @@ import { PowersUI } from "./ui/powers";
 import { GodBar } from "./ui/godbar";
 import { CatalogPanel } from "./ui/catalog";
 import { showTitle } from "./ui/title";
+import { installTooltips, setTooltips } from "./ui/tooltip";
+import { installFullscreen, setAutoFullscreen } from "./ui/fullscreen";
 import { HeavensPanel } from "./ui/heavensPanel";
 import { SagaUI } from "./ui/sagas";
 import { DuelScene } from "./ui/duelScene";
@@ -42,6 +44,7 @@ import { Music, type MusicFocus } from "./ui/music";
 import { ModsPanel } from "./ui/modsPanel";
 import { Tutorial, TUTORIAL_SETUP } from "./ui/tutorial";
 import type { SetupChoice } from "./ui/setup";
+import { SPECIES } from "./sim/content";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -117,7 +120,7 @@ let tint: Tint = "realm";
 let tintKey = "";
 /** Okabe-Ito colours for the peoples when the colour-blind palette is on (A7) */
 const CVD_PEOPLE: Record<string, string> = { HUMAN: "#E69F00", ELF: "#009E73", DWARF: "#0072B2", ORC: "#D55E00", GOBLIN: "#F0E442", HALF_ELF: "#56B4E9", ORC_MAN: "#CC79A7" };
-const peopleColor = (species: string, fallback: number) => (paletteMode === "cvd" && CVD_PEOPLE[species] ? parseInt(CVD_PEOPLE[species].slice(1), 16) : fallback);
+const peopleColor = (species: string, fallback: number): number => (paletteMode === "cvd" && CVD_PEOPLE[species] ? parseInt(CVD_PEOPLE[species].slice(1), 16) : fallback);
 const tintOf = (f: FactionView | undefined) => (!f ? 0x888888 : tint === "faith" ? f.faithColor : tint === "people" ? peopleColor(f.species, f.speciesColor) : tint === "era" ? ERA_COLORS[Math.max(1, Math.min(6, f.era))] : f.color);
 let lastFaiths: Frame["faiths"] = [];
 const SPECIES_KEY: [string, string, string][] = [
@@ -141,7 +144,7 @@ function renderTintKey() {
     el.innerHTML = `<h3>Eras of knowledge</h3><ul class="key">${[6, 5, 4, 3, 2, 1].map((e) => `<li class="${eras.get(e) ? "" : "faded"}"><span class="swatch" style="background:${hex(ERA_COLORS[e])}"></span>${ERA_LABELS[e]}<span class="sub">${eras.get(e) ?? 0} realm${eras.get(e) === 1 ? "" : "s"}</span></li>`).join("")}</ul>`;
   } else {
     const present = new Set([...factions.values()].map((f) => f.species));
-    el.innerHTML = `<h3>Ruling peoples</h3><ul class="key">${SPECIES_KEY.filter(([, , id]) => present.has(id)).map(([n, c, id]) => `<li><span class="swatch" style="background:${paletteMode === "cvd" ? CVD_PEOPLE[id] : c}"></span>${n}</li>`).join("")}</ul>`;
+    el.innerHTML = `<h3>Ruling peoples</h3><ul class="key">${[...SPECIES_KEY.filter(([, , id]) => present.has(id)), ...[...present].filter((id) => !SPECIES_KEY.some(([, , k]) => k === id) && SPECIES[id]).map((id): [string, string, string] => [SPECIES[id].plural ?? id, SPECIES[id].color ?? "#888888", id])].map(([n, c, id]) => `<li title="${esc(SPECIES[id]?.inspiration ?? "")}"><span class="swatch" style="background:${paletteMode === "cvd" ? CVD_PEOPLE[id] ?? c : c}"></span>${n}</li>`).join("")}</ul>`;
   }
 }
 function redrawRealms() {
@@ -407,7 +410,8 @@ async function seeAs(cultureId: number, announce = true) {
   if (!m) return unsee();
   const first = !seenBy || seenBy.culture !== m.culture;
   seenBy = m;
-  const st = MAP_STYLE[m.species] ?? MAP_STYLE.HUMAN;
+  const ms = SPECIES[m.species]?.mapStyle;
+  const st = MAP_STYLE[m.species] ?? (ms ? { paper: parseInt(ms.paper.slice(1), 16), ink: parseInt(ms.ink.slice(1), 16), label: ms.label } : MAP_STYLE.HUMAN);
   view.setKnown({ known: m.known, ink: st.ink, paper: st.paper });
   if (first || announce) {
     const el = $("seenby");
@@ -722,6 +726,8 @@ const settings = loadSettings();
 let uiScale = 1;
 function applySettings(st: Settings) {
   uiScale = st.ui;
+  setTooltips(st.tooltips !== false);
+  setAutoFullscreen(st.fullscreen !== false);
   document.documentElement.style.setProperty("--ui", String(st.ui));
   document.body.classList.toggle("reduced-motion", st.reducedMotion);
   view.fx.reduced = view.city.reduced = st.reducedMotion;
@@ -1004,6 +1010,8 @@ async function main() {
   codex.onHeavens = () => heavens.toggle(true);
   bindGlobalSearch();
   buildSettings($("settings"), settings, applySettings);
+  installTooltips();
+  installFullscreen(document.getElementById("btn-fullscreen") as HTMLButtonElement | null, settings.fullscreen !== false);
   {
     const mods = new ModsPanel(toast);
     $("settings").addEventListener("click", (e) => {

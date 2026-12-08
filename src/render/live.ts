@@ -7,6 +7,7 @@ import type { World } from "../sim/types";
 import type { LiveView, TownView } from "../sim/view";
 import { mix32 } from "../sim/variety";
 import { DRAGON_H, DRAGON_W, creatureSize, creatureSpec, drawCreature, drawDragon, drawMount, drawPerson, dragonSpec, mountSpec, personSpec, type PersonSpec, type Role } from "./sprites";
+import { SPECIES } from "../sim/content";
 
 type Kind = "villager" | "worker" | "soldier" | "notable" | "creature" | "dragon" | "beast";
 interface Agent {
@@ -54,7 +55,9 @@ function personFrames(spec: PersonSpec): [Texture, Texture] {
   });
 }
 
-const HEIGHT: Record<string, number> = { HUMAN: 1, ELF: 1.08, DWARF: 0.78, ORC: 1.1, GOBLIN: 0.72, HALF_ELF: 1.03, ORC_MAN: 1.06 };
+const HEIGHT_CLASSIC: Record<string, number> = { HUMAN: 1, ELF: 1.08, DWARF: 0.78, ORC: 1.1, GOBLIN: 0.72, HALF_ELF: 1.03, ORC_MAN: 1.06 };
+/** how tall a people stands on the map: the classic table, else the pool people's look.height (§39), kept to a readable range */
+const HEIGHT: Record<string, number> = new Proxy(HEIGHT_CLASSIC, { get: (t, k: string) => t[k] ?? (SPECIES[k]?.look ? Math.max(0.6, Math.min(1.5, SPECIES[k].look!.height)) : undefined) });
 
 function canvasTex(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): Texture {
   const cv = document.createElement("canvas");

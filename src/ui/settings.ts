@@ -13,6 +13,10 @@ export interface Settings {
   /** music and ambient sound volumes, 0..1 (§31) */
   music: number;
   ambient: number;
+  /** enter full screen on the first click (§40.1) */
+  fullscreen: boolean;
+  /** hover tooltips on buttons and controls (§40.2) */
+  tooltips: boolean;
 }
 
 const KEY = "arklandia.settings";
@@ -23,7 +27,7 @@ const FX_LABELS: Record<string, string> = {
 
 export function loadSettings(): Settings {
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-  const def: Settings = { ui: 1, palette: "standard", reducedMotion: reduce, fx: Object.fromEntries(FX_CATEGORIES.map((c) => [c, true])), dayNight: true, scenes: true, music: 0.5, ambient: 0.5 };
+  const def: Settings = { ui: 1, palette: "standard", reducedMotion: reduce, fx: Object.fromEntries(FX_CATEGORIES.map((c) => [c, true])), dayNight: true, scenes: true, music: 0.5, ambient: 0.5, fullscreen: true, tooltips: true };
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return def;
@@ -49,6 +53,8 @@ export function buildSettings(root: HTMLElement, s: Settings, apply: (s: Setting
       <label class="set-row">Interface size
         <select name="ui">${[[0.85, "Small"], [1, "Normal"], [1.15, "Large"], [1.3, "Larger"], [1.5, "Largest"]].map(([v, l]) => `<option value="${v}" ${Number(v) === s.ui ? "selected" : ""}>${l}</option>`).join("")}</select>
       </label>
+      <label class="set-row" data-tip="Browsers allow full screen only after a click: the first click in the game enters it. F or the ⛶ button toggles it."><input type="checkbox" name="fullscreen" ${s.fullscreen !== false ? "checked" : ""}/> Full screen on start</label>
+      <label class="set-row" data-tip="Show a short explanation when the cursor rests on a button"><input type="checkbox" name="tooltips" ${s.tooltips !== false ? "checked" : ""}/> Tooltips</label>
       <label class="set-row"><input type="checkbox" name="cvd" ${s.palette === "cvd" ? "checked" : ""}/> Colour-blind safe map colours</label>
       <label class="set-row"><input type="checkbox" name="reduced" ${s.reducedMotion ? "checked" : ""}/> Reduce motion</label>
       <label class="set-row"><input type="checkbox" name="daynight" ${s.dayNight ? "checked" : ""}/> Day and night in towns</label>
@@ -66,6 +72,8 @@ export function buildSettings(root: HTMLElement, s: Settings, apply: (s: Setting
     if (t.name === "ui") s.ui = Number(t.value);
     else if (t.name === "cvd") s.palette = t.checked ? "cvd" : "standard";
     else if (t.name === "reduced") s.reducedMotion = t.checked;
+    else if (t.name === "fullscreen") s.fullscreen = t.checked;
+    else if (t.name === "tooltips") s.tooltips = t.checked;
     else if (t.name === "daynight") s.dayNight = t.checked;
     else if (t.name === "scenes") s.scenes = t.checked;
     else if (t.name === "music") s.music = Number(t.value);

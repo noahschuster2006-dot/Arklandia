@@ -3,6 +3,8 @@
 // 12×18 (people), up to 18×14 (creatures), 26×16 (dragons), 18×14 (mounts), always crisp ("nearest").
 import { DYES, HAIR_PALETTE, SKIN_STEPS, hsl, jitter, shift, skinTone, toHsl, uniqueDigits } from "../sim/variety";
 import { cultureGear, ARMOUR, lookOf } from "../sim/lookCode";
+import { SPECIES, featuresOf } from "../sim/content";
+import { raceHair } from "./raceFeatures";
 
 const css = (n: number) => "#" + (n >>> 0 & 0xffffff).toString(16).padStart(6, "0");
 const dk = (n: number, k = 0.65) => ((((n >> 16) & 255) * k) << 16) | ((((n >> 8) & 255) * k) << 8) | ((n & 255) * k);
@@ -63,6 +65,9 @@ export function drawPerson(c: Ctx, s: PersonSpec, frame: number, ox = 0, oy = 0)
     hair = HAIR_PALETTE[(L.hairTint * 4 + hairI) % HAIR_PALETTE.length];
   }
   if (sp === "ORC" || sp === "GOBLIN") hair = dk(hair, 0.6);
+  const feats = featuresOf(sp);
+  const rh = raceHair(sp, hair, (hairI % 16) / 16);
+  hair = rh.hair;
   let cloth = DYES[d1], cloth2 = DYES[d2];
   const soldierly = s.role === "soldier" || s.role === "general" || s.role === "hero";
   if (soldierly) cloth = s.realm;
@@ -76,11 +81,13 @@ export function drawPerson(c: Ctx, s: PersonSpec, frame: number, ox = 0, oy = 0)
   const bx = 6 - Math.ceil(bw / 2);
   // cloak behind
   if (outfit === 7 || s.role === "ruler") p(dk(s.role === "ruler" ? s.realm : cloth2, 0.8), bx - 1, 7, bw + 2, 8);
+  if (feats.size) poolBack(p, feats, skin, hair, bx, bw, frame);
   // legs, walking
   const legCol = outfit === 1 || outfit === 2 ? cloth : dk(DYES[(d2 + 17) % DYES.length], 0.55);
   if (frame) p(legCol, 5, 13, 1, 4), p(legCol, 7, 13, 1, 3);
   else p(legCol, 5, 13, 1, 3), p(legCol, 7, 13, 1, 4);
   p(0x2a1e16, frame ? 5 : 7, 16, 1, 1);
+  if (feats.size) poolLegs(p, feats, skin, hair, frame);
   // body
   p(cloth, bx, 7, bw, 6);
   if (outfit === 1) p(cloth, bx, 13, bw, 3); // robe to the feet
@@ -116,7 +123,7 @@ export function drawPerson(c: Ctx, s: PersonSpec, frame: number, ox = 0, oy = 0)
   p(eye, 7, 4);
   // hair by style
   const h = hair;
-  switch (style) {
+  if (!rh.bald) switch (style) {
     case 0: p(h, 4, 1, 4, 2); break;
     case 1: p(dk(skin, 0.9), 4, 2, 4, 1); break;
     case 2: p(h, 4, 1, 4, 2); p(h, 3, 2, 1, 5); p(h, 8, 2, 1, 5); break;
@@ -129,7 +136,8 @@ export function drawPerson(c: Ctx, s: PersonSpec, frame: number, ox = 0, oy = 0)
     default: p(h, 3, 1, 6, 2); p(h, 2, 2); p(h, 9, 2); p(h, 3, 3, 1, 3); p(h, 8, 3, 1, 3);
   }
   // beard
-  const beard = (BEARDED.has(sp) && (s.sex === 1 || sp === "DWARF")) ? (sp === "DWARF" ? Math.max(1, beardI) : beardI) : 0;
+  const br = SPECIES[sp]?.look?.beard;
+  const beard = (br ? br === "all" || (br === "male" && s.sex === 1) : BEARDED.has(sp) && (s.sex === 1 || sp === "DWARF")) ? (sp === "DWARF" ? Math.max(1, beardI) : beardI) : 0;
   if (beard === 1) p(h, 4, 6, 4, 1);
   if (beard === 2) p(h, 4, 5, 4, 3);
   if (beard === 3) p(h, 4, 5, 4, 2), p(h, 5, 7, 1, 2), p(h, 6, 7, 1, 2);
@@ -163,6 +171,7 @@ export function drawPerson(c: Ctx, s: PersonSpec, frame: number, ox = 0, oy = 0)
     case 8: p(cloth2, 4, 0, 4, 2); p(lt(DYES[(d1 + 7) % DYES.length]), 8, 0, 1, 2); break;
     case 9: p(cloth2, 3, 0, 6, 3); p(lt(cloth2), 4, 0, 4, 1); break;
   }
+  if (feats.size) poolHead(p, feats, skin, hair, eye, bx, bw, frame);
   // what they carry
   const wood = 0x7a5a3a, steel = s.era >= 3 ? 0xc8ccd2 : s.era >= 2 ? 0x9a9aa0 : 0xb07a3a;
   const R = bx + bw + 1, Lx = bx - 2;
@@ -475,3 +484,79 @@ export function drawDragon(c: Ctx, s: DragonSpec, frame: number): void {
   p(d, bx + bw - 2, by + 3, 1, 2);
 }
 export const DRAGON_W = 28, DRAGON_H = 16;
+
+// ---- the possible peoples' marks on a map sprite (§39) ------------------------------------------------------------
+type Pix = (col: number | string, x: number, y: number, w?: number, h?: number) => void;
+/** Behind and below the body: wings, a tail, a horse's or a serpent's body. */
+function poolBack(p: Pix, f: ReadonlySet<string>, skin: number, hair: number, bx: number, bw: number, frame: number): void {
+  if (f.has("wings")) {
+    const w = f.has("feathers") || f.has("beak") ? dk(hair, 0.9) : f.has("antennae") ? 0xd8c8a0 : dk(skin, 0.7);
+    const up = frame ? 0 : 1;
+    p(w, bx - 2, 6 + up, 2, 4), p(w, bx - 3, 5 + up, 1, 3);
+    p(w, bx + bw, 6 + up, 2, 4), p(w, bx + bw + 2, 5 + up, 1, 3);
+  }
+  if (f.has("tail") || f.has("cowtail") || f.has("smoketail")) p(f.has("smoketail") ? 0xa8a4b8 : dk(skin, 0.8), bx + bw, 12, 1, 3), p(f.has("smoketail") ? 0xa8a4b8 : dk(skin, 0.8), bx + bw + 1, 14 + frame, 1, 1);
+}
+/** Over the legs: a horse's body for centaur-kin, a coil for serpent-kin, hooves for goat-legged folk. */
+function poolLegs(p: Pix, f: ReadonlySet<string>, skin: number, hair: number, frame: number): void {
+  if (f.has("horsebody")) {
+    const hide = dk(hair, 0.85);
+    p(hide, 1, 12, 10, 3);
+    p(hide, 0, 11 + frame, 1, 3); // tail
+    p(dk(hide, 0.8), 2, 15, 1, 2 + frame), p(dk(hide, 0.8), 4, 15, 1, 3 - frame), p(dk(hide, 0.8), 8, 15, 1, 2 + frame), p(dk(hide, 0.8), 10, 15, 1, 3 - frame);
+  } else if (f.has("serpentbody")) {
+    p(0, 4, 13, 4, 5);
+    p(skin, 4, 13, 4, 2), p(skin, 3 + frame, 15, 5, 1), p(skin, 5 - frame, 16, 5, 1), p(lt(skin), 5, 13, 2, 2);
+  } else if (f.has("goatlegs")) p(dk(hair, 0.7), 5, 13, 1, 3), p(dk(hair, 0.7), 7, 13, 1, 3), p(0x2a1e16, 5, 16), p(0x2a1e16, 7, 16);
+}
+/** The head: ears, horns, snout or beak, odd eyes, living hair, a cap or halo. Drawn over the headwear. */
+function poolHead(p: Pix, f: ReadonlySet<string>, skin: number, hair: number, eye: number, bx: number, bw: number, frame: number): void {
+  const horn = 0xe0d4b8, fur = f.has("fur") ? dk(skin, 0.9) : skin;
+  if (f.has("catears") || f.has("foxears") || f.has("wolfears") || f.has("batears") || f.has("jackalears")) {
+    p(fur, 4, 1), p(fur, 7, 1);
+    p(fur, 4, 0), p(fur, 7, 0);
+    if (f.has("jackalears") || f.has("batears")) p(fur, 3, 0), p(fur, 8, 0);
+    p(0xd89890, 4, 1), p(0xd89890, 7, 1);
+  }
+  if (f.has("longears")) p(fur, 4, -2, 1, 4), p(fur, 7, -2, 1, 4), p(0xd89890, 4, -1, 1, 2), p(0xd89890, 7, -1, 1, 2);
+  if (f.has("deerears")) p(fur, 2, 3, 2, 1), p(fur, 8, 3, 2, 1);
+  if (f.has("fins")) p(lt(skin), 3, 3, 1, 2), p(lt(skin), 8, 3, 1, 2), p(lt(skin), 2, 2), p(lt(skin), 9, 2);
+  if (f.has("bullhorns")) p(horn, 2, 2), p(horn, 9, 2), p(horn, 2, 1), p(horn, 9, 1), p(horn, 3, 2), p(horn, 8, 2);
+  if (f.has("horns")) p(horn, 4, 0), p(horn, 7, 0), p(horn, 4, -1), p(horn, 7, -1);
+  if (f.has("smallhorns")) p(horn, 4, 1), p(horn, 7, 1);
+  if (f.has("ramhorns")) p(horn, 3, 2, 1, 3), p(horn, 8, 2, 1, 3), p(horn, 2, 3), p(horn, 9, 3);
+  if (f.has("antlers")) p(0xb89a70, 3, 0, 1, 2), p(0xb89a70, 8, 0, 1, 2), p(0xb89a70, 2, -1), p(0xb89a70, 4, -1), p(0xb89a70, 7, -1), p(0xb89a70, 9, -1);
+  if (f.has("antennae")) p(dk(skin, 0.5), 5, 0), p(dk(skin, 0.5), 6, 0), p(dk(skin, 0.5), 4, -1), p(dk(skin, 0.5), 7, -1);
+  if (f.has("nosehorn")) p(horn, 6, 4), p(horn, 6, 3);
+  if (f.has("cap")) p(0xb83a2a, 3, 0, 6, 2), p(0xb83a2a, 2, 1, 8, 1), p(0xf4eee0, 4, 0), p(0xf4eee0, 7, 1);
+  if (f.has("petals")) p(0xe85a8a, 3, 1), p(0xe85a8a, 8, 1), p(0xe85a8a, 4, 0), p(0xe85a8a, 7, 0), p(0xe85a8a, 5, 0, 2, 1);
+  if (f.has("flower")) p(0xf0d040, 7, 1), p(0xe85a8a, 8, 1);
+  if (f.has("quills") || f.has("spines")) p(f.has("quills") ? 0xeae2d2 : dk(skin), 3, 0), p(f.has("quills") ? 0xeae2d2 : dk(skin), 5, -1), p(f.has("quills") ? 0xeae2d2 : dk(skin), 7, -1), p(f.has("quills") ? 0xeae2d2 : dk(skin), 9, 0);
+  if (f.has("snakehair")) p(0x4a7a3a, 3, 1), p(0x4a7a3a, 5, 0), p(0x6a8a3a, 7, 0), p(0x4a7a3a, 8, 1), p(0x4a7a3a, 2, 2);
+  if (f.has("flamehair")) p(0xff7a1a, 4, 0, 4, 2), p(0xffd04a, 5, -1 + frame), p(0xffd04a, 7, -frame);
+  if (f.has("mane")) p(hair, 3, 1, 6, 1), p(hair, 3, 2, 1, 5), p(hair, 8, 2, 1, 5), p(hair, 2, 3, 1, 3), p(hair, 9, 3, 1, 3);
+  if (f.has("halo")) p(0xffe08a, 4, -1, 4, 1);
+  if (f.has("hood")) p(dk(skin, 0.8), 2, 2, 1, 5), p(dk(skin, 0.8), 9, 2, 1, 5);
+  if (f.has("dishhead")) p(0x78b4dc, 4, 1, 4, 1);
+  // the face
+  if (f.has("stripes")) p(dk(skin, 0.45), 4, 3), p(dk(skin, 0.45), 7, 5);
+  if (f.has("spots")) p(dk(skin, 0.6), 4, 5), p(dk(skin, 0.6), 7, 3);
+  if (f.has("glow") || f.has("starspeckle")) p(0xfff4c0, 4, 2);
+  if (f.has("cyclops") || f.has("blankface")) p(skin, 5, 4), p(skin, 7, 4), !f.has("blankface") && p(eye, 6, 4);
+  if (f.has("manyeyes")) p(eye, 5, 3), p(eye, 7, 3);
+  if (f.has("bigeyes")) p(0xf4efe6, 5, 3), p(0xf4efe6, 7, 3);
+  if (f.has("mask")) p(dk(skin, 0.4), 4, 4, 4, 1), p(eye, 5, 4), p(eye, 7, 4);
+  if (f.has("snout")) p(lt(skin, 0.2), 5, 5, 2, 2), p(0x1a1410, 5, 5, 2, 1);
+  if (f.has("beak")) p(0xd8a030, 5, 5, 2, 1), p(0xd8a030, 6, 6), p(0xb07a20, 6, 7);
+  if (f.has("trunk")) p(skin, 6, 5, 1, 4), p(skin, 7, 8);
+  if (f.has("tusks")) p(0xefe6cf, 4, 6), p(0xefe6cf, 7, 6), p(0xefe6cf, 4, 7), p(0xefe6cf, 7, 7);
+  if (f.has("fangs")) p(0xf6f0e4, 5, 6), p(0xf6f0e4, 6, 6);
+  if (f.has("mandibles")) p(dk(skin, 0.45), 4, 6), p(dk(skin, 0.45), 7, 6), p(dk(skin, 0.45), 5, 7), p(dk(skin, 0.45), 6, 7);
+  if (f.has("tentacles")) p(dk(skin, 0.85), 4, 7, 1, 2), p(dk(skin, 0.85), 6, 7, 1, 2 + frame), p(dk(skin, 0.85), 8, 7, 1, 2);
+  if (f.has("whiskers")) p(0xeae2d2, 3, 5), p(0xeae2d2, 8, 5);
+  if (f.has("gills")) p(dk(skin, 0.6), 4, 6), p(dk(skin, 0.6), 7, 6);
+  if (f.has("veil")) p("rgba(230,226,240,0.6)", 4, 5, 4, 2);
+  if (f.has("fourarms")) p(skin, bx - 2, 10 - frame, 1, 2), p(skin, bx + bw + 1, 9 + frame, 1, 2);
+  if (f.has("shell")) p(dk(skin, 0.7), bx, 7, bw, 1);
+  if (f.has("crystals")) p(0xc8e6ff, 4, 1), p(0xc8e6ff, 7, 2);
+}
