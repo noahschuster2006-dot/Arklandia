@@ -10,7 +10,7 @@ import type { GodView } from "../sim/view";
 import { esc } from "./entityInspector";
 import type { SimClient } from "./simClient";
 
-interface PowerDef {
+export interface PowerDef {
   id: string;
   name: string;
   domain: string;
@@ -22,10 +22,10 @@ interface PowerDef {
   hotkey?: string;
   desc: string;
 }
-const POWERS = powerData.powers as PowerDef[];
-const BY_ID: Record<string, PowerDef> = Object.fromEntries(POWERS.map((p) => [p.id, p]));
-const TIERS = powerData.tiers as Record<string, { name: string; cost: number }>;
-const cost = (p: PowerDef) => TIERS[p.tier]?.cost ?? 0;
+export const POWERS = powerData.powers as PowerDef[];
+export const BY_ID: Record<string, PowerDef> = Object.fromEntries(POWERS.map((p) => [p.id, p]));
+export const TIERS = powerData.tiers as Record<string, { name: string; cost: number }>;
+export const cost = (p: PowerDef) => TIERS[p.tier]?.cost ?? 0;
 /** the Ledger's first row for each kind of target: the acts a god reaches for most */
 const LEDGER: Record<string, string[]> = {
   character: ["champion", "prophet", "bless", "curse", "heal", "smite", "inspire", "dream"],
@@ -35,7 +35,7 @@ const LEDGER: Record<string, string[]> = {
 
 const TRAITS: [string, string][] = [["COURAGE", "Courage"], ["CUNNING", "Cunning"], ["ANIMAL", "Animal affinity"], ["CURIOSITY", "Curiosity"], ["AMBITION", "Ambition"], ["LEADERSHIP", "Leadership"], ["PIETY", "Piety"], ["EMPATHY", "Empathy"]];
 /** the choices offered for each kind of parameter */
-const PARAMS: Record<string, [string, string][]> = {
+export const PARAMS: Record<string, [string, string][]> = {
   trait: TRAITS.flatMap(([id, n]) => [[`${id}:+`, `more ${n.toLowerCase()}`], [`${id}:-`, `less ${n.toLowerCase()}`]] as [string, string][]),
   element: (magicData.elements as { id: string; name: string }[]).map((e) => [e.id, e.name]),
   species: (speciesData.species as { id: string; name: string }[]).map((s) => [s.id, s.name]),
@@ -46,7 +46,7 @@ const PARAMS: Record<string, [string, string][]> = {
   quest: [["", "no task"], ...(powerData.quests as { id: string; name: string }[]).map((q) => [q.id, q.name] as [string, string])],
 };
 /** the champion's optional task is chosen like a parameter */
-const paramOf = (p: PowerDef) => (p.id === "champion" ? "quest" : p.param);
+export const paramOf = (p: PowerDef) => (p.id === "champion" ? "quest" : p.param);
 
 export interface PowersHooks {
   toast: (text: string) => void;

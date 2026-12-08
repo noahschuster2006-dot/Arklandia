@@ -7,7 +7,7 @@ import { Rng, hashSeed } from "./rng";
 import type { Culture, SimState } from "./state";
 import { Biome } from "./types";
 import { personName, placeName } from "./culture";
-import { ARCHETYPES, creaturesOf } from "./systems/creatures";
+import { allArchetypes, archOf, creaturesOf } from "./systems/creatures";
 import { heavensOf } from "./systems/pantheons";
 import { SPECIES } from "./content";
 
@@ -74,13 +74,14 @@ export function bestiaryOf(state: SimState, scope: "culture" | "faith", id: numb
   const creatures: BestiaryEntry[] = [];
   for (const c of creaturesOf(state).list) {
     if (!townIds.has(c.home)) continue;
-    const a = ARCHETYPES.find((x) => x.id === c.arch);
+    const a = archOf(state, c.arch);
     creatures.push({
       name: title(c.name), year: c.born, real: { kind: "creature", id: c.id, label: c.name },
       text: `${a ? title(a.name) + ": " + a.desc + ". " : ""}${c.died < 0 ? `It lives still${c.kills ? `, and has killed ${c.kills}` : ""}.` : `It ${c.deathCause} in Year ${c.died}.`}`,
     });
   }
-  const archW = (r: Rng) => r.weighted(ARCHETYPES, ARCHETYPES.map((a) => 1 + a.biomes.reduce((s, b) => s + (biomes[b] ?? 0), 0) * 0.5));
+  const ARCHS = allArchetypes(state);
+  const archW = (r: Rng) => r.weighted(ARCHS, ARCHS.map((a) => 1 + a.biomes.reduce((s, b) => s + (biomes[b] ?? 0), 0) * 0.5));
   const tell = (r: Rng, cul: Culture, isShared: boolean): BestiaryEntry => {
     const a = archW(r);
     const n = word(r, cul);

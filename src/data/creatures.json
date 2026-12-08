@@ -1,5 +1,5 @@
 {
- "_comment": "Mythical creatures (\u00a735.3) and bestiary grammar (\u00a735.4).",
+ "_comment": "Mythical creatures (§35.3) and bestiary grammar (§35.4).",
  "archetypes": [
   {
    "id": "griffin",
@@ -1175,6 +1175,1167 @@
     "WAR"
    ],
    "desc": "a boar as big as a hut that ruins whole valleys"
+  },
+  {
+   "id": "wyvern",
+   "name": "wyvern",
+   "plan": "avian",
+   "tags": [
+    "avian",
+    "fierce",
+    "mountain"
+   ],
+   "biomes": [
+    "HIGH_MOUNTAINS",
+    "HILLS"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.6,
+   "unique": false,
+   "life": 120,
+   "domains": [
+    "SKY"
+   ],
+   "desc": "a two-legged lesser cousin of dragons, with a poisoned tail"
+  },
+  {
+   "id": "cockatrice",
+   "name": "cockatrice",
+   "plan": "avian",
+   "tags": [
+    "avian",
+    "eerie"
+   ],
+   "biomes": [
+    "PLAINS",
+    "DESERT"
+   ],
+   "origin": "both",
+   "kind": "raider",
+   "danger": 0.5,
+   "unique": false,
+   "life": 60,
+   "domains": [
+    "DEATH"
+   ],
+   "desc": "hatched from a cock's egg under a toad, its glance turns flesh to stone"
+  },
+  {
+   "id": "lamia",
+   "name": "lamia",
+   "plan": "serpent",
+   "tags": [
+    "serpent",
+    "person",
+    "eerie"
+   ],
+   "biomes": [
+    "DESERT",
+    "SWAMP"
+   ],
+   "origin": "both",
+   "kind": "trickster",
+   "danger": 0.5,
+   "unique": false,
+   "life": 300,
+   "domains": [
+    "DEATH",
+    "MAGIC"
+   ],
+   "desc": "half woman, half serpent, she lures travellers to her ruined court"
+  },
+  {
+   "id": "minotaur",
+   "name": "minotaur",
+   "plan": "biped",
+   "tags": [
+    "beast",
+    "fierce",
+    "underground"
+   ],
+   "biomes": [
+    "HILLS",
+    "HIGH_MOUNTAINS"
+   ],
+   "origin": "both",
+   "kind": "raider",
+   "danger": 0.7,
+   "unique": true,
+   "life": 400,
+   "domains": [
+    "WAR"
+   ],
+   "desc": "a bull-headed giant who guards a maze of old stone"
+  },
+  {
+   "id": "gorgon",
+   "name": "gorgon",
+   "plan": "biped",
+   "tags": [
+    "person",
+    "serpent",
+    "eerie"
+   ],
+   "biomes": [
+    "COAST",
+    "DESERT"
+   ],
+   "origin": "divine",
+   "kind": "guardian",
+   "danger": 0.8,
+   "unique": true,
+   "life": 900,
+   "domains": [
+    "DEATH",
+    "SEA"
+   ],
+   "desc": "her hair is living snakes and her gaze makes statues of the brave"
+  },
+  {
+   "id": "satyr",
+   "name": "satyr",
+   "plan": "biped",
+   "tags": [
+    "beast",
+    "gentle",
+    "forest"
+   ],
+   "biomes": [
+    "FOREST",
+    "HILLS"
+   ],
+   "origin": "land",
+   "kind": "trickster",
+   "danger": 0.2,
+   "unique": false,
+   "life": 200,
+   "domains": [
+    "HARVEST"
+   ],
+   "desc": "goat-legged piper of the vineyards, drunk on music"
+  },
+  {
+   "id": "nymph",
+   "name": "river nymph",
+   "plan": "biped",
+   "tags": [
+    "person",
+    "gentle",
+    "aquatic"
+   ],
+   "biomes": [
+    "FOREST",
+    "COAST"
+   ],
+   "origin": "both",
+   "kind": "boon",
+   "danger": 0.1,
+   "unique": false,
+   "life": 500,
+   "domains": [
+    "SEA",
+    "HARVEST"
+   ],
+   "desc": "a spirit of springs who blesses wells and drowns the faithless"
+  },
+  {
+   "id": "kelpie",
+   "name": "kelpie",
+   "plan": "quadruped",
+   "tags": [
+    "beast",
+    "aquatic",
+    "eerie"
+   ],
+   "biomes": [
+    "SWAMP",
+    "COAST"
+   ],
+   "origin": "land",
+   "kind": "trickster",
+   "danger": 0.5,
+   "unique": false,
+   "life": 250,
+   "domains": [
+    "SEA"
+   ],
+   "desc": "a water-horse that lets riders mount, then gallops into the loch"
+  },
+  {
+   "id": "nuckelavee",
+   "name": "nuckelavee",
+   "plan": "quadruped",
+   "tags": [
+    "beast",
+    "eerie",
+    "fierce",
+    "aquatic"
+   ],
+   "biomes": [
+    "COAST",
+    "TUNDRA"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.8,
+   "unique": true,
+   "life": 500,
+   "domains": [
+    "DEATH",
+    "SEA"
+   ],
+   "desc": "a skinless horse-man from the sea whose breath brings murrain"
+  },
+  {
+   "id": "draugr",
+   "name": "draugr",
+   "plan": "biped",
+   "tags": [
+    "person",
+    "eerie",
+    "DEATH"
+   ],
+   "biomes": [
+    "TUNDRA",
+    "HILLS"
+   ],
+   "origin": "both",
+   "kind": "raider",
+   "danger": 0.5,
+   "unique": false,
+   "life": 300,
+   "domains": [
+    "DEATH",
+    "ANCESTOR"
+   ],
+   "desc": "a dead chieftain risen from his barrow to guard his gold"
+  },
+  {
+   "id": "jotunn",
+   "name": "jotunn",
+   "plan": "colossal",
+   "tags": [
+    "colossal",
+    "fierce",
+    "tundra"
+   ],
+   "biomes": [
+    "TUNDRA",
+    "HIGH_MOUNTAINS"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.8,
+   "unique": true,
+   "life": 1200,
+   "domains": [
+    "SKY"
+   ],
+   "desc": "a mountain-tall giant of frost and old quarrels"
+  },
+  {
+   "id": "fenrir",
+   "name": "great wolf",
+   "plan": "quadruped",
+   "tags": [
+    "beast",
+    "fierce",
+    "colossal"
+   ],
+   "biomes": [
+    "TUNDRA",
+    "DEEP_FOREST"
+   ],
+   "origin": "divine",
+   "kind": "raider",
+   "danger": 0.9,
+   "unique": true,
+   "life": 800,
+   "domains": [
+    "WAR",
+    "DEATH"
+   ],
+   "desc": "a wolf grown so vast the gods themselves fear its jaws"
+  },
+  {
+   "id": "qilin",
+   "name": "qilin",
+   "plan": "quadruped",
+   "tags": [
+    "beast",
+    "noble",
+    "gentle"
+   ],
+   "biomes": [
+    "PLAINS",
+    "FOREST"
+   ],
+   "origin": "divine",
+   "kind": "boon",
+   "danger": 0.0,
+   "unique": true,
+   "life": 1000,
+   "domains": [
+    "SKY",
+    "HEARTH"
+   ],
+   "desc": "a scaled, gentle beast that walks only where a just ruler reigns"
+  },
+  {
+   "id": "fenghuang",
+   "name": "fenghuang",
+   "plan": "avian",
+   "tags": [
+    "avian",
+    "noble",
+    "SUN"
+   ],
+   "biomes": [
+    "HILLS",
+    "FOREST"
+   ],
+   "origin": "divine",
+   "kind": "boon",
+   "danger": 0.0,
+   "unique": true,
+   "life": 1000,
+   "domains": [
+    "SKY"
+   ],
+   "desc": "a bird of five colours that comes in ages of peace"
+  },
+  {
+   "id": "baku",
+   "name": "baku",
+   "plan": "quadruped",
+   "tags": [
+    "beast",
+    "gentle",
+    "MAGIC"
+   ],
+   "biomes": [
+    "FOREST",
+    "HILLS"
+   ],
+   "origin": "both",
+   "kind": "boon",
+   "danger": 0.0,
+   "unique": false,
+   "life": 400,
+   "domains": [
+    "MAGIC"
+   ],
+   "desc": "a long-snouted beast that eats nightmares"
+  },
+  {
+   "id": "tengu",
+   "name": "tengu",
+   "plan": "biped",
+   "tags": [
+    "avian",
+    "person",
+    "mountain"
+   ],
+   "biomes": [
+    "HIGH_MOUNTAINS",
+    "DEEP_FOREST"
+   ],
+   "origin": "land",
+   "kind": "trickster",
+   "danger": 0.4,
+   "unique": false,
+   "life": 600,
+   "domains": [
+    "WAR",
+    "MAGIC"
+   ],
+   "desc": "a crow-faced swordmaster of the high woods who humbles the proud"
+  },
+  {
+   "id": "kappa",
+   "name": "kappa",
+   "plan": "biped",
+   "tags": [
+    "aquatic",
+    "person",
+    "swamp"
+   ],
+   "biomes": [
+    "SWAMP",
+    "COAST"
+   ],
+   "origin": "land",
+   "kind": "trickster",
+   "danger": 0.3,
+   "unique": false,
+   "life": 150,
+   "domains": [
+    "SEA"
+   ],
+   "desc": "a river-imp with a bowl of water in its head; it bows if you bow"
+  },
+  {
+   "id": "oni",
+   "name": "oni",
+   "plan": "biped",
+   "tags": [
+    "person",
+    "fierce",
+    "mountain"
+   ],
+   "biomes": [
+    "HIGH_MOUNTAINS",
+    "VOLCANIC_CALDERA"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.7,
+   "unique": false,
+   "life": 500,
+   "domains": [
+    "WAR",
+    "FIRE"
+   ],
+   "desc": "a horned, red-skinned ogre with an iron club"
+  },
+  {
+   "id": "rakshasa",
+   "name": "rakshasa",
+   "plan": "biped",
+   "tags": [
+    "person",
+    "eerie",
+    "MAGIC"
+   ],
+   "biomes": [
+    "DEEP_FOREST",
+    "DESERT"
+   ],
+   "origin": "both",
+   "kind": "trickster",
+   "danger": 0.6,
+   "unique": false,
+   "life": 700,
+   "domains": [
+    "MAGIC",
+    "DEATH"
+   ],
+   "desc": "a shape-changing demon who wears the faces of the dead"
+  },
+  {
+   "id": "garuda",
+   "name": "garuda",
+   "plan": "avian",
+   "tags": [
+    "avian",
+    "noble",
+    "colossal"
+   ],
+   "biomes": [
+    "HIGH_MOUNTAINS"
+   ],
+   "origin": "divine",
+   "kind": "guardian",
+   "danger": 0.6,
+   "unique": true,
+   "life": 1500,
+   "domains": [
+    "SKY"
+   ],
+   "desc": "a golden eagle-king, sworn enemy of serpents"
+  },
+  {
+   "id": "makara",
+   "name": "makara",
+   "plan": "aquatic",
+   "tags": [
+    "aquatic",
+    "serpent"
+   ],
+   "biomes": [
+    "COAST",
+    "OCEAN"
+   ],
+   "origin": "both",
+   "kind": "guardian",
+   "danger": 0.5,
+   "unique": false,
+   "life": 400,
+   "domains": [
+    "SEA"
+   ],
+   "desc": "half crocodile, half fish, it guards river-mouths and temple gates"
+  },
+  {
+   "id": "simurgh",
+   "name": "simurgh",
+   "plan": "avian",
+   "tags": [
+    "avian",
+    "noble",
+    "gentle"
+   ],
+   "biomes": [
+    "HIGH_MOUNTAINS",
+    "DESERT"
+   ],
+   "origin": "divine",
+   "kind": "boon",
+   "danger": 0.0,
+   "unique": true,
+   "life": 2000,
+   "domains": [
+    "MAGIC",
+    "HEARTH"
+   ],
+   "desc": "a vast wise bird that has seen the world destroyed three times"
+  },
+  {
+   "id": "djinn",
+   "name": "djinn",
+   "plan": "amorphous",
+   "tags": [
+    "eerie",
+    "MAGIC",
+    "desert"
+   ],
+   "biomes": [
+    "DESERT"
+   ],
+   "origin": "both",
+   "kind": "trickster",
+   "danger": 0.5,
+   "unique": false,
+   "life": 1500,
+   "domains": [
+    "MAGIC",
+    "FIRE"
+   ],
+   "desc": "a being of smokeless fire that grants wishes crooked"
+  },
+  {
+   "id": "ghoul",
+   "name": "ghoul",
+   "plan": "biped",
+   "tags": [
+    "person",
+    "eerie",
+    "desert"
+   ],
+   "biomes": [
+    "DESERT",
+    "SWAMP"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.5,
+   "unique": false,
+   "life": 200,
+   "domains": [
+    "DEATH"
+   ],
+   "desc": "it digs up the dead at night and wears their shrouds"
+  },
+  {
+   "id": "lammasu",
+   "name": "lammasu",
+   "plan": "quadruped",
+   "tags": [
+    "beast",
+    "noble",
+    "colossal"
+   ],
+   "biomes": [
+    "DESERT",
+    "PLAINS"
+   ],
+   "origin": "divine",
+   "kind": "guardian",
+   "danger": 0.4,
+   "unique": true,
+   "life": 3000,
+   "domains": [
+    "SKY",
+    "SCRIBE"
+   ],
+   "desc": "a winged bull with a crowned man's head who guards city gates"
+  },
+  {
+   "id": "ahuizotl",
+   "name": "ahuizotl",
+   "plan": "quadruped",
+   "tags": [
+    "beast",
+    "aquatic",
+    "fierce"
+   ],
+   "biomes": [
+    "SWAMP",
+    "COAST"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.5,
+   "unique": false,
+   "life": 150,
+   "domains": [
+    "SEA"
+   ],
+   "desc": "a dog-like water-beast with a hand at the end of its tail"
+  },
+  {
+   "id": "feathered_serpent",
+   "name": "feathered serpent",
+   "plan": "serpent",
+   "tags": [
+    "serpent",
+    "avian",
+    "noble"
+   ],
+   "biomes": [
+    "DEEP_FOREST",
+    "COAST"
+   ],
+   "origin": "divine",
+   "kind": "boon",
+   "danger": 0.2,
+   "unique": true,
+   "life": 2000,
+   "domains": [
+    "SKY",
+    "SCRIBE"
+   ],
+   "desc": "a plumed serpent who taught the first calendars"
+  },
+  {
+   "id": "chupacabra",
+   "name": "goat-sucker",
+   "plan": "quadruped",
+   "tags": [
+    "beast",
+    "eerie"
+   ],
+   "biomes": [
+    "DESERT",
+    "PLAINS"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.3,
+   "unique": false,
+   "life": 40,
+   "domains": [
+    "DEATH"
+   ],
+   "desc": "a spined night-beast that drains the herds"
+  },
+  {
+   "id": "anansi",
+   "name": "web-spinner",
+   "plan": "insectile",
+   "tags": [
+    "insectile",
+    "MAGIC"
+   ],
+   "biomes": [
+    "FOREST",
+    "PLAINS"
+   ],
+   "origin": "divine",
+   "kind": "trickster",
+   "danger": 0.2,
+   "unique": true,
+   "life": 2000,
+   "domains": [
+    "TRADE",
+    "SCRIBE"
+   ],
+   "desc": "a spider who owns all the stories in the world"
+  },
+  {
+   "id": "mokele",
+   "name": "mokele-mbembe",
+   "plan": "colossal",
+   "tags": [
+    "colossal",
+    "aquatic",
+    "swamp"
+   ],
+   "biomes": [
+    "SWAMP"
+   ],
+   "origin": "land",
+   "kind": "guardian",
+   "danger": 0.6,
+   "unique": true,
+   "life": 800,
+   "domains": [
+    "SEA"
+   ],
+   "desc": "a long-necked river-giant that overturns canoes"
+  },
+  {
+   "id": "bake_cat",
+   "name": "two-tailed cat",
+   "plan": "quadruped",
+   "tags": [
+    "beast",
+    "eerie",
+    "MAGIC"
+   ],
+   "biomes": [
+    "PLAINS",
+    "FOREST"
+   ],
+   "origin": "land",
+   "kind": "trickster",
+   "danger": 0.2,
+   "unique": false,
+   "life": 120,
+   "domains": [
+    "MAGIC"
+   ],
+   "desc": "a cat that grew old enough to walk on two legs and raise the dead"
+  },
+  {
+   "id": "rusalka",
+   "name": "rusalka",
+   "plan": "biped",
+   "tags": [
+    "person",
+    "aquatic",
+    "eerie"
+   ],
+   "biomes": [
+    "SWAMP",
+    "FOREST"
+   ],
+   "origin": "land",
+   "kind": "trickster",
+   "danger": 0.4,
+   "unique": false,
+   "life": 300,
+   "domains": [
+    "SEA",
+    "DEATH"
+   ],
+   "desc": "a drowned maiden who tickles swimmers to death"
+  },
+  {
+   "id": "leshy",
+   "name": "leshy",
+   "plan": "biped",
+   "tags": [
+    "person",
+    "forest",
+    "gentle"
+   ],
+   "biomes": [
+    "DEEP_FOREST"
+   ],
+   "origin": "land",
+   "kind": "guardian",
+   "danger": 0.3,
+   "unique": false,
+   "life": 1000,
+   "domains": [
+    "HARVEST"
+   ],
+   "desc": "the forest lord, tall as trees, who leads trespassers in circles"
+  },
+  {
+   "id": "firebird",
+   "name": "firebird",
+   "plan": "avian",
+   "tags": [
+    "avian",
+    "FIRE",
+    "noble"
+   ],
+   "biomes": [
+    "FOREST",
+    "VOLCANIC_CALDERA"
+   ],
+   "origin": "both",
+   "kind": "boon",
+   "danger": 0.1,
+   "unique": true,
+   "life": 700,
+   "domains": [
+    "FIRE"
+   ],
+   "desc": "its feathers glow like coals; a single plume lights a hall"
+  },
+  {
+   "id": "zmey",
+   "name": "three-headed zmey",
+   "plan": "drake",
+   "tags": [
+    "DRAGON",
+    "fierce",
+    "mountain"
+   ],
+   "biomes": [
+    "HIGH_MOUNTAINS",
+    "HILLS"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.8,
+   "unique": false,
+   "life": 400,
+   "domains": [
+    "FIRE",
+    "WAR"
+   ],
+   "desc": "a lesser three-headed drake that demands maidens and gold"
+  },
+  {
+   "id": "taniwha",
+   "name": "taniwha",
+   "plan": "aquatic",
+   "tags": [
+    "aquatic",
+    "serpent",
+    "noble"
+   ],
+   "biomes": [
+    "COAST",
+    "OCEAN"
+   ],
+   "origin": "both",
+   "kind": "guardian",
+   "danger": 0.5,
+   "unique": false,
+   "life": 1200,
+   "domains": [
+    "SEA",
+    "ANCESTOR"
+   ],
+   "desc": "a guardian of river and reef, kindly to its own people"
+  },
+  {
+   "id": "adlet",
+   "name": "adlet",
+   "plan": "biped",
+   "tags": [
+    "beast",
+    "person",
+    "tundra",
+    "fierce"
+   ],
+   "biomes": [
+    "TUNDRA"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.5,
+   "unique": false,
+   "life": 90,
+   "domains": [
+    "WAR"
+   ],
+   "desc": "a dog-legged hunter of the ice"
+  },
+  {
+   "id": "qalupalik",
+   "name": "qalupalik",
+   "plan": "aquatic",
+   "tags": [
+    "aquatic",
+    "person",
+    "eerie"
+   ],
+   "biomes": [
+    "COAST",
+    "TUNDRA"
+   ],
+   "origin": "land",
+   "kind": "trickster",
+   "danger": 0.4,
+   "unique": false,
+   "life": 300,
+   "domains": [
+    "SEA"
+   ],
+   "desc": "a green-skinned sea-hag who takes children who wander to the ice-edge"
+  },
+  {
+   "id": "amarok",
+   "name": "amarok",
+   "plan": "quadruped",
+   "tags": [
+    "beast",
+    "fierce",
+    "tundra"
+   ],
+   "biomes": [
+    "TUNDRA"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.6,
+   "unique": true,
+   "life": 500,
+   "domains": [
+    "WAR"
+   ],
+   "desc": "a giant lone wolf that hunts those who hunt at night"
+  },
+  {
+   "id": "bunyan_ox",
+   "name": "great blue ox",
+   "plan": "colossal",
+   "tags": [
+    "colossal",
+    "beast",
+    "gentle"
+   ],
+   "biomes": [
+    "FOREST",
+    "PLAINS"
+   ],
+   "origin": "land",
+   "kind": "boon",
+   "danger": 0.1,
+   "unique": true,
+   "life": 300,
+   "domains": [
+    "HARVEST"
+   ],
+   "desc": "an ox so big its footprints became lakes"
+  },
+  {
+   "id": "will_o_wisp_queen",
+   "name": "lantern queen",
+   "plan": "amorphous",
+   "tags": [
+    "eerie",
+    "swamp",
+    "MAGIC"
+   ],
+   "biomes": [
+    "SWAMP"
+   ],
+   "origin": "land",
+   "kind": "trickster",
+   "danger": 0.4,
+   "unique": true,
+   "life": 900,
+   "domains": [
+    "MAGIC",
+    "DEATH"
+   ],
+   "desc": "mother of all marsh-lights, who keeps the souls she leads astray"
+  },
+  {
+   "id": "barghest",
+   "name": "barghest",
+   "plan": "quadruped",
+   "tags": [
+    "beast",
+    "eerie",
+    "DEATH"
+   ],
+   "biomes": [
+    "HILLS",
+    "PLAINS"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.5,
+   "unique": false,
+   "life": 300,
+   "domains": [
+    "DEATH"
+   ],
+   "desc": "a black dog with eyes like saucers whose howl foretells a death"
+  },
+  {
+   "id": "cait_sith",
+   "name": "cait sith",
+   "plan": "quadruped",
+   "tags": [
+    "beast",
+    "eerie",
+    "MAGIC"
+   ],
+   "biomes": [
+    "HILLS",
+    "HIGH_MOUNTAINS"
+   ],
+   "origin": "land",
+   "kind": "trickster",
+   "danger": 0.2,
+   "unique": false,
+   "life": 400,
+   "domains": [
+    "DEATH",
+    "MAGIC"
+   ],
+   "desc": "a black cat big as a dog who steals souls before the gods can claim them"
+  },
+  {
+   "id": "roc_hatchling",
+   "name": "thunder-roc",
+   "plan": "avian",
+   "tags": [
+    "avian",
+    "colossal",
+    "SKY"
+   ],
+   "biomes": [
+    "HIGH_MOUNTAINS",
+    "OCEAN"
+   ],
+   "origin": "both",
+   "kind": "raider",
+   "danger": 0.7,
+   "unique": false,
+   "life": 300,
+   "domains": [
+    "SKY"
+   ],
+   "desc": "a young roc whose wingbeats bring storms"
+  },
+  {
+   "id": "crystal_golem",
+   "name": "crystal colossus",
+   "plan": "colossal",
+   "tags": [
+    "colossal",
+    "MAGIC",
+    "underground"
+   ],
+   "biomes": [
+    "HIGH_MOUNTAINS",
+    "VOLCANIC_CALDERA"
+   ],
+   "origin": "both",
+   "kind": "guardian",
+   "danger": 0.6,
+   "unique": true,
+   "life": 5000,
+   "domains": [
+    "FORGE",
+    "MAGIC"
+   ],
+   "desc": "a giant of living quartz grown in the deep veins"
+  },
+  {
+   "id": "magma_wurm",
+   "name": "magma wurm",
+   "plan": "serpent",
+   "tags": [
+    "serpent",
+    "FIRE",
+    "colossal"
+   ],
+   "biomes": [
+    "VOLCANIC_CALDERA"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.8,
+   "unique": false,
+   "life": 600,
+   "domains": [
+    "FIRE"
+   ],
+   "desc": "a burrowing worm that swims in molten rock"
+  },
+  {
+   "id": "sand_sphinx",
+   "name": "riddle-sphinx",
+   "plan": "quadruped",
+   "tags": [
+    "beast",
+    "noble",
+    "SCRIBE"
+   ],
+   "biomes": [
+    "DESERT"
+   ],
+   "origin": "divine",
+   "kind": "guardian",
+   "danger": 0.5,
+   "unique": false,
+   "life": 2000,
+   "domains": [
+    "SCRIBE"
+   ],
+   "desc": "a lesser sphinx that guards wells and asks riddles of the thirsty"
+  },
+  {
+   "id": "storm_eel",
+   "name": "storm eel",
+   "plan": "aquatic",
+   "tags": [
+    "aquatic",
+    "SKY"
+   ],
+   "biomes": [
+    "OCEAN",
+    "COAST"
+   ],
+   "origin": "land",
+   "kind": "raider",
+   "danger": 0.5,
+   "unique": false,
+   "life": 120,
+   "domains": [
+    "SEA"
+   ],
+   "desc": "a ship-long eel whose touch is lightning"
+  },
+  {
+   "id": "bone_drake",
+   "name": "bone drake",
+   "plan": "drake",
+   "tags": [
+    "DRAGON",
+    "eerie",
+    "DEATH"
+   ],
+   "biomes": [
+    "VOLCANIC_CALDERA",
+    "HIGH_MOUNTAINS"
+   ],
+   "origin": "both",
+   "kind": "raider",
+   "danger": 0.9,
+   "unique": true,
+   "life": 1500,
+   "domains": [
+    "DEATH",
+    "DRAGON"
+   ],
+   "desc": "the bones of a dead dragon, risen and hungry"
+  },
+  {
+   "id": "moon_hare",
+   "name": "moon hare",
+   "plan": "quadruped",
+   "tags": [
+    "beast",
+    "gentle",
+    "MAGIC"
+   ],
+   "biomes": [
+    "PLAINS",
+    "HILLS"
+   ],
+   "origin": "divine",
+   "kind": "boon",
+   "danger": 0.0,
+   "unique": true,
+   "life": 3000,
+   "domains": [
+    "MAGIC",
+    "HEARTH"
+   ],
+   "desc": "a silver hare that came down from the moon to teach medicine"
   }
  ],
  "beasts": {
@@ -1188,7 +2349,16 @@
    "fox",
    "quail",
    "badger",
-   "viper"
+   "viper",
+   "cheetah",
+   "hyena",
+   "ostrich",
+   "jackal",
+   "zebra",
+   "prairie dog",
+   "vulture",
+   "elk",
+   "lion"
   ],
   "FOREST": [
    "bear",
@@ -1200,7 +2370,15 @@
    "woodpecker",
    "marten",
    "adder",
-   "wolf"
+   "wolf",
+   "badger",
+   "wild boar",
+   "pine marten",
+   "red deer",
+   "black bear",
+   "raccoon",
+   "fox",
+   "tree-snake"
   ],
   "DEEP_FOREST": [
    "elk",
@@ -1210,7 +2388,17 @@
    "wolverine",
    "moth",
    "toad",
-   "stag beetle"
+   "stag beetle",
+   "tiger",
+   "okapi",
+   "gorilla",
+   "jaguar",
+   "tapir",
+   "giant sloth",
+   "python",
+   "hornbill",
+   "leopard",
+   "forest elephant"
   ],
   "HILLS": [
    "goat",
@@ -1220,7 +2408,12 @@
    "wild sheep",
    "kestrel",
    "adder",
-   "wolf"
+   "wolf",
+   "ibex",
+   "wild goat",
+   "pony",
+   "pheasant",
+   "wildcat"
   ],
   "HIGH_MOUNTAINS": [
    "ibex",
@@ -1228,13 +2421,24 @@
    "vulture",
    "pika",
    "raven",
-   "mountain goat"
+   "mountain goat",
+   "condor",
+   "yak",
+   "chamois",
+   "golden eagle",
+   "mountain sheep",
+   "cave bear"
   ],
   "VOLCANIC_CALDERA": [
    "fire beetle",
    "ash lizard",
    "sulphur crow",
-   "cinder moth"
+   "cinder moth",
+   "sulphur beetle",
+   "fire salamander",
+   "basalt crab",
+   "smoke moth",
+   "cinder vulture"
   ],
   "TUNDRA": [
    "reindeer",
@@ -1243,7 +2447,12 @@
    "snow owl",
    "walrus",
    "seal",
-   "white bear"
+   "white bear",
+   "arctic fox",
+   "snowy owl",
+   "lemming",
+   "polar bear",
+   "wolverine"
   ],
   "DESERT": [
    "camel",
@@ -1253,7 +2462,10 @@
    "vulture",
    "oryx",
    "horned viper",
-   "locust"
+   "locust",
+   "fennec",
+   "addax",
+   "desert monitor"
   ],
   "SWAMP": [
    "heron",
@@ -1263,7 +2475,13 @@
    "leech",
    "marsh hog",
    "water snake",
-   "mosquito"
+   "mosquito",
+   "alligator",
+   "bog turtle",
+   "water buffalo",
+   "marsh harrier",
+   "giant frog",
+   "capybara"
   ],
   "COAST": [
    "gull",
@@ -1272,7 +2490,11 @@
    "otter",
    "cormorant",
    "dolphin",
-   "oyster"
+   "oyster",
+   "pelican",
+   "sea otter",
+   "puffin",
+   "sea turtle"
   ],
   "OCEAN": [
    "whale",
@@ -1280,7 +2502,13 @@
    "tuna",
    "squid",
    "albatross",
-   "sea turtle"
+   "sea turtle",
+   "orca",
+   "swordfish",
+   "manta ray",
+   "sperm whale",
+   "giant squid",
+   "great shark"
   ]
  },
  "lore": {
@@ -1294,7 +2522,27 @@
    "mothers hush children with its name",
    "it is said to sleep a hundred years in a hundred",
    "only a {who} can see it",
-   "it was once a {was}"
+   "it was once a {was}",
+   "{p} sing of it on the longest night",
+   "its tracks are said to fill with blood at dawn",
+   "{p} paint its likeness on their doors",
+   "it hates the sound of {f}",
+   "a {who} once rode it for a single night",
+   "it is said to be the last of its kind, and the first",
+   "where it sleeps, {part}s grow like mushrooms",
+   "it answers only to {b}",
+   "{p} say it was born when {g}",
+   "its shadow can be seen on the moon",
+   "it guards a hoard of {o}",
+   "it counts the dead of every war",
+   "it was hunted by seven heroes, and only one came home",
+   "{p} swear oaths on its {part}",
+   "it is said to carry the souls of drowned sailors",
+   "it was a gift from a god to a {who}",
+   "{p} believe it will return at the end of the world",
+   "its cry can split a stone",
+   "it eats nothing but {o}",
+   "{p} say it was once a {was}, cursed for pride"
   ],
   "g": [
    "the first god wept",
@@ -1303,7 +2551,23 @@
    "a dragon died without an heir",
    "the moon fell into a lake",
    "a liar was cursed by the gods",
-   "the old world burned"
+   "the old world burned",
+   "two rivers met for the first time",
+   "the first king broke his oath",
+   "a star fell into the mountains",
+   "the gods cast dice for the world",
+   "the moon was wounded by an arrow",
+   "an elf sang the first song",
+   "a dwarf struck the first anvil",
+   "the winter lasted seven years",
+   "a mother cursed the sea that took her sons",
+   "the dragons first came out of the fire",
+   "a goblin stole the sun for a day",
+   "the oldest tree was cut down",
+   "a city was buried in ash",
+   "the first plague came from the south",
+   "a giant sneezed",
+   "the world was sung backwards"
   ],
   "o": [
    "salt and bread",
@@ -1311,7 +2575,23 @@
    "a lock of hair",
    "the first fish of the year",
    "a cup of wine",
-   "a carved bone"
+   "a carved bone",
+   "honey cakes",
+   "a silver coin",
+   "a brass bell",
+   "a white feather",
+   "the bones of a hare",
+   "a burning candle",
+   "an iron nail",
+   "a drop of blood",
+   "a song",
+   "a child's tooth",
+   "a cup of milk and ash",
+   "a woven doll",
+   "a lock of grey hair",
+   "a red ribbon",
+   "a knotted cord",
+   "salt in a shell"
   ],
   "f": [
    "iron",
@@ -1320,14 +2600,45 @@
    "the smell of bread",
    "its own reflection",
    "children's laughter",
-   "fire"
+   "fire",
+   "the colour red",
+   "salt",
+   "the north wind",
+   "a mirror",
+   "cold iron nails",
+   "singing",
+   "the dawn",
+   "a rooster's crow",
+   "rowan wood",
+   "burning sage",
+   "bells of bronze",
+   "a widow's curse",
+   "the word of a king",
+   "spilled wine",
+   "lightning",
+   "silence"
   ],
   "b": [
    "its true name",
    "a silver chain",
    "a song sung backwards",
    "a maiden's hair",
-   "the blood of a king"
+   "the blood of a king",
+   "a promise kept for seven years",
+   "a ring of rowan",
+   "an unbroken egg",
+   "the first snow of winter",
+   "a mirror of polished bronze",
+   "a song of the old tongue",
+   "a sword that never killed",
+   "the tears of a giant",
+   "a crown of thorns",
+   "a bridle of gold",
+   "a cup of moonlight",
+   "a knot no hand can undo",
+   "its mother's name",
+   "the last breath of a hero",
+   "a feather from a firebird"
   ],
   "part": [
    "horn",
@@ -1336,21 +2647,65 @@
    "feather",
    "scale",
    "tooth",
-   "hide"
+   "hide",
+   "claw",
+   "tongue",
+   "skull",
+   "wing",
+   "blood",
+   "mane",
+   "horn-tip",
+   "shell",
+   "spine",
+   "bones",
+   "tail",
+   "venom",
+   "pearl",
+   "gall"
   ],
   "who": [
    "child",
    "fool",
    "dying man",
    "seventh son",
-   "blind priest"
+   "blind priest",
+   "seventh daughter",
+   "orphan",
+   "widow",
+   "madman",
+   "blind king",
+   "shepherd",
+   "beggar",
+   "dwarf-smith",
+   "dying hero",
+   "girl with red hair",
+   "twin",
+   "pilgrim",
+   "drunk priest",
+   "old witch",
+   "shipwrecked sailor"
   ],
   "was": [
    "king who would not die",
    "priestess who broke her oath",
    "river",
    "shepherd who lost his flock",
-   "star"
+   "star",
+   "great lord",
+   "jealous sister",
+   "bridge",
+   "mountain",
+   "loyal hound",
+   "queen of the old homeland",
+   "storm",
+   "scholar who read too far",
+   "god who lost his worshippers",
+   "warrior who killed his brother",
+   "oak",
+   "lost ship",
+   "dragon's egg",
+   "song",
+   "merchant who cheated the gods"
   ]
  },
  "legends": {
@@ -1372,61 +2727,131 @@
     "The Labours of {h}",
     "{h} and the {c}",
     "The Last Stand of {h}",
-    "{h} at the Gate"
+    "{h} at the Gate",
+    "The Last Stand of {name}",
+    "{name} and the Hundred",
+    "How {name} Won the Crown of {place}",
+    "The Shield of {name}",
+    "{name} Unbowed",
+    "The Long Ride of {name}",
+    "{name} at the Burning Gate"
    ],
    "monster": [
     "The {c} of {pl}",
     "The Night the {c} Came",
     "The Hunger of the {c}",
-    "The {c} Under the Hill"
+    "The {c} Under the Hill",
+    "The Thing in {place}",
+    "When the Wyrm Came to {place}",
+    "The Hunger of {place}",
+    "The Beast that Ate the Moon",
+    "The Night of Teeth",
+    "The Coming of the Grey",
+    "What Walks in {place}"
    ],
    "place": [
     "The Drowned Halls of {pl}",
     "Why {pl} Stands Empty",
     "The Road to {pl}",
-    "The Well at {pl}"
+    "The Well at {pl}",
+    "The Drowned Halls of {place}",
+    "The Well of {place}",
+    "Why {place} Has No Bells",
+    "The Road that Goes Nowhere",
+    "The Tower That Was Never Finished",
+    "The Silent City",
+    "The Stones that Sing"
    ],
    "love": [
     "{h} and the {c}",
     "The Bride of the {c}",
     "The Two Who Waited",
-    "A Song for {h}"
+    "A Song for {h}",
+    "The Two Who Waited",
+    "{name} and the River-Girl",
+    "The Bride of {place}",
+    "The Ring Beneath the Ice",
+    "A Song for {name}",
+    "The Lovers Under the Mountain",
+    "The Promise of {name}"
    ],
    "curse": [
     "The Curse of {pl}",
     "{h}'s Broken Oath",
     "The Seven Bad Harvests",
-    "The Ring of {h}"
+    "The Ring of {h}",
+    "The Curse of {place}",
+    "The Hand that Would Not Burn",
+    "The Crown That Kills",
+    "The Hundred-Year Sleep",
+    "The Black Harvest",
+    "The Mirror of {name}",
+    "The Debt of {place}"
    ],
    "founding": [
     "How {pl} Was Founded",
     "The First Fire of {pl}",
     "{h} Who Led Us Here",
-    "The Landing"
+    "The Landing",
+    "The First Fire of {place}",
+    "How {name} Found the Valley",
+    "The Ship that Brought Us",
+    "The Stone of Beginning",
+    "The First Law",
+    "When We Were Few",
+    "The Book That Was Copied"
    ],
    "trickster": [
     "How {h} Fooled the {c}",
     "The {c} and the Salt",
     "{h} Steals the Sun",
-    "The Riddle-Game"
+    "The Riddle-Game",
+    "How {name} Fooled the Dragon",
+    "The Goblin and the Bishop",
+    "The Fox Who Became King",
+    "The Three Lies of {name}",
+    "{name} Steals the Night",
+    "The Stolen Calendar",
+    "The Wager with Death"
    ],
    "doom": [
     "The End That Is Coming",
     "When the {c} Wakes",
     "The Last King of {pl}",
-    "The Grey Year"
+    "The Grey Year",
+    "The End of {place}",
+    "The Last Burning Year",
+    "The Fall of the High Hall",
+    "The Sky That Broke",
+    "When the Sea Rose",
+    "The Silence After",
+    "The Ashen Winter"
    ],
    "quest": [
     "{h} and the Lost Crown",
     "The Search for the {c}",
     "The Seven Gates",
-    "{h} Goes Under the Mountain"
+    "{h} Goes Under the Mountain",
+    "The Search for the Lost Book",
+    "{name} Beyond the Sea",
+    "The Seven Wells",
+    "The Key of {place}",
+    "The Egg of the Last Dragon",
+    "The Journey to the Homeland",
+    "The Cure for the Grey Death"
    ],
    "return": [
     "The Return of {h}",
     "{h} Will Come Again",
     "The Sleeping King of {pl}",
-    "The Ship That Came Back"
+    "The Ship That Came Back",
+    "The Return of {name}",
+    "The King Under {place}",
+    "The Ship Comes Home",
+    "The Sleeper Wakes",
+    "When the Exiles Came Back",
+    "The Second Coming of the Flame",
+    "The Day the Bells Rang Again"
    ]
   },
   "morals": [
@@ -1439,7 +2864,577 @@
    "fire must be fed",
    "the sea takes its share",
    "hospitality is sacred",
-   "courage is not enough"
+   "courage is not enough",
+   "pride burns faster than wood",
+   "the sea keeps what it takes",
+   "a book copied is a life saved",
+   "no wall stops a dragon",
+   "the old ways are not always wise",
+   "a stranger may be a god",
+   "kin is thicker than oaths",
+   "greed wakes what should sleep",
+   "the brave die young, and the careful die old",
+   "every crown is borrowed",
+   "the gods forget, but people remember",
+   "a promise to the dead must be kept",
+   "fire makes and fire unmakes",
+   "the small may topple the great",
+   "a lie told often becomes a law",
+   "mercy is a kind of strength",
+   "what is lost can be found again",
+   "do not count the years of a dragon",
+   "the hungry do not listen",
+   "iron rusts, but stories do not",
+   "love outlives kings",
+   "the mountain does not care",
+   "beware the gift that asks nothing",
+   "the land remembers every grave",
+   "wisdom comes too late to most",
+   "a feast before a war is a funeral",
+   "listen to the old women",
+   "the river always reaches the sea",
+   "what is written may yet be unwritten",
+   "he who rides the dragon cannot get off"
+  ]
+ },
+ "invent": {
+  "bases": [
+   [
+    "hound",
+    "quadruped",
+    [
+     "beast"
+    ]
+   ],
+   [
+    "stag",
+    "quadruped",
+    [
+     "beast",
+     "noble"
+    ]
+   ],
+   [
+    "toad",
+    "quadruped",
+    [
+     "beast",
+     "swamp"
+    ]
+   ],
+   [
+    "heron",
+    "avian",
+    [
+     "avian"
+    ]
+   ],
+   [
+    "beetle",
+    "insectile",
+    [
+     "insectile"
+    ]
+   ],
+   [
+    "bear",
+    "quadruped",
+    [
+     "beast",
+     "fierce"
+    ]
+   ],
+   [
+    "lizard",
+    "quadruped",
+    [
+     "beast"
+    ]
+   ],
+   [
+    "owl",
+    "avian",
+    [
+     "avian",
+     "eerie"
+    ]
+   ],
+   [
+    "eel",
+    "serpent",
+    [
+     "serpent",
+     "aquatic"
+    ]
+   ],
+   [
+    "ape",
+    "biped",
+    [
+     "beast"
+    ]
+   ],
+   [
+    "ram",
+    "quadruped",
+    [
+     "beast"
+    ]
+   ],
+   [
+    "moth",
+    "insectile",
+    [
+     "insectile",
+     "eerie"
+    ]
+   ],
+   [
+    "crab",
+    "many_limbed",
+    [
+     "aquatic"
+    ]
+   ],
+   [
+    "serpent",
+    "serpent",
+    [
+     "serpent"
+    ]
+   ],
+   [
+    "boar",
+    "quadruped",
+    [
+     "beast",
+     "fierce"
+    ]
+   ],
+   [
+    "crow",
+    "avian",
+    [
+     "avian",
+     "eerie"
+    ]
+   ],
+   [
+    "horse",
+    "quadruped",
+    [
+     "beast",
+     "noble"
+    ]
+   ],
+   [
+    "spider",
+    "many_limbed",
+    [
+     "insectile",
+     "eerie"
+    ]
+   ],
+   [
+    "salamander",
+    "quadruped",
+    [
+     "beast",
+     "FIRE"
+    ]
+   ],
+   [
+    "wolf",
+    "quadruped",
+    [
+     "beast",
+     "fierce"
+    ]
+   ],
+   [
+    "tortoise",
+    "quadruped",
+    [
+     "beast",
+     "gentle"
+    ]
+   ],
+   [
+    "mantis",
+    "insectile",
+    [
+     "insectile",
+     "fierce"
+    ]
+   ],
+   [
+    "ray",
+    "aquatic",
+    [
+     "aquatic"
+    ]
+   ],
+   [
+    "jelly",
+    "amorphous",
+    [
+     "eerie",
+     "aquatic"
+    ]
+   ],
+   [
+    "lion",
+    "quadruped",
+    [
+     "beast",
+     "noble",
+     "fierce"
+    ]
+   ],
+   [
+    "goat",
+    "quadruped",
+    [
+     "beast"
+    ]
+   ],
+   [
+    "giant",
+    "colossal",
+    [
+     "colossal",
+     "person"
+    ]
+   ],
+   [
+    "hag",
+    "biped",
+    [
+     "person",
+     "eerie"
+    ]
+   ],
+   [
+    "knight",
+    "biped",
+    [
+     "person",
+     "noble"
+    ]
+   ],
+   [
+    "shade",
+    "amorphous",
+    [
+     "eerie",
+     "DEATH"
+    ]
+   ]
+  ],
+  "biomeAdj": {
+   "PLAINS": [
+    "grass",
+    "dust",
+    "wind",
+    "sun"
+   ],
+   "FOREST": [
+    "moss",
+    "thorn",
+    "bark",
+    "leaf"
+   ],
+   "DEEP_FOREST": [
+    "root",
+    "shadow",
+    "vine",
+    "fungus"
+   ],
+   "HILLS": [
+    "barrow",
+    "heather",
+    "stone",
+    "cairn"
+   ],
+   "HIGH_MOUNTAINS": [
+    "peak",
+    "crag",
+    "snow",
+    "cloud"
+   ],
+   "VOLCANIC_CALDERA": [
+    "ash",
+    "ember",
+    "cinder",
+    "magma"
+   ],
+   "TUNDRA": [
+    "frost",
+    "rime",
+    "ice",
+    "white"
+   ],
+   "DESERT": [
+    "sand",
+    "dune",
+    "salt",
+    "glass"
+   ],
+   "SWAMP": [
+    "mire",
+    "bog",
+    "reed",
+    "rot"
+   ],
+   "COAST": [
+    "tide",
+    "salt",
+    "shell",
+    "wrack"
+   ],
+   "OCEAN": [
+    "deep",
+    "abyss",
+    "brine",
+    "storm"
+   ]
+  },
+  "traits": [
+   [
+    "two-headed",
+    0.15,
+    [
+     "fierce"
+    ]
+   ],
+   [
+    "many-eyed",
+    0.1,
+    [
+     "eerie"
+    ]
+   ],
+   [
+    "horned",
+    0.1,
+    [
+     "fierce"
+    ]
+   ],
+   [
+    "winged",
+    0.15,
+    [
+     "avian"
+    ]
+   ],
+   [
+    "armoured",
+    0.1,
+    [
+     "fierce"
+    ]
+   ],
+   [
+    "glass-backed",
+    0.05,
+    [
+     "MAGIC"
+    ]
+   ],
+   [
+    "hollow-eyed",
+    0.1,
+    [
+     "eerie",
+     "DEATH"
+    ]
+   ],
+   [
+    "giant",
+    0.2,
+    [
+     "colossal"
+    ]
+   ],
+   [
+    "singing",
+    0.0,
+    [
+     "gentle",
+     "MAGIC"
+    ]
+   ],
+   [
+    "shining",
+    0.0,
+    [
+     "noble",
+     "SUN"
+    ]
+   ],
+   [
+    "venomous",
+    0.15,
+    [
+     "fierce"
+    ]
+   ],
+   [
+    "walking",
+    0.05,
+    [
+     "eerie"
+    ]
+   ],
+   [
+    "crowned",
+    0.1,
+    [
+     "noble"
+    ]
+   ],
+   [
+    "bone-plated",
+    0.1,
+    [
+     "DEATH"
+    ]
+   ],
+   [
+    "six-legged",
+    0.1,
+    [
+     "insectile"
+    ]
+   ],
+   [
+    "smoke-breathing",
+    0.15,
+    [
+     "FIRE"
+    ]
+   ],
+   [
+    "web-winged",
+    0.1,
+    [
+     "eerie"
+    ]
+   ],
+   [
+    "silver",
+    0.0,
+    [
+     "noble",
+     "MAGIC"
+    ]
+   ],
+   [
+    "weeping",
+    0.0,
+    [
+     "eerie"
+    ]
+   ],
+   [
+    "tusked",
+    0.1,
+    [
+     "fierce"
+    ]
+   ]
+  ],
+  "kinds": [
+   "raider",
+   "guardian",
+   "boon",
+   "trickster"
+  ],
+  "descs": [
+   "a {trait} {base} of the {biome}, seen only at {time}",
+   "{p} say the {biome} made it from {stuff}",
+   "a {trait} {base} that {habit}",
+   "it {habit}, and its {part} is prized",
+   "the {biome} folk leave {o} for it"
+  ],
+  "time": [
+   "dusk",
+   "dawn",
+   "midwinter",
+   "the new moon",
+   "the Burning Years",
+   "harvest",
+   "the turning of the year",
+   "storm-nights"
+  ],
+  "stuff": [
+   "old bones",
+   "river-mud",
+   "dragon-ash",
+   "fallen stars",
+   "a dead god's tears",
+   "the dreams of sleepers",
+   "forge-slag",
+   "grave-earth"
+  ],
+  "habit": [
+   "follows lone travellers",
+   "steals bread from the ovens",
+   "sings in the dark",
+   "guards the old graves",
+   "drinks from no river",
+   "hunts only the wicked",
+   "walks backwards",
+   "counts the stars",
+   "nests in ruins",
+   "mimics the voices of the dead",
+   "eats iron",
+   "digs for gold",
+   "herds the deer",
+   "sleeps in the ash for a hundred years"
+  ],
+  "regional": [
+   "grey",
+   "black",
+   "white",
+   "red",
+   "old",
+   "scarred",
+   "one-eyed",
+   "great",
+   "lame",
+   "golden",
+   "pale",
+   "dusk",
+   "hungry",
+   "silent",
+   "crooked",
+   "sly",
+   "iron-hide",
+   "moon-eyed",
+   "ash-backed",
+   "frost-maned",
+   "blood-tusked",
+   "thorn-crowned",
+   "star-marked",
+   "storm-born",
+   "grave-cold",
+   "sun-scarred",
+   "many-scarred",
+   "smoke-grey",
+   "bone-white",
+   "copper-scaled",
+   "green-eyed",
+   "river-born",
+   "mountain-born",
+   "night-black",
+   "dawn-red",
+   "hollow",
+   "bright",
+   "ancient",
+   "young",
+   "weeping"
   ]
  }
 }

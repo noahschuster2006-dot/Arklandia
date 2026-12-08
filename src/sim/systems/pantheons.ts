@@ -7,9 +7,9 @@
 import data from "../../data/pantheons.json";
 import { emit, first, grim } from "../chronicle";
 import { TECH_INDEX } from "../content";
-import { personName } from "../culture";
+import { cultureWord, personName } from "../culture";
 import { applyPower, godOf, powerCost, type Fx, type FxResult, type PowerDef } from "../god";
-import type { Rng } from "../rng";
+import { Rng, hashSeed } from "../rng";
 import { drift } from "../soundChanges";
 import type { Character, ChronicleEntry, Faction, SimState } from "../state";
 import { CF, T } from "../state";
@@ -43,7 +43,7 @@ export interface StyleDef {
   flags: Record<string, number | boolean>;
   desc: string;
 }
-export const DOMAINS = data.domains as DomainDef[];
+export const DOMAINS = data.domains as unknown as DomainDef[];
 export const DOMAIN_BY_ID: Record<string, DomainDef> = Object.fromEntries(DOMAINS.map((d) => [d.id, d]));
 export const STYLES = data.styles as unknown as StyleDef[];
 export const STYLE_BY_ID: Record<string, StyleDef> = Object.fromEntries(STYLES.map((s) => [s.id, s]));
@@ -53,6 +53,22 @@ export const STAGE_NAMES = data.stages;
 const TIER_BELIEF = data.tiers.map((t) => t.belief);
 const SPECIES_DOMAINS = data.speciesDomains as Record<string, Record<string, number>>;
 const MYTHS = data.myths as Record<string, string[]>;
+const MYTHS_ANY = (data as unknown as { mythsAny: string[] }).mythsAny ?? [];
+const EP = data as unknown as { epithetTemplates: string[]; epithetPlaces: string[]; epithetMany: string[] };
+const PLURAL = (w: string) => (/(s|x|ch|sh)$/.test(w) ? w + "es" : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + "ies" : w + "s");
+/** A god's title (§36.2): the domain's old titles, or one made from its words and the people's own tongue.
+ *  Cosmetic: its own seed, so the sim's streams are untouched. */
+export function makeEpithet(state: SimState, d: DomainDef, base: string, seed: number, sex: number, culture: number): string {
+  const r = new Rng(hashSeed("epithet", state.setup.seed, seed));
+  const x = d as DomainDef & { adj?: string[]; nouns?: string[]; deeds?: string[] };
+  if (!x.adj || r.chance(0.2)) return base;
+  const c = state.cultures[culture];
+  const word = c ? cultureWord(r, c) : r.pick(x.nouns!);
+  const t = r.pick(EP.epithetTemplates);
+  return t.replace(/\{(\w+)\}/g, (_, k: string) =>
+    k === "Adj" ? r.pick(x.adj!) : k === "Noun" ? r.pick(x.nouns!) : k === "Deed" ? r.pick(x.deeds!) : k === "Place" ? r.pick(EP.epithetPlaces) :
+    k === "Pron" ? (sex ? "He" : "She") : k === "Word" ? word : k === "Many" ? r.pick(EP.epithetMany) : k === "Plural" ? PLURAL(r.pick(x.nouns!)) : k);
+}
 /** chronicle event type → the domains it makes a people feel */
 const EVENT_DOMAINS: Record<string, [string, number][]> = {};
 for (const d of DOMAINS) for (const [ev, w] of Object.entries(d.events)) (EVENT_DOMAINS[ev] ??= []).push([d.id, w]);
@@ -164,7 +180,7 @@ function newGod(state: SimState, rng: Rng, H: Heavens, p: Pantheon, domain: stri
   const towns = state.settlements.filter((s) => s.alive && p.cultures.includes(s.culture));
   const holy = towns.length ? towns.reduce((a, b) => (settlementPop(b) > settlementPop(a) ? b : a)) : undefined;
   const g: Deity = {
-    id: H.gods.length, name: c ? personName(rng, c, sex) : "Nameless", epithet: rng.pick(d.epithets), names: {}, pantheon: p.id,
+    id: H.gods.length, name: c ? personName(rng, c, sex) : "Nameless", epithet: makeEpithet(state, d, rng.pick(d.epithets), H.gods.length, sex, p.culture), names: {}, pantheon: p.id,
     domains: [domain], form: forms.length ? rng.pick(forms) : rng.pick(d.forms), animal: rng.pick(d.animals), sex, traits,
     belief: 0, bonus: 0, peak: 0, tier: 0, stance: "DENIER", relations: [], born: state.year, faded: -1, lowSince: -1,
     holySite: style?.flags.patronCities && towns.length ? rng.pick(towns).id : holy?.id ?? -1, boundUntil: -1, demoted: "", source: "",
@@ -587,7 +603,7 @@ function stages(state: SimState, rng: Rng, H: Heavens): void {
       const named: string[] = [];
       for (const d of doms) {
         let g = gods.find((x) => x.domains.includes(d));
-        if (g) g.epithet = rng.pick(DOMAIN_BY_ID[d].epithets);
+        if (g) g.epithet = makeEpithet(state, DOMAIN_BY_ID[d], rng.pick(DOMAIN_BY_ID[d].epithets), g.id * 7919 + y, g.sex, p.culture);
         else g = newGod(state, rng, H, p, d);
         named.push(`${g.name}, ${g.epithet}`);
       }
@@ -781,7 +797,11 @@ function makeMyth(state: SimState, rng: Rng, H: Heavens, p: Pantheon): void {
   const place = state.settlements[e.settlements?.[0] ?? state.tileSettlement[e.tile] ?? -1];
   const hero = ch ? drift(c, ch.name) : "a hero";
   const temps = MYTHS[dom ?? god.domains[0]] ?? MYTHS.ANCESTOR;
-  const title = rng.pick(temps).replace(/\{god\}/g, god.name).replace(/\{hero\}/g, hero).replace(/\{place\}/g, place ? drift(c, place.name) : "the old city").replace(/\{years\}/g, String(rng.int(30, 90)));
+  // the sim draws as before; the wider stock of tales comes from a cosmetic seed
+  let tmpl = rng.pick(temps);
+  const mr = new Rng(hashSeed("myth", state.setup.seed, e.id));
+  if (MYTHS_ANY.length && mr.chance(0.4)) tmpl = mr.pick(MYTHS_ANY);
+  const title = tmpl.replace(/\{god\}/g, god.name).replace(/\{hero\}/g, hero).replace(/\{place\}/g, place ? drift(c, place.name) : "the old city").replace(/\{years\}/g, String(rng.int(30, 90)));
   // the story is told bigger, and the god is in it (§32.7)
   const told = e.text.replace(/^Year \d+\.\s*/, "").replace(/\b(\d[\d,]*)\b/g, (m) => {
     const n = Number(m.replace(/,/g, ""));

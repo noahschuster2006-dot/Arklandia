@@ -96,6 +96,10 @@ export class SimClient {
   cast(power: string, target: number, param?: string): Promise<{ ok: boolean; msg: string; undo: number }> {
     return this.ask({ type: "cast", power, target, param });
   }
+  /** cast a power at a place on the map; the worker finds the town, realm, volcano or person it touches */
+  castAt(power: string, tile: number, param?: string): Promise<{ ok: boolean; msg: string; undo: number; target: number }> {
+    return this.ask({ type: "castAt", power, tile, param });
+  }
   undo(): Promise<{ ok: boolean; msg: string; undo: number; lastId?: number }> {
     return this.ask({ type: "undo" });
   }

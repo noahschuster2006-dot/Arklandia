@@ -2,7 +2,7 @@
 // seeded from ids with hashSeed, never from the sim's random streams. Designs are cached per world.
 import type { SimState, Character, Dragon } from "./state";
 import type { Creature } from "./systems/creatures";
-import creatureData from "../data/creatures.json";
+import { archOf } from "./systems/creatures";
 import type { Deity } from "./systems/pantheons";
 import { designFor, describeDesign, PLAN_NAMES, type Design, type Plan } from "./design";
 import { hashSeed } from "./rng";
@@ -109,10 +109,9 @@ export function lookLine(d: Design, max = 6): string {
   return `${plan[0].toUpperCase()}${plan.slice(1)}${s ? ": " + s : ""}`;
 }
 
-const ARCH: Record<string, { plan: string; tags: string[]; danger: number }> = Object.fromEntries(creatureData.archetypes.map((a) => [a.id, a]));
 export function creatureDesign(state: SimState, c: Creature, depth = 0): Design {
   return memo(state, `m${c.id}`, () => {
-    const a = ARCH[c.arch];
+    const a = archOf(state, c.arch);
     const parent = depth < 3 && c.parent >= 0 ? (state.ext.creatures as { list: Creature[] } | undefined)?.list[c.parent] : undefined;
     return designFor({
       kind: a && (a.tags.includes("beast") && !a.tags.includes("eerie")) ? "beast" : "creature", seed: c.id, plan: (a?.plan ?? "quadruped") as Plan, tags: a?.tags ?? [],

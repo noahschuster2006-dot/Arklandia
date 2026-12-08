@@ -2,7 +2,7 @@ import type { ChronicleEntry } from "../sim/state";
 // The simulation runs here, off the UI thread (§18). It streams compact frames to the UI.
 /// <reference lib="webworker" />
 import { heavensSummary } from "../sim/heavensView";
-import { castPower } from "../sim/god";
+import { castPower, resolveTarget } from "../sim/god";
 import { AtlasRecorder } from "../sim/atlas";
 import { familyTree } from "../sim/familyTree";
 import { legends, wikiData } from "../sim/legends";
@@ -280,6 +280,25 @@ self.onmessage = (ev: MessageEvent<ToWorker>) => {
         if (!sim) return;
         post({ type: "reply", reqId: m.reqId, data: worldOverview(sim.state) });
         break;
+      case "castAt": {
+        // the god bar (§37.3): a power aimed at a place on the map, resolved here to its target
+        if (!sim) return;
+        const target = resolveTarget(sim.state, m.power, m.tile);
+        if (target < 0) {
+          post({ type: "reply", reqId: m.reqId, data: { ok: false, msg: "Nothing there for that power to touch.", undo: undo.length, target } });
+          break;
+        }
+        if (undo.length && undo[undo.length - 1].year !== sim.state.year) undo.length = 0;
+        const snap = sim.snapshot();
+        const res = castPower(sim.state, sim.rng("god"), { year: sim.state.year, power: m.power, target, param: m.param });
+        if (res.ok) {
+          undo.push({ year: sim.state.year, snap });
+          if (undo.length > 20) undo.shift();
+          sendFrame();
+        }
+        post({ type: "reply", reqId: m.reqId, data: { ...res, undo: undo.length, target } });
+        break;
+      }
       case "cast": {
         if (!sim) return;
         // keep a snapshot so the act can be undone within the same year (§2.5)

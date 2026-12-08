@@ -33,6 +33,45 @@ export interface Archetype {
 }
 export const ARCHETYPES = data.archetypes as Archetype[];
 export const ARCH_BY_ID: Record<string, Archetype> = Object.fromEntries(ARCHETYPES.map((a) => [a.id, a]));
+
+// ---- creatures invented for each world (§36.2): no two worlds share their bestiary ----
+const INV = data.invent as unknown as {
+  bases: [string, string, string[]][]; biomeAdj: Record<string, string[]>; traits: [string, number, string[]][]; kinds: string[];
+  descs: string[]; time: string[]; stuff: string[]; habit: string[]; regional: string[];
+};
+const SYL = ["gor", "ma", "thul", "ve", "rak", "shi", "ol", "bru", "ky", "zan", "mor", "ith", "ugh", "lae", "dra", "nok", "fen", "sa", "vor", "eth", "khu", "ri", "baal", "ny"];
+const worldKindCache = new Map<number, Archetype[]>();
+/** 44 creature kinds made for this world alone, 4 per kind of land, from its seed */
+export function worldKinds(state: SimState): Archetype[] {
+  const seed = state.setup.seed;
+  let list = worldKindCache.get(seed);
+  if (list) return list;
+  const r = new R(hashSeed("world-creatures", seed));
+  list = [];
+  for (const biome of Object.keys(INV.biomeAdj)) {
+    for (let i = 0; i < 4; i++) {
+      const [base, plan, btags] = r.pick(INV.bases);
+      const [trait, tDanger, ttags] = r.pick(INV.traits);
+      const adj = r.pick(INV.biomeAdj[biome]);
+      const kind = r.pick(INV.kinds) as Archetype["kind"];
+      const coined = r.pick(SYL) + r.pick(SYL) + (r.chance(0.4) ? r.pick(SYL) : "");
+      const name = r.chance(0.45) ? `${adj} ${base}` : r.chance(0.6) ? `${trait} ${adj}-${base}` : `${coined}`;
+      const unique = r.chance(0.18);
+      const danger = Math.min(0.95, Math.max(0, (kind === "raider" ? 0.35 : kind === "guardian" ? 0.3 : kind === "trickster" ? 0.2 : 0) + tDanger + r.range(0, 0.25) + (unique ? 0.15 : 0)));
+      const fill = (t: string) => t.replace(/\{(\w+)\}/g, (_, k) => k === "trait" ? trait : k === "base" ? base : k === "biome" ? biome.toLowerCase().replace(/_/g, " ") : k === "p" ? "the old folk" :
+        k === "part" ? r.pick(["horn", "heart", "eye", "scale", "tooth", "hide"]) : k === "o" ? r.pick(data.lore.o as string[]) : r.pick((INV as unknown as Record<string, string[]>)[k] ?? [k]));
+      const desc = `${coined === name ? `a ${trait} ${base}: ` : ""}${fill(r.pick(INV.descs))}`;
+      list.push({
+        id: `w_${biome}_${i}`, name, plan, tags: [...new Set([...btags, ...ttags, biome.toLowerCase()])], biomes: [biome], origin: r.chance(0.2) ? "both" : "land", kind, danger,
+        unique, life: Math.round(r.range(60, unique ? 1500 : 400)), domains: ttags.filter((t) => t === t.toUpperCase()), desc,
+      });
+    }
+  }
+  worldKindCache.set(seed, list);
+  return list;
+}
+export const allArchetypes = (state: SimState): Archetype[] => ARCHETYPES.concat(worldKinds(state));
+export const archOf = (state: SimState, id: string): Archetype | undefined => ARCH_BY_ID[id] ?? worldKinds(state).find((a) => a.id === id);
 const BIOME_ID = (b: string) => Biome[b as keyof typeof Biome];
 
 export interface Creature {
@@ -80,7 +119,7 @@ export function creatureStep(state: SimState, rng: Rng): void {
   if (living.length < cap && state.year > 30 && rng.chance(0.035 * lv)) spawnLand(state, rng);
   if (living.length < cap && godsActive(state) && rng.chance(0.012 * lv)) spawnDivine(state, rng);
   for (const c of living) {
-    const a = ARCH_BY_ID[c.arch];
+    const a = archOf(state, c.arch);
     if (!a) continue;
     if (state.year - c.born > a.life * (c.legendary ? 1.5 : 1)) {
       die(state, c, a.unique ? "passed out of the world into legend" : "died of great age");
@@ -126,7 +165,7 @@ function spawnLand(state: SimState, rng: Rng): void {
     if (!around.length) continue;
     const t = rng.pick(around);
     const b = state.world.tiles.biome[t];
-    const fits = ARCHETYPES.filter((a) => a.origin !== "divine" && a.biomes.some((x) => BIOME_ID(x) === b) && !(a.unique && livingCreatures(state).some((c) => c.arch === a.id)));
+    const fits = allArchetypes(state).filter((a) => a.origin !== "divine" && a.biomes.some((x) => BIOME_ID(x) === b) && !(a.unique && livingCreatures(state).some((c) => c.arch === a.id)));
     if (!fits.length) continue;
     const a = rng.weighted(fits, fits.map((x) => (x.unique ? 0.4 : 1) * (1.2 - x.danger * 0.6)));
     const c = newCreature(state, rng, a, t, "land", -1);
@@ -141,7 +180,7 @@ function spawnDivine(state: SimState, rng: Rng): void {
   const gods = H.gods.filter((g) => godAlive(g) && g.tier >= 2 && state.settlements[g.holySite]?.alive);
   if (!gods.length) return;
   const g = rng.pick(gods);
-  const fits = ARCHETYPES.filter((a) => a.origin !== "land" && a.domains.some((d) => g.domains.includes(d)) && !(a.unique && livingCreatures(state).some((c) => c.arch === a.id)));
+  const fits = allArchetypes(state).filter((a) => a.origin !== "land" && a.domains.some((d) => g.domains.includes(d)) && !(a.unique && livingCreatures(state).some((c) => c.arch === a.id)));
   if (!fits.length) return;
   const a = rng.pick(fits);
   const s = state.settlements[g.holySite];
@@ -154,7 +193,7 @@ function spawnDivine(state: SimState, rng: Rng): void {
 /** the player's Creation power (§35.3): set a creature in the world */
 export function summonCreature(state: SimState, rng: Rng, tile: number, archId?: string): Creature | null {
   const b = state.world.tiles.biome[tile];
-  const fits = ARCHETYPES.filter((a) => (archId ? a.id === archId : a.biomes.some((x) => BIOME_ID(x) === b)));
+  const fits = allArchetypes(state).filter((a) => (archId ? a.id === archId : a.biomes.some((x) => BIOME_ID(x) === b)));
   if (!fits.length) return null;
   const a = rng.pick(fits);
   const c = newCreature(state, rng, a, tile, "god", -1);
@@ -282,11 +321,11 @@ export function killCreature(state: SimState, c: Creature, cause: string, slayer
 }
 
 /** how dangerous a creature is in single combat */
-export function creatureSkill(c: Creature): number {
-  const a = ARCH_BY_ID[c.arch];
+export function creatureSkill(state: SimState, c: Creature): number {
+  const a = archOf(state, c.arch);
   return (0.35 + (a?.danger ?? 0.5) * 0.9) * (c.legendary ? 1.3 : 1);
 }
-export const creatureRenown = (c: Creature) => (c.legendary ? 20 : 0) + c.kills / 30 + (ARCH_BY_ID[c.arch]?.unique ? 6 : 0);
+export const creatureRenown = (c: Creature) => (c.legendary ? 20 : 0) + c.kills / 30 + (ARCH_BY_ID[c.arch]?.unique || /^w_/.test(c.arch) ? 6 : 0);
 
-const EPITHETS = ["grey", "black", "white", "red", "old", "scarred", "one-eyed", "great", "lame", "golden", "pale", "dusk", "hungry", "silent", "crooked", "sly"];
+const EPITHETS = INV.regional;
 const cap1 = (s: string) => s[0].toUpperCase() + s.slice(1);

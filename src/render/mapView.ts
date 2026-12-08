@@ -27,6 +27,7 @@ import {
 import type { MapMode } from "./palette";
 import { buildTerrainCanvas } from "./terrainTexture";
 import { CityView } from "./cityView";
+import { LiveLayer } from "./live";
 import { FxLayer } from "./fx";
 import { drawTownIcon, type Kit } from "./architecture";
 import { pixiPen } from "./pen";
@@ -34,7 +35,7 @@ import { pixiPen } from "./pen";
 /** Texture pixels per map unit (hex circumradius). */
 export const S = 16;
 /** Beyond this the terrain texture softens; local detail comes in later milestones. */
-const MAX_ZOOM = 3.4;
+const MAX_ZOOM = 7;
 
 export interface Layers {
   rivers: boolean;
@@ -88,6 +89,7 @@ export class MapView {
   private camX = 0;
   private camY = 0;
   private zoom = 1;
+  private lastT = 0;
   private flightCtx: GraphicsContext | null = null;
   private highlightChain = -1;
   private glowTexture!: Texture;
@@ -101,6 +103,13 @@ export class MapView {
   private townLabelData: TownLabel[] = [];
   /** the animation layer (§33.7) */
   fx = new FxLayer();
+  /** the live layer (§37): walking, marching, prowling, flying units */
+  live = new LiveLayer();
+  /** a unit was clicked (§37) */
+  onPickUnit: (ref: { kind: string; id: number }) => void = () => {};
+  /** smooth zoom: where the wheel wants the camera, and the screen point that stays put */
+  private zoomTarget = 0;
+  private zoomAnchor: [number, number] = [0, 0];
   /** the city view (§33.1 level 3) */
   city = new CityView();
   /** asks main.ts to open the town on this tile (double-click, or wheel past max zoom) */
@@ -323,7 +332,9 @@ export class MapView {
     }
     this.ruinsKey = "";
     this.fx.setWorld(world, S, this.widthPx, this.heightPx);
-    this.worldRoot.addChild(this.fx.underlay, this.fx.root, this.selection, this.hover);
+    this.live.setWorld(world, S, this.widthPx);
+    this.worldRoot.addChild(this.fx.underlay, this.live.root, this.fx.root, this.selection, this.hover);
+    this.live.onClash = (x, y) => this.fx.clash(x, y);
     this.selection.clear();
     this.hover.clear();
     this.realmCtx?.destroy();
@@ -549,6 +560,7 @@ export class MapView {
     this.worldRoot.y = sh / 2 - this.camY * this.zoom;
     const hw = sw / 2 / this.zoom, hh = sh / 2 / this.zoom;
     this.fx.view = { x0: this.camX - hw, x1: this.camX + hw, y0: this.camY - hh, y1: this.camY + hh, zoom: this.zoom, camX: this.camX };
+    this.live.view = this.fx.view;
     this.applyLayersLight();
   }
 
@@ -557,6 +569,9 @@ export class MapView {
     const bucket = Math.round(this.zoom * 40);
     if (bucket === this.lastZoomBucket) return;
     this.lastZoomBucket = bucket;
+    // up close the land turns to crisp pixels, like a sandbox (§37); further out it stays smooth
+    const crisp = this.zoom >= 2.4 ? "nearest" : "linear";
+    for (const t of this.textures.values()) if (t.source.scaleMode !== crisp) t.source.scaleMode = crisp;
     this.applyLayers();
   }
 
@@ -635,7 +650,13 @@ export class MapView {
         this.city.hover(e.offsetX, e.offsetY);
         return;
       }
-      if (dragging) {
+      if (dragging && this.brush && this.world && pointers.size === 1) {
+        // painting with a power in a Sandbox world (§37.3): the drag casts, it does not pan
+        moved += Math.abs(e.offsetX - lastX) + Math.abs(e.offsetY - lastY);
+        lastX = e.offsetX;
+        lastY = e.offsetY;
+        if (moved >= 5) this.onBrush(this.screenToTile(e.offsetX, e.offsetY));
+      } else if (dragging) {
         const dx = e.offsetX - lastX, dy = e.offsetY - lastY;
         moved += Math.abs(dx) + Math.abs(dy);
         this.camX -= dx / this.zoom;
@@ -652,6 +673,13 @@ export class MapView {
       if (this.city.active) {
         if (dragging && moved < 5) this.city.click(e.offsetX, e.offsetY);
       } else if (dragging && moved < 5 && this.world) {
+        // a unit under the pointer comes first (§37)
+        const hit = !this.aiming ? this.live.pick((e.offsetX - this.worldRoot.x) / this.zoom, (e.offsetY - this.worldRoot.y) / this.zoom) : null;
+        if (hit) {
+          this.onPickUnit(hit);
+          if (pointers.size === 0) dragging = false;
+          return;
+        }
         const tile = this.screenToTile(e.offsetX, e.offsetY);
         this.selectTile(tile);
         this.onSelect(tile);
@@ -681,11 +709,23 @@ export class MapView {
             this.onEnterCity(this.screenToTile(e.offsetX, e.offsetY));
           }
         } else wheelPast = 0;
-        this.zoomAt(e.offsetX, e.offsetY, f);
+        this.zoomSmooth(e.offsetX, e.offsetY, f);
       },
       { passive: false },
     );
   }
+
+  /** wheel zoom eases toward its target (§37): the point under the cursor stays under it */
+  private zoomSmooth(sx: number, sy: number, factor: number): void {
+    const base = this.zoomTarget > 0 ? this.zoomTarget : this.zoom;
+    this.zoomTarget = Math.max(this.minZoom(), Math.min(MAX_ZOOM, base * factor));
+    this.zoomAnchor = [sx, sy];
+  }
+  /** a power is being aimed: clicks go to the map, not to units */
+  aiming = false;
+  /** ...and in a Sandbox world a drag paints with it */
+  brush = false;
+  onBrush: (tile: number) => void = () => {};
 
   private zoomAt(sx: number, sy: number, factor: number): void {
     const wx = (sx - this.worldRoot.x) / this.zoom;
@@ -708,11 +748,15 @@ export class MapView {
       while (wx - x > this.widthPx / 2) x += this.widthPx;
       hexOutline(this.hover.context, x, g.cy[tile] * S, S, 0xffffff, 1.5 / this.zoom);
     }
+    // units under the pointer can be clicked (§37)
+    const hit = !this.aiming && this.live.pick((sx - this.worldRoot.x) / this.zoom, (sy - this.worldRoot.y) / this.zoom);
+    (this.app.canvas as HTMLCanvasElement).style.cursor = hit ? "pointer" : "";
     this.onHover(tile);
   }
 
   /** Centre the camera on a tile (used by the inspector). */
   focusTile(tile: number, zoom?: number): void {
+    this.zoomTarget = 0;
     this.camX = this.world.grid.cx[tile] * S;
     this.camY = this.world.grid.cy[tile] * S;
     if (zoom) this.zoom = zoom;
@@ -722,7 +766,17 @@ export class MapView {
   private animate(timeMs: number): void {
     const t = timeMs / 1000;
     this.now = t;
+    if (this.zoomTarget > 0) {
+      const k = 1 - Math.exp(-14 * Math.min(0.05, Math.max(0.001, t - (this.lastT || t))));
+      const z = this.zoom + (this.zoomTarget - this.zoom) * Math.max(0.12, k);
+      if (Math.abs(z - this.zoomTarget) < this.zoomTarget * 0.002) {
+        this.zoomAt(this.zoomAnchor[0], this.zoomAnchor[1], this.zoomTarget / this.zoom);
+        this.zoomTarget = 0;
+      } else this.zoomAt(this.zoomAnchor[0], this.zoomAnchor[1], z / this.zoom);
+    }
+    this.lastT = t;
     this.fx.update(t);
+    this.live.update(t);
     this.city.tick(t);
     if (this.fadeT >= 0) {
       const k = (t - this.fadeT) / 0.45;

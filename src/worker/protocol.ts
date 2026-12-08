@@ -15,6 +15,7 @@ export type ToWorker =
   | { type: "overview"; reqId: number }
   | { type: "cultureMap"; reqId: number; id: number }
   | { type: "cast"; reqId: number; power: string; target: number; param?: string }
+  | { type: "castAt"; reqId: number; power: string; tile: number; param?: string }
   | { type: "undo"; reqId: number }
   | { type: "glimpse"; reqId: number }
   | { type: "heavens"; reqId: number }

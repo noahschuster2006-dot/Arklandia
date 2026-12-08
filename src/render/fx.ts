@@ -164,6 +164,16 @@ export class FxLayer {
     this.makeClouds();
   }
 
+  /** the live layer shows each dragon itself (§37), so the volcano's circling sprites stand down */
+  orbitersOn = false;
+  /** a blow struck at the front (§37): a few sparks and dust */
+  clash(x: number, y: number): void {
+    if (!this.enabled.war) return;
+    for (let i = 0; i < 3; i++)
+      this.spawn("spark", { x: x + (Math.random() - 0.5) * this.S * 0.2, y, vx: (Math.random() - 0.5) * this.S * 1.2, vy: -this.S * (0.3 + Math.random() * 0.6), ay: this.S * 2, life: 0.45, sc0: 0.16, sc1: 0.05, a0: 1, a1: 0, tint: 0xffe0a0 });
+    if (Math.random() < 0.3) this.spawn("puff", { x, y: y + this.S * 0.15, vy: -this.S * 0.15, life: 0.9, sc0: 0.12, sc1: 0.3, a0: 0.35, a1: 0, tint: 0xb8a888 });
+  }
+
   setLiving(fw: FxWorld): void {
     this.fw = fw;
     this.syncOrbiters();
@@ -590,7 +600,7 @@ export class FxLayer {
     if (!this.fw || !this.world) return;
     const want = new Map<number, number>();
     this.fw.volcanoes.forEach((v, id) => {
-      if (v.n > 0 && v.state !== "EXTINCT") want.set(id, Math.min(3, v.n));
+      if (this.orbitersOn && v.n > 0 && v.state !== "EXTINCT") want.set(id, Math.min(3, v.n));
     });
     const keep: Orbiter[] = [];
     const have = new Map<number, number>();

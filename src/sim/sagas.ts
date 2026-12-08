@@ -9,7 +9,7 @@ import { DRAGON_SPECIES } from "./systems/dragons";
 import { portraitSeed, type PortraitSeed } from "./view";
 import { armsOf } from "./systems/arms";
 import { creatureDesign, dragonDesign, personDesign } from "./looks";
-import { ARCH_BY_ID, creaturesOf } from "./systems/creatures";
+import { archOf, creaturesOf } from "./systems/creatures";
 import type { Design } from "./design";
 import { wars } from "./systems/politics";
 
@@ -216,7 +216,7 @@ export interface DuelFighter {
 function fighter(state: SimState, kind: string, id: number): DuelFighter {
   if (kind === "creature") {
     const c = creaturesOf(state).list[id];
-    return { kind: "creature", id, name: c.name, legendary: c.legendary, arm: ARCH_BY_ID[c.arch]?.name ?? "", design: creatureDesign(state, c) };
+    return { kind: "creature", id, name: c.name, legendary: c.legendary, arm: archOf(state, c.arch)?.name ?? "", design: creatureDesign(state, c) };
   }
   if (kind === "dragon") {
     const d = state.dragons[id];

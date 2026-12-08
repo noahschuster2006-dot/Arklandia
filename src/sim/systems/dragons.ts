@@ -804,7 +804,9 @@ export interface FlightPlan {
   ruler: number;
 }
 type FlightLeaderFn = (state: SimState, rng: Rng, chainId: number, flyers: Dragon[]) => FlightPlan | null;
-let flightLeader: FlightLeaderFn = () => null;
+// `var` with no initializer: riders.ts may register before this module finishes loading (import cycle)
+// eslint-disable-next-line no-var
+var flightLeader: FlightLeaderFn | undefined;
 export function setFlightLeader(fn: FlightLeaderFn): void {
   flightLeader = fn;
 }
@@ -850,7 +852,7 @@ export function burningFlights(state: SimState, rng: Rng): void {
     const tilesSet = flightTiles(state, chain.id);
     for (const t of tilesSet) world.tiles.scorch[t] = Math.min(1, world.tiles.scorch[t] + 0.25 + power * 0.02);
 
-    const plan = flightLeader(state, rng, chain.id, flyers);
+    const plan = flightLeader ? flightLeader(state, rng, chain.id, flyers) : null;
     let total = 0;
     const hit: { s: Settlement; dead: number; warned: boolean; wrongCal: boolean; calAge: number }[] = [];
     const seen = new Set<number>();

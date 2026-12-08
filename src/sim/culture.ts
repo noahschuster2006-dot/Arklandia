@@ -102,3 +102,8 @@ export function factionName(rng: Rng, c: Culture, capitalName: string, tribe = f
   const sp = SPECIES[c.species];
   return rng.pick(tribe ? sp.tribeForms : sp.factionForms).replace("{c}", capitalName);
 }
+
+/** a word in the culture's own tongue (for names of styles, weapons, beasts and gods' titles) */
+export function cultureWord(rng: Rng, c: Culture, min = 1, max = 2): string {
+  return cap(syllables(rng, c.voice, min, max));
+}

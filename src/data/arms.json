@@ -1,5 +1,5 @@
 {
- "_comment": "Arms catalog (\u00a735.2): by era, fitted to people (makes), culture (finishes) and character (quality, heirlooms). A weapon = kind \u00d7 material \u00d7 make \u00d7 finish \u00d7 quality.",
+ "_comment": "Arms catalog (§35.2): by era, fitted to people (makes), culture (finishes) and character (quality, heirlooms). A weapon = kind × material × make × finish × quality.",
  "eras": {
   "1": {
    "name": "Stone and Copper",
@@ -9,7 +9,13 @@
     "fire-hardened",
     "copper",
     "obsidian",
-    "antler"
+    "antler",
+    "jade",
+    "flint-toothed",
+    "shark-tooth",
+    "hardwood",
+    "horn",
+    "basalt"
    ],
    "kinds": [
     {
@@ -104,6 +110,66 @@
       "DWARF",
       "GOBLIN"
      ]
+    },
+    {
+     "id": "throwing_stick",
+     "name": "throwing stick",
+     "cls": "ranged",
+     "bonus": 0.02
+    },
+    {
+     "id": "stone_axe",
+     "name": "stone axe",
+     "cls": "axe",
+     "bonus": 0.04
+    },
+    {
+     "id": "bone_harpoon",
+     "name": "bone harpoon",
+     "cls": "spear",
+     "bonus": 0.04
+    },
+    {
+     "id": "hand_sling",
+     "name": "hand-sling",
+     "cls": "ranged",
+     "bonus": 0.02
+    },
+    {
+     "id": "tusk_club",
+     "name": "tusk club",
+     "cls": "blunt",
+     "bonus": 0.04
+    },
+    {
+     "id": "leaf_point_spear",
+     "name": "leaf-point spear",
+     "cls": "spear",
+     "bonus": 0.05
+    },
+    {
+     "id": "shell_knife",
+     "name": "shell knife",
+     "cls": "blade",
+     "bonus": 0.02
+    },
+    {
+     "id": "hide_wrapped_maul",
+     "name": "hide-wrapped maul",
+     "cls": "blunt",
+     "bonus": 0.05
+    },
+    {
+     "id": "bolas",
+     "name": "bolas",
+     "cls": "ranged",
+     "bonus": 0.02
+    },
+    {
+     "id": "jaw_sword",
+     "name": "jaw-sword",
+     "cls": "blade",
+     "bonus": 0.04
     }
    ]
   },
@@ -115,7 +181,13 @@
     "copper",
     "tin-bronze",
     "bog-iron",
-    "bronze-shod"
+    "bronze-shod",
+    "meteoric iron",
+    "orichalcum",
+    "gold-chased",
+    "black bronze",
+    "red copper",
+    "arsenic-bronze"
    ],
    "kinds": [
     {
@@ -220,6 +292,78 @@
       "ORC_MAN",
       "GOBLIN"
      ]
+    },
+    {
+     "id": "leaf_sword",
+     "name": "leaf sword",
+     "cls": "blade",
+     "bonus": 0.06
+    },
+    {
+     "id": "sickle_sword",
+     "name": "sickle-sword",
+     "cls": "blade",
+     "bonus": 0.06
+    },
+    {
+     "id": "war_axe",
+     "name": "war-axe",
+     "cls": "axe",
+     "bonus": 0.06
+    },
+    {
+     "id": "bearded_axe",
+     "name": "bearded axe",
+     "cls": "axe",
+     "bonus": 0.06
+    },
+    {
+     "id": "boar_spear",
+     "name": "boar spear",
+     "cls": "spear",
+     "bonus": 0.06
+    },
+    {
+     "id": "composite_bow",
+     "name": "composite bow",
+     "cls": "ranged",
+     "bonus": 0.05
+    },
+    {
+     "id": "short_sword",
+     "name": "short sword",
+     "cls": "blade",
+     "bonus": 0.05
+    },
+    {
+     "id": "war_hammer",
+     "name": "war-hammer",
+     "cls": "blunt",
+     "bonus": 0.06
+    },
+    {
+     "id": "dirk",
+     "name": "dirk",
+     "cls": "blade",
+     "bonus": 0.04
+    },
+    {
+     "id": "chariot_lance",
+     "name": "chariot lance",
+     "cls": "spear",
+     "bonus": 0.06
+    },
+    {
+     "id": "throwing_axe",
+     "name": "throwing axe",
+     "cls": "axe",
+     "bonus": 0.04
+    },
+    {
+     "id": "seax",
+     "name": "seax",
+     "cls": "blade",
+     "bonus": 0.05
     }
    ]
   },
@@ -231,7 +375,13 @@
     "pattern-welded",
     "blued steel",
     "black iron",
-    "silvered"
+    "silvered",
+    "crucible steel",
+    "wootz",
+    "folded steel",
+    "cold iron",
+    "white steel",
+    "star-iron"
    ],
    "kinds": [
     {
@@ -331,6 +481,90 @@
       "HALF_ELF",
       "HUMAN"
      ]
+    },
+    {
+     "id": "arming_sword",
+     "name": "arming sword",
+     "cls": "blade",
+     "bonus": 0.07
+    },
+    {
+     "id": "bastard_sword",
+     "name": "bastard sword",
+     "cls": "blade",
+     "bonus": 0.08
+    },
+    {
+     "id": "poleaxe",
+     "name": "poleaxe",
+     "cls": "axe",
+     "bonus": 0.08
+    },
+    {
+     "id": "lucerne_hammer",
+     "name": "lucerne hammer",
+     "cls": "blunt",
+     "bonus": 0.08
+    },
+    {
+     "id": "war_scythe",
+     "name": "war-scythe",
+     "cls": "spear",
+     "bonus": 0.07
+    },
+    {
+     "id": "katzbalger",
+     "name": "katzbalger",
+     "cls": "blade",
+     "bonus": 0.06
+    },
+    {
+     "id": "falchion",
+     "name": "falchion",
+     "cls": "blade",
+     "bonus": 0.07
+    },
+    {
+     "id": "recurve_bow",
+     "name": "recurve bow",
+     "cls": "ranged",
+     "bonus": 0.06
+    },
+    {
+     "id": "great_axe",
+     "name": "great-axe",
+     "cls": "axe",
+     "bonus": 0.08
+    },
+    {
+     "id": "voulge",
+     "name": "voulge",
+     "cls": "spear",
+     "bonus": 0.07
+    },
+    {
+     "id": "tower_mace",
+     "name": "tower-mace",
+     "cls": "blunt",
+     "bonus": 0.07
+    },
+    {
+     "id": "hand_and_a_half_sword",
+     "name": "hand-and-a-half sword",
+     "cls": "blade",
+     "bonus": 0.08
+    },
+    {
+     "id": "cavalry_pick",
+     "name": "cavalry pick",
+     "cls": "axe",
+     "bonus": 0.07
+    },
+    {
+     "id": "stiletto",
+     "name": "stiletto",
+     "cls": "blade",
+     "bonus": 0.05
     }
    ]
   },
@@ -342,7 +576,13 @@
     "brass-bound",
     "black-powder",
     "dragon-scale",
-    "case-hardened"
+    "case-hardened",
+    "gilt",
+    "silver-chased",
+    "walnut-stocked",
+    "blackened",
+    "etched steel",
+    "ivory-stocked"
    ],
    "kinds": [
     {
@@ -440,6 +680,72 @@
       "DWARF",
       "GOBLIN"
      ]
+    },
+    {
+     "id": "wheellock",
+     "name": "wheellock",
+     "cls": "gun",
+     "bonus": 0.08
+    },
+    {
+     "id": "flintlock",
+     "name": "flintlock",
+     "cls": "gun",
+     "bonus": 0.09
+    },
+    {
+     "id": "hunting_hanger",
+     "name": "hunting hanger",
+     "cls": "blade",
+     "bonus": 0.06
+    },
+    {
+     "id": "boarding_axe",
+     "name": "boarding axe",
+     "cls": "axe",
+     "bonus": 0.07
+    },
+    {
+     "id": "spontoon",
+     "name": "spontoon",
+     "cls": "spear",
+     "bonus": 0.07
+    },
+    {
+     "id": "dragon_musket",
+     "name": "dragon-musket",
+     "cls": "gun",
+     "bonus": 0.1
+    },
+    {
+     "id": "duelling_pistol",
+     "name": "duelling pistol",
+     "cls": "gun",
+     "bonus": 0.08
+    },
+    {
+     "id": "broadsword",
+     "name": "broadsword",
+     "cls": "blade",
+     "bonus": 0.07
+    },
+    {
+     "id": "swivel_gun",
+     "name": "swivel gun",
+     "cls": "gun",
+     "bonus": 0.08
+    },
+    {
+     "id": "cup_hilt_rapier",
+     "name": "cup-hilt rapier",
+     "cls": "blade",
+     "bonus": 0.08
+    },
+    {
+     "id": "mortar_pike",
+     "name": "mortar-pike",
+     "cls": "spear",
+     "bonus": 0.07
     }
    ]
   },
@@ -451,7 +757,13 @@
     "nickel-plated",
     "gunmetal",
     "engine-turned",
-    "great-forged"
+    "great-forged",
+    "steel-jacketed",
+    "brass-fitted",
+    "vulcanised",
+    "blued",
+    "tempered",
+    "copper-riveted"
    ],
    "kinds": [
     {
@@ -535,6 +847,66 @@
      "name": "harpoon rifle",
      "cls": "gun",
      "bonus": 0.13
+    },
+    {
+     "id": "needle_gun",
+     "name": "needle gun",
+     "cls": "gun",
+     "bonus": 0.09
+    },
+    {
+     "id": "lever_rifle",
+     "name": "lever rifle",
+     "cls": "gun",
+     "bonus": 0.1
+    },
+    {
+     "id": "cavalry_sword",
+     "name": "cavalry sword",
+     "cls": "blade",
+     "bonus": 0.07
+    },
+    {
+     "id": "boiler_axe",
+     "name": "boiler axe",
+     "cls": "axe",
+     "bonus": 0.07
+    },
+    {
+     "id": "riveted_maul",
+     "name": "riveted maul",
+     "cls": "blunt",
+     "bonus": 0.07
+    },
+    {
+     "id": "steam_lance",
+     "name": "steam lance",
+     "cls": "spear",
+     "bonus": 0.08
+    },
+    {
+     "id": "trench_knife",
+     "name": "trench knife",
+     "cls": "blade",
+     "bonus": 0.06
+    },
+    {
+     "id": "volley_gun",
+     "name": "volley gun",
+     "cls": "gun",
+     "bonus": 0.1
+    },
+    {
+     "id": "officer's_sabre",
+     "name": "officer's sabre",
+     "cls": "blade",
+     "bonus": 0.07
+    },
+    {
+     "id": "piston_hammer",
+     "name": "piston hammer",
+     "cls": "blunt",
+     "bonus": 0.08
     }
    ]
   },
@@ -546,7 +918,13 @@
     "dynamo-steel",
     "galvanic",
     "chromed",
-    "storm-tempered"
+    "storm-tempered",
+    "cerametal",
+    "alloyed",
+    "vacuum-tempered",
+    "silver-wound",
+    "aether-steel",
+    "sky-iron"
    ],
    "kinds": [
     {
@@ -632,6 +1010,60 @@
       "ORC_MAN",
       "DWARF"
      ]
+    },
+    {
+     "id": "tesla_lance",
+     "name": "tesla lance",
+     "cls": "spear",
+     "bonus": 0.1
+    },
+    {
+     "id": "storm_carbine",
+     "name": "storm carbine",
+     "cls": "gun",
+     "bonus": 0.11
+    },
+    {
+     "id": "arc_maul",
+     "name": "arc maul",
+     "cls": "blunt",
+     "bonus": 0.09
+    },
+    {
+     "id": "hum_blade",
+     "name": "hum-blade",
+     "cls": "blade",
+     "bonus": 0.1
+    },
+    {
+     "id": "rail_rifle",
+     "name": "rail rifle",
+     "cls": "gun",
+     "bonus": 0.12
+    },
+    {
+     "id": "spark_pistol",
+     "name": "spark pistol",
+     "cls": "gun",
+     "bonus": 0.09
+    },
+    {
+     "id": "thunder_pike",
+     "name": "thunder-pike",
+     "cls": "spear",
+     "bonus": 0.1
+    },
+    {
+     "id": "galvanic_axe",
+     "name": "galvanic axe",
+     "cls": "axe",
+     "bonus": 0.09
+    },
+    {
+     "id": "capacitor_glaive",
+     "name": "capacitor glaive",
+     "cls": "spear",
+     "bonus": 0.1
     }
    ]
   }
@@ -701,7 +1133,15 @@
    "river-forged",
    "heavy",
    "notched",
-   "long-hafted"
+   "long-hafted",
+   "kingdom-made",
+   "tourney-weighted",
+   "guild-stamped",
+   "marcher",
+   "mercenary",
+   "court-forged",
+   "border-forged",
+   "sea-salted"
   ],
   "ELF": [
    "leaf-bladed",
@@ -711,7 +1151,15 @@
    "willow-light",
    "starlit",
    "grove-carved",
-   "thin-edged"
+   "thin-edged",
+   "dawn-tempered",
+   "vine-wound",
+   "silverleaf",
+   "dew-bright",
+   "song-forged",
+   "feather-weighted",
+   "root-hilted",
+   "twilight"
   ],
   "DWARF": [
    "rune-cut",
@@ -721,7 +1169,15 @@
    "hall-made",
    "square-headed",
    "anvil-proven",
-   "keg-heavy"
+   "keg-heavy",
+   "clan-marked",
+   "hold-tempered",
+   "ancestor-sung",
+   "granite-weighted",
+   "oath-graven",
+   "furnace-black",
+   "mountain-proud",
+   "iron-bearded"
   ],
   "ORC": [
    "jagged",
@@ -731,7 +1187,15 @@
    "blood-grooved",
    "crude",
    "heavy",
-   "tusk-hilted"
+   "tusk-hilted",
+   "skull-pommelled",
+   "war-chief's",
+   "bone-bound",
+   "scar-notched",
+   "fang-studded",
+   "pit-forged",
+   "ash-blackened",
+   "howling"
   ],
   "GOBLIN": [
    "crooked",
@@ -741,7 +1205,15 @@
    "sneak's",
    "clever",
    "rat-sized",
-   "poison-grooved"
+   "poison-grooved",
+   "tunnel-made",
+   "rust-bitten",
+   "wire-bound",
+   "trap-sprung",
+   "whistling",
+   "gutter-forged",
+   "oil-slick",
+   "tinker's"
   ],
   "HALF_ELF": [
    "leaf-bladed",
@@ -751,7 +1223,15 @@
    "river-forged",
    "bright",
    "long-hafted",
-   "border-made"
+   "border-made",
+   "twice-born",
+   "envoy's",
+   "grove-and-hall",
+   "moon-and-iron",
+   "road-worn",
+   "mixed-forged",
+   "dawn-and-dusk",
+   "treaty-made"
   ],
   "ORC_MAN": [
    "jagged",
@@ -761,7 +1241,15 @@
    "notched",
    "brutal",
    "march-made",
-   "crude"
+   "crude",
+   "legion",
+   "camp-forged",
+   "tusk-and-steel",
+   "banner-bearer's",
+   "iron-disciplined",
+   "muster-made",
+   "warlord's",
+   "road-legion"
   ]
  },
  "finishes": [
@@ -784,7 +1272,57 @@
   "black-lacquered",
   "bound with sinew",
   "with a wire-wrapped grip",
-  "set with dragon-glass"
+  "set with dragon-glass",
+  "with a ring-pommel",
+  "its fuller etched with flames",
+  "with a dragon-head guard",
+  "with a fox-fur tassel",
+  "set with garnets",
+  "with a basket hilt",
+  "with a crescent guard",
+  "wound in silver wire",
+  "with a stag-horn grip",
+  "its blade blued in bands",
+  "with a sharkskin grip",
+  "with a jade pommel",
+  "engraved with a battle-roll",
+  "hung with a lock of hair",
+  "with a lion-head pommel",
+  "with a cross-guard of bronze",
+  "with gold-leaf runes",
+  "with a whalebone grip",
+  "with a smoke-dark blade",
+  "carved with the names of the dead",
+  "tied with a widow's ribbon",
+  "with a cracked guard, mended in gold",
+  "etched with sea-serpents",
+  "with a sun-disc pommel",
+  "with owl-feather fletching",
+  "its edge scalloped",
+  "with a grip of dragon-hide",
+  "with knotwork on the spine",
+  "set with a seer-stone",
+  "with a ruby in the pommel",
+  "with a cage of iron rings",
+  "with an amber pommel",
+  "painted with war-stripes",
+  "with a hilt shaped like a bird",
+  "with a guard of antlers",
+  "oiled black for night work",
+  "with a silk tassel",
+  "pitted from old battles",
+  "with a chain at the pommel",
+  "stamped with a maker's mark",
+  "with the mark of the old homeland",
+  "tooled with hunting scenes",
+  "marked with tally-notches",
+  "blessed with ash and oil",
+  "with a moon-silver inlay",
+  "with an ivory grip",
+  "with a serpent-wound hilt",
+  "with a bell at the pommel",
+  "with a quillon of bone",
+  "scorched by dragonfire"
  ],
  "quality": [
   [
@@ -792,8 +1330,16 @@
    -0.02
   ],
   [
+   "worn",
+   -0.01
+  ],
+  [
    "common",
    0
+  ],
+  [
+   "sound",
+   0.005
   ],
   [
    "good",
@@ -802,6 +1348,10 @@
   [
    "fine",
    0.02
+  ],
+  [
+   "superb",
+   0.028
   ],
   [
    "masterwork",
@@ -829,7 +1379,47 @@
    "Sun",
    "Blood",
    "Hollow",
-   "Truth"
+   "Truth",
+   "Thorn",
+   "Hearth",
+   "Raven",
+   "Ember",
+   "Frost",
+   "Silent",
+   "Last",
+   "Moon",
+   "Sorrow",
+   "Gold",
+   "Wyrm",
+   "Deep",
+   "High",
+   "Pale",
+   "Black",
+   "Mercy",
+   "Doom",
+   "Ghost",
+   "Sky",
+   "Stone",
+   "Sea",
+   "Thunder",
+   "Ever",
+   "Widow",
+   "Glory",
+   "Heart",
+   "Shadow",
+   "Flame",
+   "Gale",
+   "Vow",
+   "Elder",
+   "Rune",
+   "Hawk",
+   "Bear",
+   "Stag",
+   "Serpent",
+   "Lion",
+   "Bright",
+   "Salt",
+   "Root"
   ],
   "second": [
    "keeper",
@@ -851,7 +1441,321 @@
    "mourn",
    "hand",
    "crown",
-   "weaver"
+   "weaver",
+   "cleaver",
+   "singer",
+   "sworn",
+   "biter",
+   "ward",
+   "hunger",
+   "glory",
+   "reckoning",
+   "dawn",
+   "end",
+   "tide",
+   "spark",
+   "wake",
+   "howl",
+   "shard",
+   "gleam",
+   "splitter",
+   "ender",
+   "mother",
+   "father",
+   "child",
+   "grave",
+   "fire",
+   "wind",
+   "bane",
+   "kiss",
+   "word",
+   "wrath",
+   "hymn",
+   "lament",
+   "blade",
+   "claw",
+   "storm",
+   "star",
+   "wing",
+   "scale",
+   "heart",
+   "spear",
+   "vow",
+   "gift"
+  ]
+ },
+ "arcaneForms": [
+  "staff",
+  "rod",
+  "orb",
+  "blade",
+  "glaive",
+  "tome",
+  "wand",
+  "censer",
+  "mask",
+  "ring",
+  "crown",
+  "gauntlet",
+  "bow",
+  "spear",
+  "lantern",
+  "bell",
+  "sceptre",
+  "chain",
+  "mirror",
+  "horn",
+  "sickle",
+  "whip",
+  "dagger",
+  "harp",
+  "circlet",
+  "amulet",
+  "talisman",
+  "sword",
+  "hammer",
+  "scythe"
+ ],
+ "arcaneAdj": {
+  "FIRE": [
+   "ember",
+   "flame",
+   "pyre",
+   "cinder",
+   "scorch",
+   "sun",
+   "ash-glow",
+   "molten",
+   "smoulder",
+   "blaze"
+  ],
+  "FROST": [
+   "rime",
+   "frost",
+   "ice",
+   "winter",
+   "glacier",
+   "snow",
+   "hoar",
+   "pale-cold",
+   "shiver",
+   "frozen"
+  ],
+  "STORM": [
+   "thunder",
+   "storm",
+   "lightning",
+   "tempest",
+   "squall",
+   "sky-crack",
+   "rolling",
+   "flash",
+   "crackling",
+   "gale"
+  ],
+  "WIND": [
+   "wind",
+   "zephyr",
+   "whisper",
+   "cloud",
+   "air",
+   "howling",
+   "drifting",
+   "feather",
+   "sky",
+   "breath"
+  ],
+  "EARTH": [
+   "stone",
+   "granite",
+   "root",
+   "quake",
+   "iron-earth",
+   "clay",
+   "mountain",
+   "deep",
+   "ore",
+   "crag"
+  ],
+  "WATER": [
+   "tide",
+   "wave",
+   "rain",
+   "river",
+   "deep-sea",
+   "mist",
+   "pearl",
+   "current",
+   "spring",
+   "brine"
+  ],
+  "LIGHT": [
+   "dawn",
+   "radiant",
+   "star",
+   "gleam",
+   "halo",
+   "bright",
+   "sun-gold",
+   "prism",
+   "shining",
+   "day"
+  ],
+  "ASH": [
+   "ash",
+   "soot",
+   "grave",
+   "smoke",
+   "ruin",
+   "cinder-grey",
+   "hollow",
+   "dusk",
+   "spent",
+   "pall"
+  ],
+  "LIFE": [
+   "green",
+   "bloom",
+   "heart",
+   "seed",
+   "vine",
+   "blossom",
+   "sap",
+   "living",
+   "spring",
+   "thorn"
+  ]
+ },
+ "arcaneMats": {
+  "FIRE": [
+   "obsidian",
+   "red gold",
+   "dragon-glass",
+   "ember-iron",
+   "salamander bone",
+   "fire-opal",
+   "brass",
+   "sunstone"
+  ],
+  "FROST": [
+   "ice-glass",
+   "white silver",
+   "mammoth ivory",
+   "pale jade",
+   "moonstone",
+   "frost-iron",
+   "blue crystal",
+   "walrus tusk"
+  ],
+  "STORM": [
+   "copper",
+   "lodestone",
+   "thunder-iron",
+   "blue glass",
+   "storm-oak",
+   "silver",
+   "amber",
+   "sky-metal"
+  ],
+  "WIND": [
+   "feather-light silver",
+   "birch",
+   "cloud-glass",
+   "eagle bone",
+   "reed",
+   "white ash",
+   "quartz",
+   "sky-silk"
+  ],
+  "EARTH": [
+   "granite",
+   "iron-oak",
+   "bronze",
+   "geode",
+   "bedrock",
+   "black iron",
+   "amber",
+   "jasper"
+  ],
+  "WATER": [
+   "coral",
+   "pearl",
+   "sea-glass",
+   "driftwood",
+   "abalone",
+   "aquamarine",
+   "whale bone",
+   "silver"
+  ],
+  "LIGHT": [
+   "gold",
+   "white gold",
+   "crystal",
+   "sun-bronze",
+   "diamond",
+   "ivory",
+   "electrum",
+   "starmetal"
+  ],
+  "ASH": [
+   "bone",
+   "grey iron",
+   "charred oak",
+   "jet",
+   "soot-glass",
+   "lead",
+   "grave-silver",
+   "basalt"
+  ],
+  "LIFE": [
+   "living wood",
+   "green jade",
+   "vinewood",
+   "antler",
+   "amber",
+   "rosewood",
+   "emerald",
+   "heartwood"
+  ]
+ },
+ "arcaneNames": [
+  "the {Adj} {Form} of {Name}",
+  "{Name}'s {Form}",
+  "{Word}",
+  "the {Form} called {Word}"
+ ],
+ "signature": {
+  "suffix": [
+   "war-{kind}",
+   "{kind}",
+   "{kind} of the hosts",
+   "guard-{kind}",
+   "long-{kind}",
+   "sky-{kind}",
+   "oath-{kind}",
+   "hall-{kind}"
+  ],
+  "motifs": [
+   "knotwork",
+   "sunbursts",
+   "waves",
+   "flames",
+   "runes",
+   "scales",
+   "leaves",
+   "beasts",
+   "stars",
+   "spirals",
+   "eyes",
+   "feathers",
+   "chevrons",
+   "teeth",
+   "vines",
+   "skulls",
+   "crowns",
+   "moons",
+   "serpents",
+   "wings"
   ]
  }
 }

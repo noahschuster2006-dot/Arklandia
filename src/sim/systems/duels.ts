@@ -39,7 +39,7 @@ export function renown(state: SimState, f: Fighter): number {
   return c.deeds.length + (c.role === "ruler" ? 8 : c.role === "general" ? 5 : 0) + (g.champions.includes(c.id) ? 12 : 0) + (c.element ? 6 : 0);
 }
 const skill = (state: SimState, f: Fighter) =>
-  f.kind === "creature" ? creatureSkill(creaturesOf(state).list[f.id]) : f.kind === "dragon" ? dragonSkill(state, state.dragons[f.id]) : duelSkill(state, state.characters[f.id]);
+  f.kind === "creature" ? creatureSkill(state, creaturesOf(state).list[f.id]) : f.kind === "dragon" ? dragonSkill(state, state.dragons[f.id]) : duelSkill(state, state.characters[f.id]);
 const nameOf = (state: SimState, f: Fighter) =>
   f.kind === "creature" ? creaturesOf(state).list[f.id].name : f.kind === "dragon" ? state.dragons[f.id].name || "the dragon" : state.characters[f.id].name;
 const alive = (state: SimState, f: Fighter) =>

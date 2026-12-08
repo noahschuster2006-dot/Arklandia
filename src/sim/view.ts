@@ -1,7 +1,7 @@
 import { playerView, type PlayerView } from "./faction";
 import { personDesign, dragonDesign, creatureDesign, lookLine } from "./looks";
 import { bestiaryOf, type Bestiary } from "./bestiary";
-import { ARCH_BY_ID, creaturesOf } from "./systems/creatures";
+import { archOf, creaturesOf } from "./systems/creatures";
 import { heavensOf } from "./systems/pantheons";
 import type { Design } from "./design";
 import { armsOf } from "./systems/arms";
@@ -24,6 +24,7 @@ import { AGE, DRAGON_SPECIES, dragonLabel, stageOf } from "./systems/dragons";
 import type { Dragon } from "./state";
 import type { WagerState } from "./wager";
 import { ruinsOf } from "./systems/ruins";
+import { wars } from "./systems/politics";
 import { projectsOf, WORK_BY_ID } from "./systems/works";
 
 export interface TownView {
@@ -62,6 +63,15 @@ export interface FactionView {
   atWar: boolean;
 }
 
+export interface LiveView {
+  /** wars being fought: attacker, defender, the tile of the front (the last town taken, or the defender's capital) */
+  wars: { a: number; b: number; front: number; name: string }[];
+  creatures: { id: number; tile: number; name: string; plan: string; danger: number; legendary: boolean }[];
+  dragons: { id: number; tile: number; name: string; species: string; rider: number; legendary: boolean; age: number }[];
+  /** rulers, champions and heroes, standing at their town */
+  notables: { id: number; tile: number; name: string; species: string; role: string; faction: number }[];
+}
+
 export interface Frame {
   year: number;
   towns: TownView[];
@@ -93,6 +103,8 @@ export interface Frame {
   player?: PlayerView | null;
   /** achievements newly earned in this world (§30) */
   achievements?: string[];
+  /** the live layer (§37): what walks, marches, prowls and flies on the map right now */
+  live: LiveView;
   /** Saga Mode (§34), filled in by the worker: waiting Moments, Moments resolved since the last frame, the sagas */
   moments?: MomentView[];
   resolved?: MomentView[];
@@ -189,7 +201,40 @@ export function buildFrame(state: SimState, sinceChronicleId: number, sinceYear 
     player: state.setup.player ? playerView(state) : undefined,
     cultures: state.cultures.slice(sinceCulture).map((c) => ({ id: c.id, species: c.species, parent: c.parent, name: c.name, archetype: c.archetype })),
     faiths: state.faiths.filter((x) => x.alive && x.realms > 0).map((x) => ({ id: x.id, name: x.name, color: x.color, realms: x.realms, followers: x.followers })),
+    live: liveView(state),
   };
+}
+
+export function liveView(state: SimState): LiveView {
+  const capTile = (fid: number) => state.settlements[state.factions[fid]?.capital ?? -1]?.tile ?? -1;
+  const wl = wars(state).filter((w) => w.end < 0).slice(-40).map((w) => {
+    const last = w.taken.length ? state.settlements[w.taken[w.taken.length - 1]] : undefined;
+    return { a: w.a, b: w.b, front: last?.alive ? last.tile : capTile(w.b), name: w.name };
+  }).filter((w) => w.front >= 0);
+  const creatures = creaturesOf(state).list.filter((c) => c.died < 0).slice(-80).map((c) => {
+    const a = archOf(state, c.arch);
+    return { id: c.id, tile: c.tile, name: c.name, plan: a?.plan ?? "quadruped", danger: a?.danger ?? 0.5, legendary: c.legendary };
+  });
+  const dragons = state.livingDragons.slice(0, 160).map((id) => {
+    const d = state.dragons[id];
+    return { id, tile: d.tile, name: d.name, species: d.species, rider: d.rider, legendary: d.legendary, age: state.year - d.born };
+  });
+  const notables: LiveView["notables"] = [];
+  for (const f of state.factions) {
+    if (!f.alive) continue;
+    const r = state.characters[f.ruler];
+    const t = state.settlements[r?.settlement ?? f.capital];
+    if (r && t?.alive) notables.push({ id: r.id, tile: t.tile, name: r.name, species: r.species, role: "ruler", faction: f.id });
+    if (notables.length > 120) break;
+  }
+  for (const id of state.living) {
+    if (notables.length > 220) break;
+    const c = state.characters[id];
+    if (!c || !(c.flags & (CF.CHAMPION | CF.RIDER)) && c.role !== "general") continue;
+    const t = state.settlements[c.settlement];
+    if (t?.alive) notables.push({ id, tile: t.tile, name: c.name, species: c.species, role: c.flags & CF.RIDER ? "rider" : c.flags & CF.CHAMPION ? "champion" : c.role, faction: c.faction });
+  }
+  return { wars: wl, creatures, dragons, notables };
 }
 
 const coastCache = new WeakMap<object, Uint8Array>();
@@ -959,7 +1004,7 @@ const BEHAVIOUR: Record<string, string> = { raider: "preys on the living", guard
 function creatureInfo(state: SimState, id: number): CreatureInfo | null {
   const c = creaturesOf(state).list[id];
   if (!c) return null;
-  const a = ARCH_BY_ID[c.arch];
+  const a = archOf(state, c.arch);
   const H = heavensOf(state);
   const g = c.god >= 0 ? H.gods[c.god] : undefined;
   const ev = new Set(c.deeds);

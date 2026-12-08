@@ -951,3 +951,74 @@ export function eggsAddled(state: SimState, volcano: number): boolean {
   const g = state.ext.god as GodState | undefined;
   return !!g && (g.addled[volcano] ?? 0) > state.year;
 }
+
+/** The god bar (§37.3): turn a place on the map into the target a power needs — the nearest town, the realm or faith
+ *  that holds it, the nearest volcano or dragon, the town's ruler or ruling House. -1 when nothing is near. */
+export function resolveTarget(state: SimState, power: string, tile: number): number {
+  const p = POWER_BY_ID[power];
+  if (!p || tile < 0) return -1;
+  const g = state.world.grid;
+  const d2 = (t: number) => {
+    let dx = Math.abs(g.cx[t] - g.cx[tile]);
+    dx = Math.min(dx, g.unitWidth - dx);
+    const dy = g.cy[t] - g.cy[tile];
+    return dx * dx + dy * dy;
+  };
+  const town = (): Settlement | undefined => {
+    const own = state.settlements[state.tileSettlement[tile] ?? -1];
+    if (own?.alive) return own;
+    return settlementsNear(state, tile, 4).sort((a, b) => d2(a.tile) - d2(b.tile))[0];
+  };
+  switch (p.target) {
+    case "tile":
+    case "world":
+      return tile;
+    case "settlement":
+      return town()?.id ?? -1;
+    case "faction": {
+      const s = town();
+      return s && s.faction >= 0 ? s.faction : -1;
+    }
+    case "faith": {
+      const s = town();
+      return s && s.faction >= 0 ? state.factions[s.faction]?.faith ?? -1 : -1;
+    }
+    case "character": {
+      const s = town();
+      const f = s && s.faction >= 0 ? state.factions[s.faction] : undefined;
+      // the town's ruler if the realm's seat is here; else its most notable living person
+      if (f && f.capital === s!.id && state.characters[f.ruler]?.died === -1) return f.ruler;
+      let best = -1, bs = -1;
+      for (const id of state.living) {
+        const c = state.characters[id];
+        if (c?.settlement !== s?.id) continue;
+        const score = (c.role === "ruler" ? 10 : c.role === "heir" ? 6 : c.role === "general" ? 5 : 1) + c.deeds.length;
+        if (score > bs) [best, bs] = [id, score];
+      }
+      return best >= 0 ? best : f?.ruler ?? -1;
+    }
+    case "house": {
+      const s = town();
+      const f = s && s.faction >= 0 ? state.factions[s.faction] : undefined;
+      return f ? f.rulingHouse : -1;
+    }
+    case "volcano": {
+      let best = -1, bd = 36;
+      state.world.volcanoes.forEach((v, i) => {
+        const dd = d2(v.tile);
+        if (dd < bd) [best, bd] = [i, dd];
+      });
+      return best;
+    }
+    case "dragon": {
+      let best = -1, bd = 25;
+      for (const id of state.livingDragons) {
+        const dd = d2(state.dragons[id].tile);
+        if (dd < bd) [best, bd] = [id, dd];
+      }
+      return best;
+    }
+    default:
+      return -1;
+  }
+}

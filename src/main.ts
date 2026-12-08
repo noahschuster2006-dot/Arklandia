@@ -10,6 +10,7 @@ import type { CityInfo, FactionView, Frame, Ref, TownView } from "./sim/view";
 import { generateWorld } from "./sim/worldgen";
 import { worldParamsFor, fullSetup } from "./sim/sim";
 import { DRAGON_SPECIES, SPECIES_BY_CLIMATE } from "./sim/systems/dragons";
+import { setDragonColors } from "./render/live";
 import { ERA_MATERIALS, KitBook } from "./render/architecture";
 import type { SimSetup } from "./sim/state";
 import { decodeSetup, encodeSetup, openSetup } from "./ui/setup";
@@ -23,6 +24,7 @@ import { buildSettings, loadSettings, type Settings } from "./ui/settings";
 import { paletteMode, setPaletteMode } from "./render/palette";
 import { SimClient } from "./ui/simClient";
 import { PowersUI } from "./ui/powers";
+import { GodBar } from "./ui/godbar";
 import { HeavensPanel } from "./ui/heavensPanel";
 import { SagaUI } from "./ui/sagas";
 import { DuelScene } from "./ui/duelScene";
@@ -63,6 +65,7 @@ const view = new MapView();
 const sim = new SimClient();
 let chronicle: ChroniclePanel;
 let powers: PowersUI;
+let godbar: GodBar;
 let sagas: SagaUI;
 let duel: DuelScene;
 let scene: EventScene;
@@ -247,6 +250,8 @@ function feedFx(f: Frame, rate: number) {
     champions: f.god.champions.map((c) => c.tile).filter((t) => t >= 0),
   });
   for (const e of f.chronicle) view.fx.play(e);
+  // the live layer (§37): towns' folk, armies at the fronts, rulers, creatures and dragons
+  view.live.setFrame(seenBy ? f.towns.filter((t) => seenBy!.known[t.tile]) : f.towns, f.live, (id) => factions.get(id)?.color ?? 0xb8a890);
 }
 
 // the climate redraws the land (§23); rebuilding the terrain is costly, so at most every few seconds
@@ -335,6 +340,7 @@ function onFrame(f: Frame, rate: number) {
   if (settings.scenes !== false && cityId < 0 && speed > 0 && speed !== Infinity && !duel.playing)
     for (const e of f.chronicle) if (sceneKindOf(e) && (e.imp >= 5 || (e.imp >= 4 && rate <= 5))) scene.play(e);
   powers.update(f.god);
+  godbar.update(f.god);
   sagas.update(f);
   heavens.tick();
   followWatched();
@@ -526,6 +532,7 @@ function closeInspector() {
 }
 
 function onSelectTile(tile: number) {
+  if (godbar.armed && tile >= 0) return void godbar.castAt(tile);
   if (powers.pending && tile >= 0) return void powers.castAtTile(tile);
   if (tile < 0) return closeInspector();
   open = null;
@@ -795,6 +802,8 @@ function parseSeed(s: string): number {
 
 async function main() {
   await view.init($("map"));
+  setDragonColors(Object.fromEntries(Object.entries(DRAGON_SPECIES).map(([id, d]) => [id, parseInt(((d as unknown as { color?: string }).color ?? "#c8503a").slice(1), 16)])));
+  view.onPickUnit = (ref) => void showEntity(ref.kind as Ref["kind"], ref.id);
   // keep side panels clear of the top bar, however it wraps
   const tb = $("topbar");
   new ResizeObserver(() => document.documentElement.style.setProperty("--top", `${tb.offsetTop + tb.offsetHeight}px`)).observe(tb);
@@ -828,6 +837,17 @@ async function main() {
     },
     watching: () => watching,
   });
+  godbar = new GodBar(sim, {
+    toast,
+    setAiming: (on, brush) => {
+      view.aiming = on;
+      view.brush = brush;
+      document.body.classList.toggle("aiming", on);
+    },
+    undone: () => {},
+    focus: (t) => view.focusTile(t),
+  });
+  view.onBrush = (t) => void godbar.castAt(t, true);
   duel = new DuelScene();
   scene = new EventScene();
   scene.reduced = settings.reducedMotion;

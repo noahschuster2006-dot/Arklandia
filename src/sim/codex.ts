@@ -10,7 +10,7 @@ import { maxEra, settlementPop } from "./util";
 import { charRow, type PortraitSeed, type Ref } from "./view";
 import { ruinsOf } from "./systems/ruins";
 import { projectsOf, WORK_BY_ID } from "./systems/works";
-import { ARCH_BY_ID, creaturesOf } from "./systems/creatures";
+import { archOf, creaturesOf } from "./systems/creatures";
 
 export type CodexTab = "works" | "ruins" | "realms" | "settlements" | "peoples" | "cultures" | "faiths" | "houses" | "characters" | "dragons" | "volcanoes" | "knowledge" | "magic" | "schools" | "gods" | "pantheons" | "myths" | "creatures" | "bestiaries";
 export type CodexSort = "size" | "year" | "name";
@@ -160,7 +160,7 @@ function buildRows(state: SimState, query: CodexQuery): CodexRow[] {
       }));
     case "creatures":
       return creaturesOf(state).list.map((c) => {
-        const a = ARCH_BY_ID[c.arch];
+        const a = archOf(state, c.arch);
         return {
           kind: "creature", id: c.id, name: c.name.replace(/^the /, "The "), alive: c.died < 0, n: c.kills, nLabel: "killed",
           sub: `${a?.name ?? c.arch}${c.legendary ? " · legendary" : ""} · ${c.origin === "god" ? "set by a god" : "born of the land"}${state.settlements[c.home] ? ` · near ${state.settlements[c.home].name}` : ""}${c.died >= 0 ? ` · d. Y${c.died}, ${c.deathCause}` : ""}`,
