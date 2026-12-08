@@ -89,6 +89,7 @@ export class MapView {
   private camX = 0;
   private camY = 0;
   private zoom = 1;
+  get zoomLevel() { return this.zoom; }
   private lastT = 0;
   private flightCtx: GraphicsContext | null = null;
   private highlightChain = -1;

@@ -38,6 +38,8 @@ export type ToWorker =
 export type FromWorker =
   | { type: "ready"; year: number }
   | { type: "frame"; frame: Frame; yearsPerSecondActual: number }
+  /** the day of the year (0–364) between yearly ticks (§41.1) */
+  | { type: "clock"; year: number; day: number }
   | { type: "inspect"; reqId: number; info: InspectInfo | null }
   | { type: "city"; reqId: number; info: CityInfo | null }
   | { type: "reply"; reqId: number; data: unknown }

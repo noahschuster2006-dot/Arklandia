@@ -134,6 +134,7 @@ function loop() {
   if (!sim || yps <= 0) return;
   const now = performance.now();
   const budgetEnd = now + 40; // ms of work per slice
+  let stepped = 0;
   if (yps === Infinity) {
     while (performance.now() < budgetEnd && sim.year < sim.state.setup.runLength) {
       yearsSinceFrame++;
@@ -145,17 +146,22 @@ function loop() {
     while (carry >= 1 && performance.now() < budgetEnd && sim.year < sim.state.setup.runLength) {
       carry--;
       yearsSinceFrame++;
+      stepped++;
       if (stepOnce()) break;
     }
   }
   lastTick = now;
-  sendFrame();
+  // the calendar (§41.1): a year is 365 days; at the slow speeds the days are counted out between yearly ticks
+  post({ type: "clock", year: sim.year, day: yps === Infinity ? 0 : Math.min(364, Math.floor((carry % 1) * 365)) });
+  // a frame when history moved, and at least every two seconds otherwise
+  if (stepped || now - lastFrameAt > 2000 || yps === Infinity) sendFrame();
   if (yps <= 0) return;
   if (sim.year >= sim.state.setup.runLength) {
     yps = 0;
     return;
   }
-  timer = setTimeout(loop, yps === Infinity ? 0 : Math.max(16, Math.min(250, 1000 / yps)));
+  // slow speeds tick a few times a second so the day counter moves smoothly
+  timer = setTimeout(loop, yps === Infinity ? 0 : Math.max(16, Math.min(yps < 1 ? 100 : 250, 1000 / yps)));
 }
 
 function setSpeed(v: number) {

@@ -48,6 +48,7 @@ export class SagaUI {
   private sagas: SagaBrief[] = [];
   private pending: MomentView[] = [];
   private god: GodView | null = null;
+  get godView() { return this.god; }
   private held: number[] = [];
   private shown = 0;
   private result: MomentView | null = null;
@@ -424,8 +425,7 @@ export class SagaUI {
     }
     const m = this.pending.find((p) => p.id === this.held[this.shown]) ?? this.pending.find((p) => this.held.includes(p.id));
     if (!m) return this.hideCard();
-    const g = this.god;
-    const favor = g?.sandbox ? Infinity : g?.favor ?? 0;
+    const favor = Infinity; // almighty: no Favor to spend (§41.4)
     const bar = m.odds.map((o) => `<span class="mo-seg side${o.side}" style="flex:${Math.max(0.5, o.p * 100)}" title="${esc(label(m, o.id))}: ${Math.round(o.p * 100)}%"></span>`).join("");
     const legend = m.odds.map((o) => `<li class="side${o.side}"><span class="sw"></span>${esc(cap(label(m, o.id)))} <b>${o.p < 0.01 ? "<1" : Math.round(o.p * 100)}%</b></li>`).join("");
     const hands = m.hands.length
@@ -439,7 +439,7 @@ export class SagaUI {
           const c = TIERS[n.tier]?.cost ?? 0;
           const laid = m.hands.some((h) => h.god === -1 && h.power === n.id && h.side === side);
           const after = this.preview(m, side, n.shift);
-          return `<button class="mo-nudge${n.visible ? " seen" : ""}" data-nudge="${n.id}" data-side="${side}" ${laid || c > favor ? "disabled" : ""} title="${n.visible ? "A sign everyone sees: if it comes true, it is believed" : "Unseen: no one will know"} · ${c} Favor">` +
+          return `<button class="mo-nudge${n.visible ? " seen" : ""}" data-nudge="${n.id}" data-side="${side}" ${laid || c > favor ? "disabled" : ""} title="${n.visible ? "A sign everyone sees: if it comes true, it is believed" : "Unseen: no one will know"}">` +
             `${esc(n.name)}<span class="delta">${laid ? "laid" : `→ ${Math.round(after * 100)}%`}</span><span class="cost">${c}</span></button>`;
         }).join("") + `</div>`;
     };

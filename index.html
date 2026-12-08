@@ -38,6 +38,12 @@
     </header>
 
     <aside id="inspector" class="panel hidden" aria-live="polite"></aside>
+    <section id="lifefeed" class="panel hidden" aria-label="Life nearby">
+      <header><b>Life nearby</b><span class="sub" id="lifecount"></span>
+        <button id="life-filter" data-tip="Show every meeting, or only the notable ones (fights, loves, deaths, tamings)">All</button>
+        <button id="life-close" aria-label="Hide the Life feed" data-tip="Hide the Life feed (L brings it back)">✕</button></header>
+      <ol id="lifelist"></ol>
+    </section>
 
     <div id="leftcol">
       <section id="codex" class="panel"><div id="chronicle"></div></section>
@@ -48,12 +54,14 @@
     <footer id="status" class="panel">
       <div class="time" role="group" aria-label="Time controls">
         <button id="play" class="primary" title="Play / pause (Space)">▶</button>
-        <button data-speed="1" title="1 year per second (1)">1×</button>
-        <button data-speed="5" title="5 years per second (2)">5×</button>
-        <button data-speed="25" title="25 years per second (3)">25×</button>
-        <button data-speed="100" title="100 years per second (4)">100×</button>
-        <button data-speed="Infinity" title="As fast as possible (5)">Max</button>
-        <button id="step" title="Advance one year (.)">+1</button>
+        <button data-speed="day" title="1 day per second: a year takes about 6 minutes (1)">Day</button>
+        <button data-speed="week" title="1 week per second: a year takes under a minute (2)">Week</button>
+        <button data-speed="month" title="1 month per second: a year takes 12 seconds (3)">Month</button>
+        <button data-speed="1" title="1 year per second (4)">Year</button>
+        <button data-speed="10" title="10 years per second (5)">10y</button>
+        <button data-speed="100" title="100 years per second (6)">100y</button>
+        <button data-speed="Infinity" title="As fast as possible (7)">Max</button>
+        <button id="step" title="Skip to the next year (.)">+1y</button>
       </div>
       <div id="stats"></div>
       <details id="wager" class="dropdown up hidden"></details>

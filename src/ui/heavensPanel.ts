@@ -143,7 +143,7 @@ export class HeavensPanel {
     c.font = `${13 * k}px Georgia, serif`;
     c.textAlign = "center";
     c.fillText("The Throne Beyond", tx, ty + 44 * k);
-    if (this.data) c.fillText(`✦ ${this.data.favor} Favor`, tx, ty + 60 * k);
+    if (this.data) c.fillText(`✦ Almighty`, tx, ty + 60 * k);
 
     // relationship lines first, then islands and gods
     this.dots = [];

@@ -86,7 +86,8 @@ export function godOf(state: SimState): GodState {
 export const powerCost = (p: PowerDef) => TIERS[p.tier].cost;
 export const maxChampions = (g: GodState) => Math.min(12, 3 + Math.floor(g.income / 5));
 /** Forgotten: believed once, no longer; only Whispers remain (§2.4). */
-export const forgotten = (state: SimState, g: GodState) => g.everBelieved && !Object.values(g.belief).some((b) => b > 0.02) && !state.setup.sandbox;
+/** The god is almighty (§41.4): no one's belief limits what it can do, so it is never "forgotten" in power. */
+export const forgotten = (_state: SimState, _g: GodState) => false;
 
 /** Whether a power can be cast now, and why not. */
 export function canCast(state: SimState, p: PowerDef): string {
@@ -94,8 +95,6 @@ export function canCast(state: SimState, p: PowerDef): string {
   // Faction Mode: you rule, and the gods are silent; a Chosen People still hears Whispers (§2.6)
   if (state.setup.player && !(state.setup.player.chosen && p.tier === "W")) return state.setup.player.chosen ? "A Chosen People hears only Whispers." : "In Faction Mode you rule: the gods are silent.";
   if (state.setup.sandbox) return "";
-  if (forgotten(state, g) && p.tier !== "W") return "No one remembers you: only Whispers remain.";
-  if (g.favor < powerCost(p)) return `Needs ${powerCost(p)} Favor.`;
   if (p.id === "champion" && g.champions.length >= maxChampions(g)) return `You can hold only ${maxChampions(g)} champions at once.`;
   return "";
 }
@@ -123,7 +122,6 @@ export function castPower(state: SimState, rng: Rng, act: Act, record = true): {
   const res = fx(state, r, act, p);
   if (res) res.text = res.text.charAt(0).toUpperCase() + res.text.slice(1);
   if (!res) return { ok: false, msg: "Nothing happened: the target is beyond this power." };
-  if (!state.setup.sandbox) g.favor -= powerCost(p);
   if (record) g.acts.push({ ...act, year: act.year });
   // a nudge on a waiting Moment is told when the Moment resolves (§34.3)
   if (res.silent) return { ok: true, msg: res.text };
@@ -205,7 +203,6 @@ export function godStep(state: SimState, rng: Rng): void {
     g.belief[fa.id] = b * (fa.id === g.cult ? 0.998 : 0.993) * (denied(state, fa.id) ? 0.985 : 1);
   }
   g.income = Math.max(0.2, (1 + worship / 5000 + heavenIncome(state)) * (warInHeaven(state) ? 0.5 : 1));
-  if (!state.setup.sandbox) g.favor = Math.min(3000, g.favor + g.income);
   champions(state, rng, g);
 }
 
@@ -666,6 +663,19 @@ const EFFECTS: Record<string, Fx> = {
     for (const s of state.settlements) if (s.faction === f.id) s.records = s.records.filter((r) => !(r.kind === "TECH" && r.subject === t.id));
     return { where: atRealm(state, f), text: `${f.name} forgot ${t.name.toLowerCase()}; the last who knew it died, and the books were nowhere to be found.` };
   },
+  // §41.4: more acts on a town and its neighbours
+  fertility: (state, _r, a) => region(state, a.target, (s) => { for (const g of s.pops) g.count = Math.round(g.count * 1.1); }, (s) => `Cradles filled in ${s.name}: children came as if called.`),
+  barren: (state, _r, a) => region(state, a.target, (s) => { for (const g of s.pops) g.count = Math.max(1, Math.round(g.count * 0.92)); }, (s) => `No children were born in ${s.name} that year, nor the next.`),
+  bounty: (state, _r, a) => region(state, a.target, (s) => { s.food = Math.max(s.food + 0.8, 1.2); s.wealth += 10; }, (s) => `Soft rains and full markets: ${s.name} had food and coin to spare.`),
+  drought: (state, _r, a) => region(state, a.target, (s) => (s.food = Math.min(s.food, 0.3)), (s) => `The rains failed around ${s.name}; the wells sank and the fields cracked.`),
+  wildfire: (state, _r, a) => region(state, a.target, (s) => { s.food *= 0.4; if (s.buildings.length > 1) s.buildings.pop(); }, (s) => `Wildfire swept the fields and roofs of ${s.name}.`),
+  raise_walls: (state, _r, a) => { const s = S(state, a.target); if (!s || s.walls >= 5) return null; s.walls++; return { where: { tile: s.tile, settlements: [s.id], factions: [s.faction] }, text: `The walls of ${s.name} rose overnight, stone on stone, with no mason's hand.` }; },
+  crumble_walls: (state, _r, a) => { const s = S(state, a.target); if (!s || s.walls <= 0) return null; s.walls = Math.max(0, s.walls - 2); return { where: { tile: s.tile, settlements: [s.id], factions: [s.faction] }, text: `The walls of ${s.name} cracked and slumped into rubble.` }; },
+  calm_unrest: (state, _r, a) => region(state, a.target, (s) => (s.tension = 0), (s) => `A quiet fell on the streets of ${s.name}; old grievances cooled.`),
+  stir_unrest: (state, _r, a) => region(state, a.target, (s) => (s.tension = Math.min(1, s.tension + 0.5)), (s) => `Grievances boiled over in the streets of ${s.name}.`),
+  gold_vein: (state, _r, a) => { const s = S(state, a.target); if (!s) return null; s.wealth += 30; return { where: { tile: s.tile, settlements: [s.id], factions: [s.faction] }, text: `Miners near ${s.name} struck a vein of gold.` }; },
+  great_hunt: (state, _r, a) => region(state, a.target, (s) => (s.food += 0.5), (s) => `Game crowded the woods around ${s.name}; there was meat on every table.`),
+  sanctify: (state, _r, a) => { const s = S(state, a.target); if (!s) return null; const f = state.factions[s.faction]; const fa = f ? faithOf(state, f) : undefined; s.tension *= 0.3; if (fa) s.holySite = fa.id; return { where: { tile: s.tile, settlements: [s.id], factions: [s.faction] }, text: `${s.name} became holy ground${fa ? ` to ${fa.name}` : ""}; pilgrims came from far away.` }; },
   harvest: (state, _r, a) => region(state, a.target, (s) => (s.food = Math.max(s.food, 1.5)), (s) => `The harvest around ${s.name} was the richest anyone remembered.`),
   blight: (state, _r, a) => region(state, a.target, (s) => (s.food = 0), (s) => `Blight blackened the fields around ${s.name}; the granaries were empty by spring.`),
   locusts: (state, _r, a) => region(state, a.target, (s) => (s.food = Math.min(s.food, 0.1)), (s) => `Locusts came over ${s.name} in a cloud that hid the sun, and left nothing green.`),

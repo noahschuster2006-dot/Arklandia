@@ -69,9 +69,9 @@ export interface LiveView {
   creatures: { id: number; tile: number; name: string; plan: string; danger: number; legendary: boolean; arch: string }[];
   dragons: { id: number; tile: number; name: string; species: string; rider: number; legendary: boolean; age: number }[];
   /** rulers, champions and heroes, standing at their town */
-  notables: { id: number; tile: number; name: string; species: string; role: string; faction: number; culture: number }[];
+  notables: { id: number; tile: number; name: string; species: string; role: string; faction: number; culture: number; traits: number[]; married: boolean; sex: number }[];
   /** per realm: its people, the beast it rides (if any), its age of knowledge and main culture (§38: what its folk look like) */
-  realms: Record<number, { species: string; mount: string; era: number; culture: number }>;
+  realms: Record<number, { species: string; mount: string; era: number; culture: number; faith: number }>;
   world: number;
 }
 
@@ -227,7 +227,7 @@ export function liveView(state: SimState): LiveView {
     if (!f.alive) continue;
     const r = state.characters[f.ruler];
     const t = state.settlements[r?.settlement ?? f.capital];
-    if (r && t?.alive) notables.push({ id: r.id, tile: t.tile, name: r.name, species: r.species, role: "ruler", faction: f.id, culture: r.culture });
+    if (r && t?.alive) notables.push({ id: r.id, tile: t.tile, name: r.name, species: r.species, role: "ruler", faction: f.id, culture: r.culture, traits: r.traits, married: r.spouse >= 0, sex: r.sex });
     if (notables.length > 120) break;
   }
   for (const id of state.living) {
@@ -235,7 +235,7 @@ export function liveView(state: SimState): LiveView {
     const c = state.characters[id];
     if (!c || !(c.flags & (CF.CHAMPION | CF.RIDER)) && c.role !== "general") continue;
     const t = state.settlements[c.settlement];
-    if (t?.alive) notables.push({ id, tile: t.tile, name: c.name, species: c.species, role: c.flags & CF.RIDER ? "rider" : c.flags & CF.CHAMPION ? "champion" : c.role, faction: c.faction, culture: c.culture });
+    if (t?.alive) notables.push({ id, tile: t.tile, name: c.name, species: c.species, role: c.flags & CF.RIDER ? "rider" : c.flags & CF.CHAMPION ? "champion" : c.role, faction: c.faction, culture: c.culture, traits: c.traits, married: c.spouse >= 0, sex: c.sex });
   }
   const realms: LiveView["realms"] = {};
   const mounts = mountsOf(state);
@@ -243,7 +243,7 @@ export function liveView(state: SimState): LiveView {
     if (!f.alive) continue;
     const cap = state.settlements[f.capital];
     const r = state.characters[f.ruler];
-    realms[f.id] = { species: f.species, mount: mounts[f.id]?.mount ?? "", era: maxEra(f), culture: r?.culture ?? cap?.culture ?? -1 };
+    realms[f.id] = { species: f.species, mount: mounts[f.id]?.mount ?? "", era: maxEra(f), culture: r?.culture ?? cap?.culture ?? -1, faith: f.faith };
   }
   return { wars: wl, creatures, dragons, notables, realms, world: state.setup.seed >>> 0 };
 }

@@ -27,6 +27,8 @@ export class SimClient {
   private pendingCity = new Map<number, (i: CityInfo | null) => void>();
   private pendingReply = new Map<number, (d: unknown) => void>();
   onFrame: (f: Frame, rate: number) => void = () => {};
+  /** the calendar day between yearly ticks (§41.1) */
+  onClock: (year: number, day: number) => void = () => {};
   onReady: () => void = () => {};
   /** time stopped for Decisive Moments (§34.3) */
   onHeld: (ids: number[]) => void = () => {};
@@ -38,6 +40,7 @@ export class SimClient {
     this.worker.onmessage = (ev: MessageEvent<FromWorker>) => {
       const m = ev.data;
       if (m.type === "frame") this.onFrame(m.frame, m.yearsPerSecondActual);
+      else if (m.type === "clock") this.onClock(m.year, m.day);
       else if (m.type === "ready") this.onReady();
       else if (m.type === "held") this.onHeld(m.ids);
       else if (m.type === "inspect") {

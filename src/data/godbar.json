@@ -1,11 +1,351 @@
 {
-  "_comment": "The god bar (§37.3): power categories along the bottom of the screen. Each lists power ids from powers.json, with an icon. Moddable.",
-  "categories": [
-    { "id": "life", "name": "Life", "icon": "🌱", "powers": [["place_people", "👪"], ["summon_creature", "🦄"], ["create_character", "🧑"], ["harvest", "🌾"], ["answer_prayer", "🙏"], ["cure", "💊"], ["spare", "🛡"], ["migration", "🚶"], ["reveal", "📜"], ["preserve", "📚"]] },
-    { "id": "nature", "name": "Nature", "icon": "⛰", "powers": [["meteor", "☄"], ["earthquake", "🌋"], ["flood", "🌊"], ["locusts", "🦗"], ["blight", "🍂"], ["climate", "🌡"], ["seaworms", "🐍"], ["calm_volcano", "🧊"], ["stir_volcano", "🔥"], ["wake_volcano", "⛰"], ["eruption", "💥"], ["supervolcano", "☢"]] },
-    { "id": "dragons", "name": "Dragons", "icon": "🐉", "powers": [["calm_dragon", "😌"], ["enrage_dragon", "😡"], ["legend", "⭐"], ["bond", "🤝"], ["smite_dragon", "⚡"], ["addle", "🌀"]] },
-    { "id": "wrath", "name": "Wrath", "icon": "⚡", "powers": [["plague", "☠"], ["smite", "⚡"], ["curse", "🕱"], ["madness", "😵"], ["early_death", "⌛"], ["discord", "💢"], ["topple", "👑"], ["panic", "😱"], ["confound", "❓"], ["burn_library", "🔥"], ["erase_tech", "🧽"], ["firstborn", "🕯"], ["curse_line", "⛓"], ["snuff_gift", "🌑"], ["schism", "✂"]] },
-    { "id": "realms", "name": "Realms", "icon": "👑", "powers": [["golden_age", "🌟"], ["unite", "🤝"], ["bless_army", "⚔"], ["spark", "💡"], ["inspire_work", "🏛"], ["chosen", "✋"], ["grant_calendar", "📅"], ["found_cult", "⛪"], ["bless_line", "🌳"]] },
-    { "id": "people", "name": "Heroes", "icon": "✨", "powers": [["inspire", "💬"], ["dream", "💭"], ["nudge_trait", "🎚"], ["champion", "🗡"], ["prophet", "📣"], ["bless", "✨"], ["heal", "❤"], ["saint", "😇"], ["resurrect", "🕊"], ["kindle_gift", "🔮"], ["prophecy", "🔭"], ["omen", "🌘"]] }
-  ]
+ "_comment": "The god bar (§37.3, §41.4): power categories along the bottom of the screen. Each lists power ids from powers.json, with an icon; the categories of src/data/lifepowers.json (Hearts, Beasts, Skies, Hand) follow them. Moddable.",
+ "categories": [
+  {
+   "id": "life",
+   "name": "Life",
+   "icon": "🌱",
+   "powers": [
+    [
+     "place_people",
+     "👪"
+    ],
+    [
+     "summon_creature",
+     "🦄"
+    ],
+    [
+     "create_character",
+     "🧑"
+    ],
+    [
+     "harvest",
+     "🌾"
+    ],
+    [
+     "answer_prayer",
+     "🙏"
+    ],
+    [
+     "cure",
+     "💊"
+    ],
+    [
+     "spare",
+     "🛡"
+    ],
+    [
+     "migration",
+     "🚶"
+    ],
+    [
+     "reveal",
+     "📜"
+    ],
+    [
+     "preserve",
+     "📚"
+    ],
+    [
+     "fertility",
+     "👶"
+    ],
+    [
+     "bounty",
+     "🌦"
+    ],
+    [
+     "great_hunt",
+     "🦌"
+    ]
+   ]
+  },
+  {
+   "id": "nature",
+   "name": "Nature",
+   "icon": "⛰",
+   "powers": [
+    [
+     "meteor",
+     "☄"
+    ],
+    [
+     "earthquake",
+     "🌋"
+    ],
+    [
+     "flood",
+     "🌊"
+    ],
+    [
+     "locusts",
+     "🦗"
+    ],
+    [
+     "blight",
+     "🍂"
+    ],
+    [
+     "climate",
+     "🌡"
+    ],
+    [
+     "seaworms",
+     "🐍"
+    ],
+    [
+     "calm_volcano",
+     "🧊"
+    ],
+    [
+     "stir_volcano",
+     "🔥"
+    ],
+    [
+     "wake_volcano",
+     "⛰"
+    ],
+    [
+     "eruption",
+     "💥"
+    ],
+    [
+     "supervolcano",
+     "☢"
+    ],
+    [
+     "drought",
+     "🏜"
+    ],
+    [
+     "wildfire",
+     "🔥"
+    ]
+   ]
+  },
+  {
+   "id": "dragons",
+   "name": "Dragons",
+   "icon": "🐉",
+   "powers": [
+    [
+     "calm_dragon",
+     "😌"
+    ],
+    [
+     "enrage_dragon",
+     "😡"
+    ],
+    [
+     "legend",
+     "⭐"
+    ],
+    [
+     "bond",
+     "🤝"
+    ],
+    [
+     "smite_dragon",
+     "⚡"
+    ],
+    [
+     "addle",
+     "🌀"
+    ]
+   ]
+  },
+  {
+   "id": "wrath",
+   "name": "Wrath",
+   "icon": "⚡",
+   "powers": [
+    [
+     "plague",
+     "☠"
+    ],
+    [
+     "smite",
+     "⚡"
+    ],
+    [
+     "curse",
+     "🕱"
+    ],
+    [
+     "madness",
+     "😵"
+    ],
+    [
+     "early_death",
+     "⌛"
+    ],
+    [
+     "discord",
+     "💢"
+    ],
+    [
+     "topple",
+     "👑"
+    ],
+    [
+     "panic",
+     "😱"
+    ],
+    [
+     "confound",
+     "❓"
+    ],
+    [
+     "burn_library",
+     "🔥"
+    ],
+    [
+     "erase_tech",
+     "🧽"
+    ],
+    [
+     "firstborn",
+     "🕯"
+    ],
+    [
+     "curse_line",
+     "⛓"
+    ],
+    [
+     "snuff_gift",
+     "🌑"
+    ],
+    [
+     "schism",
+     "✂"
+    ],
+    [
+     "barren",
+     "🥀"
+    ],
+    [
+     "crumble_walls",
+     "🧱"
+    ],
+    [
+     "stir_unrest",
+     "🔥"
+    ]
+   ]
+  },
+  {
+   "id": "realms",
+   "name": "Realms",
+   "icon": "👑",
+   "powers": [
+    [
+     "golden_age",
+     "🌟"
+    ],
+    [
+     "unite",
+     "🤝"
+    ],
+    [
+     "bless_army",
+     "⚔"
+    ],
+    [
+     "spark",
+     "💡"
+    ],
+    [
+     "inspire_work",
+     "🏛"
+    ],
+    [
+     "chosen",
+     "✋"
+    ],
+    [
+     "grant_calendar",
+     "📅"
+    ],
+    [
+     "found_cult",
+     "⛪"
+    ],
+    [
+     "bless_line",
+     "🌳"
+    ],
+    [
+     "raise_walls",
+     "🏰"
+    ],
+    [
+     "calm_unrest",
+     "🕊"
+    ],
+    [
+     "gold_vein",
+     "💰"
+    ],
+    [
+     "sanctify",
+     "⛪"
+    ]
+   ]
+  },
+  {
+   "id": "people",
+   "name": "Heroes",
+   "icon": "✨",
+   "powers": [
+    [
+     "inspire",
+     "💬"
+    ],
+    [
+     "dream",
+     "💭"
+    ],
+    [
+     "nudge_trait",
+     "🎚"
+    ],
+    [
+     "champion",
+     "🗡"
+    ],
+    [
+     "prophet",
+     "📣"
+    ],
+    [
+     "bless",
+     "✨"
+    ],
+    [
+     "heal",
+     "❤"
+    ],
+    [
+     "saint",
+     "😇"
+    ],
+    [
+     "resurrect",
+     "🕊"
+    ],
+    [
+     "kindle_gift",
+     "🔮"
+    ],
+    [
+     "prophecy",
+     "🔭"
+    ],
+    [
+     "omen",
+     "🌘"
+    ]
+   ]
+  }
+ ]
 }

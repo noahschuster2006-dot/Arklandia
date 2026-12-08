@@ -843,3 +843,18 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .poolpick input[type=search] { width: 100%; margin: 4px 0; box-sizing: border-box; }
 .poolchips { max-height: 180px; overflow-y: auto; }
 #su-founder-pool { max-width: 220px; }
+
+/* Life nearby (§41.2): what the folk on screen are doing to each other */
+#lifefeed { position: fixed; right: 10px; bottom: 52px; width: 360px; max-height: 32vh; display: flex; flex-direction: column; z-index: 4; padding: 8px 10px; font-size: 12px; }
+#lifefeed header { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }
+#lifefeed header .sub { color: var(--muted); margin-right: auto; }
+#lifefeed header button { padding: 1px 7px; font-size: 11px; }
+#lifelist { list-style: none; margin: 0; padding: 0; overflow-y: auto; }
+#lifelist li { padding: 3px 2px; border-bottom: 1px solid rgba(255,255,255,0.05); cursor: pointer; line-height: 1.35; color: #cfc8bb; }
+#lifelist li:hover { background: rgba(255,255,255,0.04); }
+#lifelist li .ic { display: inline-block; width: 20px; }
+#lifelist li.imp1 { color: #e8e0d0; }
+#lifelist li.imp2 { color: #ffd8a0; font-weight: 500; }
+#lifelist li.imp3 { color: #ffb070; font-weight: 600; }
+#lifelist li.violent { border-left: 2px solid #b8402a; padding-left: 4px; }
+@media (max-width: 900px) { #lifefeed { display: none; } }

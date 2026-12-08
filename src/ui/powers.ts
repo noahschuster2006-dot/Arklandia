@@ -1,5 +1,5 @@
 // The Divine Ledger and the Powers menu (§2.5): the god's one-click acts on whatever the inspector shows,
-// the whole catalogue by domain in the top bar with a Favor meter, tile targeting for acts on a place,
+// the whole catalogue by domain in the top bar (almighty: no Favor, §41.4), tile targeting for acts on a place,
 // hotkeys on the open character, Undo within the year, and the Glimpse of fifty years ahead.
 import powerData from "../data/powers.json";
 import creatureData from "../data/creatures.json";
@@ -26,6 +26,8 @@ export const POWERS = powerData.powers as PowerDef[];
 export const BY_ID: Record<string, PowerDef> = Object.fromEntries(POWERS.map((p) => [p.id, p]));
 export const TIERS = powerData.tiers as Record<string, { name: string; cost: number }>;
 export const cost = (p: PowerDef) => TIERS[p.tier]?.cost ?? 0;
+/** a power's scale, in words: Whisper, Blessing… (there is no price: §41.4) */
+export const TIER_NAME: Record<string, string> = new Proxy({} as Record<string, string>, { get: (_t, k: string) => TIERS[k]?.name ?? "" });
 /** the Ledger's first row for each kind of target: the acts a god reaches for most */
 const LEDGER: Record<string, string[]> = {
   character: ["champion", "prophet", "bless", "curse", "heal", "smite", "inspire", "dream"],
@@ -75,7 +77,7 @@ export class PowersUI {
     this.menu = document.createElement("details");
     this.menu.className = "group dropdown";
     this.menu.id = "powers";
-    this.menu.innerHTML = `<summary title="Your powers as God (§2)"><span class="star">✦</span> <span class="favor">0</span></summary><div class="menu powers-menu"></div>`;
+    this.menu.innerHTML = `<summary title="Your powers as God (§2)"><span class="star">✦</span> <span class="favor">Powers</span></summary><div class="menu powers-menu"></div>`;
     document.getElementById("layers-menu")!.after(this.menu);
     this.menu.addEventListener("toggle", () => this.menu.open && this.renderMenu());
     this.menu.addEventListener("click", (e) => this.onClick(e));
@@ -98,20 +100,13 @@ export class PowersUI {
   }
 
   update(g: GodView): void {
-    const prev = this.god?.favor ?? -1;
+    const first = !this.god;
     this.god = g;
     const fav = this.menu.querySelector(".favor")!;
-    fav.textContent = g.sandbox ? "∞" : String(g.favor);
-    this.menu.classList.toggle("forgotten", g.forgotten);
+    void fav;
     // Faction Mode (§2.6): a ruler is no god; a Chosen People still hear the Whispers
     this.menu.classList.toggle("hidden", g.ruler === "ruler");
-    if (prev >= 0 && g.favor > prev) {
-      // the meter pulses as belief pays in
-      fav.classList.remove("pulse");
-      void (fav as HTMLElement).offsetWidth;
-      fav.classList.add("pulse");
-    }
-    if (this.menu.open && Math.floor(prev / 5) !== Math.floor(g.favor / 5)) this.renderMenu();
+    if (this.menu.open && first) this.renderMenu();
     // keep the Ledger's buttons honest about what can be afforded
     for (const b of document.querySelectorAll<HTMLButtonElement>("#inspector button[data-power]")) {
       const p = BY_ID[b.dataset.power!];
@@ -125,16 +120,15 @@ export class PowersUI {
     if (g.ruler === "ruler") return false;
     if (g.ruler === "chosen" && p.tier !== "W") return false;
     if (g.sandbox) return true;
-    if (g.forgotten && p.tier !== "W") return false;
-    if (p.id === "champion" && g.champions.length >= g.maxChampions) return false;
-    return g.favor >= cost(p);
+    // almighty (§41.4): no Favor to spend; only the champion count is bounded
+    return !(p.id === "champion" && g.champions.length >= g.maxChampions);
   }
 
   private button(p: PowerDef, target: number, withParam = true): string {
     const pk = paramOf(p);
     const sel = withParam && pk ? `<select data-param-for="${p.id}" title="Choose">${PARAMS[pk].map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join("")}</select>` : "";
     const hk = p.hotkey ? ` (${p.hotkey.toUpperCase()})` : "";
-    return `<span class="pw-wrap"><button class="pw ${p.kind}" data-power="${p.id}" data-target="${target}" ${this.affordable(p) ? "" : "disabled"} title="${esc(p.desc)} · ${cost(p)} Favor${p.visible ? "" : " · unseen"}${hk}">${esc(p.name)}<span class="cost">${cost(p)}</span></button>${sel}</span>`;
+    return `<span class="pw-wrap"><button class="pw ${p.kind}" data-power="${p.id}" data-target="${target}" ${this.affordable(p) ? "" : "disabled"} title="${esc(p.desc)} · ${esc(TIER_NAME[p.tier])}${p.visible ? "" : " · unseen"}${hk}">${esc(p.name)}</button>${sel}</span>`;
   }
 
   /** The Divine Ledger card appended to an inspector (§2.5). */
@@ -146,7 +140,7 @@ export class PowersUI {
     const rest = list.filter((p) => !main.includes(p));
     const g = this.god;
     return `<div class="ledger" data-ledger="${kind}">` +
-      `<div class="ledger-head"><span>✦ Divine Ledger</span><span class="sub">${g.sandbox ? "Sandbox: no cost" : `${g.favor} Favor`}${this.undoCount ? ` · <button class="undo" title="Undo your last act this year">Undo</button>` : ""}</span></div>` +
+      `<div class="ledger-head"><span>✦ Divine Ledger</span><span class="sub">${g.sandbox ? "Sandbox" : "Almighty"}${this.undoCount ? ` · <button class="undo" title="Undo your last act this year">Undo</button>` : ""}</span></div>` +
       `<div class="pw-row">${main.map((p) => this.button(p, id)).join("")}` +
       (kind === "character" ? `<button class="pw watch${this.hooks.watching() === id ? " on" : ""}" data-watch="${id}" title="Follow them on the map (F) · free">${this.hooks.watching() === id ? "Watching" : "Watch"}</button>` : "") +
       `</div>` +
@@ -234,16 +228,14 @@ export class PowersUI {
     const g = this.god;
     const host = this.menu.querySelector(".powers-menu") as HTMLElement;
     if (!g) return;
-    const maxF = Math.max(400, g.favor);
     const domains = [...new Set(POWERS.map((p) => p.domain))];
     const targetName: Record<string, string> = { character: "a person", house: "a House", settlement: "a town", faction: "a realm", dragon: "a dragon", volcano: "a volcano", faith: "a faith", tile: "a place", world: "the world", god: "a god", moment: "a waiting Moment" };
     host.innerHTML =
-      `<div class="favor-box"><div class="favor-line"><b>${g.sandbox ? "Sandbox" : `${g.favor} Favor`}</b><span class="sub">+${g.income.toFixed(1)} a year</span></div>` +
-      (g.sandbox ? "" : `<div class="meter"><div style="width:${Math.min(100, (g.favor / maxF) * 100)}%"></div>${Object.entries(TIERS).map(([, t]) => `<i style="left:${(t.cost / maxF) * 100}%" title="${esc(t.name)}: ${t.cost}"></i>`).join("")}</div>`) +
-      `<div class="sub">${g.forgotten ? "No one remembers you. Only Whispers remain until someone believes again." : g.believers ? `${g.believers.toLocaleString()} believe in you${g.cult ? `; your own faith is ${esc(g.cult)}` : ""}.` : "No one yet knows you exist. Act where mortals can see, and they will come to believe."}</div>` +
+      `<div class="favor-box"><div class="favor-line"><b>${g.sandbox ? "Sandbox" : "Almighty"}</b><span class="sub">every power is yours to use, as often as you will</span></div>` +
+      `<div class="sub">${g.believers ? `${g.believers.toLocaleString()} believe in you${g.cult ? `; your own faith is ${esc(g.cult)}` : ""}.` : "No one yet knows you exist. Act where mortals can see, and they will come to believe."}</div>` +
       (g.faiths.length ? `<ul class="beliefs">${g.faiths.map((f) => `<li><span>${esc(f.name)}</span><span class="sub">${esc(f.view)}</span></li>`).join("")}</ul>` : "") +
       `</div>` +
-      `<div class="pw-tools"><button data-act="glimpse" ${this.affordable(BY_ID.glimpse) ? "" : "disabled"} title="${esc(BY_ID.glimpse.desc)}">Glimpse ahead (${cost(BY_ID.glimpse)})</button><button data-act="undo" ${this.undoCount ? "" : "disabled"} title="Undo your last act, within the same year">Undo</button></div>` +
+      `<div class="pw-tools"><button data-act="glimpse" ${this.affordable(BY_ID.glimpse) ? "" : "disabled"} title="${esc(BY_ID.glimpse.desc)}">Glimpse ahead</button><button data-act="undo" ${this.undoCount ? "" : "disabled"} title="Undo your last act, within the same year">Undo</button></div>` +
       `<div class="champs"><b>Champions</b> <span class="sub">${g.champions.length}/${g.maxChampions}</span>` +
       (g.champions.length ? `<ul>${g.champions.map((c) => `<li><a class="ref" data-champ="${c.id}" data-tile="${c.tile}">${esc(c.name)}</a>${c.quest ? ` <span class="sub">· ${esc(c.quest)}</span>` : ""}</li>`).join("")}</ul>` : `<div class="sub">Choose a person and give them your sign (C).</div>`) +
       `</div>` +
@@ -251,8 +243,8 @@ export class PowersUI {
         const list = POWERS.filter((p) => p.domain === d);
         return `<details class="domain"><summary data-tip="${esc(`Show or hide the ${list.length} powers over ${d.toLowerCase()}`)}">${esc(d)} <span class="sub">${list.length}</span></summary><ul class="pw-list">${list.map((p) => {
           const direct = p.target === "world" || p.target === "tile";
-          return `<li><div><b class="${p.kind}">${esc(p.name)}</b> <span class="sub">${cost(p)} · on ${targetName[p.target] ?? p.target}${p.visible ? "" : " · unseen"}</span><div class="sub">${esc(p.desc)}</div></div>` +
-            (direct ? `<span class="pw-wrap">${paramOf(p) ? `<select data-param-for="${p.id}" data-tip="${esc(`Choose how ${p.name} is cast`)}">${PARAMS[paramOf(p)!].map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join("")}</select>` : ""}<button data-menu-power="${p.id}" ${this.affordable(p) ? "" : "disabled"} data-tip="${esc(`${p.target === "tile" ? "Aim" : "Cast"} ${p.name} (${cost(p)} favour): ${p.desc}`)}">${p.target === "tile" ? "Aim" : "Cast"}</button></span>` : `<span class="sub how">open ${targetName[p.target] ?? "it"}</span>`) +
+          return `<li><div><b class="${p.kind}">${esc(p.name)}</b> <span class="sub">${esc(TIER_NAME[p.tier])} · on ${targetName[p.target] ?? p.target}${p.visible ? "" : " · unseen"}</span><div class="sub">${esc(p.desc)}</div></div>` +
+            (direct ? `<span class="pw-wrap">${paramOf(p) ? `<select data-param-for="${p.id}" data-tip="${esc(`Choose how ${p.name} is cast`)}">${PARAMS[paramOf(p)!].map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join("")}</select>` : ""}<button data-menu-power="${p.id}" ${this.affordable(p) ? "" : "disabled"} data-tip="${esc(`${p.target === "tile" ? "Aim" : "Cast"} ${p.name}: ${p.desc}`)}">${p.target === "tile" ? "Aim" : "Cast"}</button></span>` : `<span class="sub how">open ${targetName[p.target] ?? "it"}</span>`) +
             `</li>`;
         }).join("")}</ul></details>`;
       }).join("");

@@ -3,6 +3,7 @@ import { type Layers, MapView, type TownLabel } from "./render/mapView";
 import type { TownMark } from "./render/overlays";
 import type { MapMode } from "./render/palette";
 import type { ChronicleEntry } from "./sim/state";
+import type { Encounter } from "./sim/encounters";
 import type { World } from "./sim/types";
 import type { CodexTab } from "./sim/codex";
 import type { CultureMap } from "./sim/knownWorld";
@@ -106,7 +107,16 @@ let world: World;
 let mode: MapMode = "biome";
 let flightsByTile = new Map<number, number[]>();
 let speed = 0;
-let lastSpeed = 5;
+/** the time ladder (§41.1): a day, week or month per second, then years per second */
+const SPEED_STEPS: Record<string, number> = { day: 1 / 365, week: 7 / 365, month: 30.4 / 365, "1": 1, "10": 10, "100": 100, Infinity };
+const SPEED_LADDER = [SPEED_STEPS.day, SPEED_STEPS.week, SPEED_STEPS.month, 1, 10, 100, Infinity];
+const speedOf = (k: string | undefined) => SPEED_STEPS[k ?? ""] ?? Number(k);
+let lastSpeed = SPEED_STEPS.day;
+let clockDay = 0;
+const SEASONS = ["Deep winter", "Thaw", "Spring", "High spring", "Early summer", "Midsummer", "High summer", "Harvest", "Autumn", "Late autumn", "First frost", "Midwinter"];
+/** "Year 92 · Midsummer, day 171" */
+const dateText = (y: number, d: number) => `Year ${y.toLocaleString()}` + (speed > 0 && speed < 2 ? ` · ${SEASONS[Math.min(11, Math.floor(d / 30.42))]}, day ${d + 1}` : "");
+const speedText = (v: number) => v === Infinity ? "Max" : v < 6 / 365 ? "1 day/s" : v < 20 / 365 ? "1 week/s" : v < 1 ? "1 month/s" : `${Math.round(v)} yr${Math.round(v) === 1 ? "" : "s"}/s`;
 let year = 0;
 let towns: TownView[] = [];
 let townByTile = new Map<number, TownView>();
@@ -325,7 +335,7 @@ function onFrame(f: Frame, rate: number) {
   if (f.cultures.length) kits.add(f.cultures);
   if (f.tiles) applyClimateTiles(f.tiles);
   year = f.year;
-  $("year").textContent = `Year ${f.year.toLocaleString()}`;
+  $("year").textContent = dateText(f.year, clockDay);
   towns = f.towns;
   townByTile = new Map(towns.map((t) => [t.tile, t]));
   factions = new Map(f.factions.map((x) => [x.id, x]));
@@ -382,7 +392,7 @@ function onFrame(f: Frame, rate: number) {
     (f.dragons.riders ? `<span><b>${f.dragons.riders}</b> riders</span>` : "") +
     (f.darkYears > 0 ? `<span class="warn">Dark years: ${f.darkYears}</span>` : "") +
     (f.climate.age ? `<span class="${f.climate.anom < 0 ? "cold" : "warm"}" title="Global temperature ${f.climate.anom >= 0 ? "+" : ""}${(f.climate.anom * 100).toFixed(1)}° · sea ${f.climate.sea >= 0 ? "+" : ""}${(f.climate.sea * 100).toFixed(1)}">${f.climate.age}</span>` : "") +
-    (speed > 0 ? `<span class="hint">${Math.round(rate)} yrs/s</span>` : `<span class="hint">Paused · Space to play</span>`);
+    (speed > 0 ? `<span class="hint">${speed < 1 ? speedText(speed) : `${Math.round(rate)} yrs/s`}</span>` : `<span class="hint">Paused · Space to play</span>`);
   scheduleInspectorRefresh();
   codex.realms = f.factions.map((x) => ({ id: x.id, name: x.name, pop: x.pop })).sort((a, b) => b.pop - a.pop);
   codex.tick();
@@ -619,8 +629,9 @@ function setSpeed(v: number) {
   $("play").textContent = v > 0 ? "❚❚" : "▶";
   $("play").setAttribute("aria-label", v > 0 ? "Pause" : "Play");
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-speed]")) {
-    b.setAttribute("aria-pressed", String(Number(b.dataset.speed) === v));
+    b.setAttribute("aria-pressed", String(speedOf(b.dataset.speed) === v));
   }
+  view.live.timeScale = v === 0 ? 0 : 1;
 }
 
 function buildToolbar() {
@@ -688,7 +699,7 @@ function buildToolbar() {
     sim.step(1);
   };
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-speed]")) {
-    b.onclick = () => setSpeed(Number(b.dataset.speed));
+    b.onclick = () => setSpeed(speedOf(b.dataset.speed));
   }
   window.addEventListener("keydown", (e) => {
     if ((e.target as HTMLElement).tagName === "INPUT" || (e.target as HTMLElement).tagName === "SELECT") return;
@@ -708,12 +719,13 @@ function buildToolbar() {
     }
     else if (e.key === "h" && !e.ctrlKey && !e.metaKey) heavens.toggle();
     else if (e.key === "g" && !e.ctrlKey && !e.metaKey) sagas.toggle();
+    else if (e.key === "l" && !e.ctrlKey && !e.metaKey) toggleLifeFeed();
     else if (!e.ctrlKey && !e.metaKey && !e.altKey && hotkeys[e.key]) hotkeys[e.key]();
     else if (e.key === ".") {
       setSpeed(0);
       sim.step(1);
-    } else if ("12345".includes(e.key) && e.key.length === 1) {
-      setSpeed([1, 5, 25, 100, Infinity][Number(e.key) - 1]);
+    } else if ("1234567".includes(e.key) && e.key.length === 1) {
+      setSpeed(SPEED_LADDER[Number(e.key) - 1]);
     }
   });
 }
@@ -752,6 +764,47 @@ function applySettings(st: Settings) {
 }
 
 /** A short notice that fades (new buildings, lost arts, §33.4). */
+// ---- Life nearby (§41.2): the meetings of the folk on screen ----------------------------------------------------
+const lifeLog: { e: Encounter; tile: number }[] = [];
+let lifeOnlyNotable = false;
+let lifeClosed = false;
+let lifeDirty = false;
+let lifeCount = 0;
+function lifeFeedInit() {
+  view.live.onEncounter = (e, tile) => {
+    lifeCount++;
+    lifeLog.unshift({ e, tile });
+    if (lifeLog.length > 80) lifeLog.pop();
+    lifeDirty = true;
+  };
+  $("life-close").onclick = () => {
+    lifeClosed = true;
+    $("lifefeed").classList.add("hidden");
+  };
+  $("life-filter").onclick = () => {
+    lifeOnlyNotable = !lifeOnlyNotable;
+    $("life-filter").textContent = lifeOnlyNotable ? "Notable" : "All";
+    lifeDirty = true;
+  };
+  $("lifelist").onclick = (ev) => {
+    const li = (ev.target as HTMLElement).closest("li[data-tile]") as HTMLElement | null;
+    if (li) view.focusTile(Number(li.dataset.tile));
+  };
+  window.setInterval(() => {
+    const show = !lifeClosed && view.live.enabled && view.zoomLevel >= 1.4 && lifeLog.length > 0;
+    $("lifefeed").classList.toggle("hidden", !show);
+    if (!show || !lifeDirty) return;
+    lifeDirty = false;
+    const list = lifeOnlyNotable ? lifeLog.filter((x) => x.e.imp >= 1) : lifeLog;
+    $("lifecount").textContent = `${lifeCount.toLocaleString()} meetings seen`;
+    $("lifelist").innerHTML = list.slice(0, 30).map(({ e, tile }) => `<li class="imp${e.imp} ${e.tone}" data-tile="${tile}" data-tip="${esc(`${e.intent.replace(/_/g, " ")} · ${e.manner} · ${e.response.replace(/_/g, " ")} · ${e.outcome}. Click to look.`)}"><span class="ic">${e.icon}</span>${esc(e.text)}</li>`).join("");
+  }, 400);
+}
+function toggleLifeFeed() {
+  lifeClosed = !lifeClosed;
+  lifeDirty = true;
+}
+
 function toast(text: string) {
   const host = $("toasts");
   const el = document.createElement("div");
@@ -858,6 +911,15 @@ async function main() {
     },
     undone: () => {},
     focus: (t) => view.focusTile(t),
+    life: (power, tile) => {
+      // the living folk are drawn only close up: bring the view down to them first
+      if (view.zoomLevel < 1.4) {
+        view.focusTile(tile, 2.2);
+        window.setTimeout(() => toast(view.live.lifePower(power, tile).msg), 900);
+        return { ok: true, msg: "" };
+      }
+      return view.live.lifePower(power, tile);
+    },
   });
   view.onBrush = (t) => void godbar.castAt(t, true);
   duel = new DuelScene();
@@ -1011,6 +1073,7 @@ async function main() {
   bindGlobalSearch();
   buildSettings($("settings"), settings, applySettings);
   installTooltips();
+  lifeFeedInit();
   installFullscreen(document.getElementById("btn-fullscreen") as HTMLButtonElement | null, settings.fullscreen !== false);
   {
     const mods = new ModsPanel(toast);
@@ -1060,6 +1123,12 @@ async function main() {
     }
   });
   sim.onFrame = onFrame;
+  sim.onClock = (y, d) => {
+    clockDay = d;
+    view.live.day = d;
+    view.live.year = y;
+    if (y === year) $("year").textContent = dateText(y, d);
+  };
   if (import.meta.env.DEV) {
     // Test hook for automated screenshots.
     Object.assign(window, {
@@ -1079,7 +1148,7 @@ async function main() {
     const rand = () => Math.floor(Math.random() * 1_000_000);
     if (t === "quick") {
       await begin({ ...first, seed: rand() });
-      setSpeed(5);
+      setSpeed(SPEED_STEPS.day);
       toast("A new world. Pick a power from the bar below and click the map, or just watch.");
     }
     else if (t === "tutorial") void begin({ tutorial: true });

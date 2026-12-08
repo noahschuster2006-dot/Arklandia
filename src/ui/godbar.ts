@@ -4,11 +4,19 @@
 // can paint with it by dragging.
 import barData from "../data/godbar.json";
 import type { GodView } from "../sim/view";
-import { BY_ID, PARAMS, cost, paramOf, type PowerDef } from "./powers";
+import { BY_ID, PARAMS, TIER_NAME, paramOf, type PowerDef } from "./powers";
 import type { SimClient } from "./simClient";
+import { LIFE_BY_ID, LIFE_CATS, LIFE_POWERS } from "../render/live";
 
 interface Cat { id: string; name: string; icon: string; powers: [string, string][] }
-const CATS = barData.categories as unknown as Cat[];
+// the world's powers, then the god's hand on the living folk on screen (§41.4)
+const CATS: Cat[] = [
+  ...(barData.categories as unknown as Cat[]),
+  ...LIFE_CATS.map((c) => ({ ...c, powers: LIFE_POWERS.filter((p) => p.cat === c.id).map((p) => [p.id, p.icon] as [string, string]) })),
+];
+/** a life power dressed as a power, for the buttons */
+const LIFE_DEF: Record<string, PowerDef> = Object.fromEntries(LIFE_POWERS.map((p) => [p.id, { id: p.id, name: p.name, domain: "Life", tier: "W", target: "tile", kind: p.kind, visible: true, desc: p.desc } as PowerDef]));
+const powerOf = (id: string): PowerDef | undefined => BY_ID[id] ?? LIFE_DEF[id];
 const TARGET: Record<string, string> = { character: "a person (the town's ruler or most notable)", house: "the ruling House", settlement: "the nearest town", faction: "the realm there", dragon: "the nearest dragon", volcano: "the nearest volcano", faith: "the faith there", tile: "that place", world: "the whole world" };
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
@@ -17,6 +25,8 @@ export interface GodBarHooks {
   setAiming: (on: boolean, brush: boolean) => void;
   undone: () => void;
   focus: (tile: number) => void;
+  /** a touch on the living folk near a tile (§41.4); runs on screen, not in the sim */
+  life: (power: string, tile: number) => { ok: boolean; msg: string };
 }
 
 export class GodBar {
@@ -66,7 +76,7 @@ export class GodBar {
     const prev = this.god;
     this.god = g;
     this.el.classList.toggle("hidden", g.ruler === "ruler");
-    if (!prev || Math.floor(prev.favor / 5) !== Math.floor(g.favor / 5) || prev.sandbox !== g.sandbox || prev.forgotten !== g.forgotten) this.renderButtons();
+    if (!prev || prev.sandbox !== g.sandbox || prev.forgotten !== g.forgotten) this.renderButtons();
   }
 
   private affordable(p: PowerDef): boolean {
@@ -75,9 +85,8 @@ export class GodBar {
     if (g.ruler === "ruler") return false;
     if (g.ruler === "chosen" && p.tier !== "W") return false;
     if (g.sandbox) return true;
-    if (g.forgotten && p.tier !== "W") return false;
     if (p.id === "champion" && g.champions.length >= g.maxChampions) return false;
-    return g.favor >= cost(p);
+    return true;
   }
 
   private render(): void {
@@ -93,17 +102,18 @@ export class GodBar {
     fly.classList.toggle("hidden", !c);
     if (!c) return;
     const g = this.god;
-    const ap = this.armed ? BY_ID[this.armed.power] : undefined;
+    const ap = this.armed ? powerOf(this.armed.power) : undefined;
     const apk = ap && c.powers.some(([id]) => id === ap.id) ? paramOf(ap) : undefined;
     const sel = ap && apk ? `<label class="gb-param">${esc(ap.name)}: <select data-param="${ap.id}">${PARAMS[apk].map(([v, n]) => `<option value="${esc(v)}"${this.armed?.param === v ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label>` : "";
-    fly.innerHTML = `<div class="gb-head"><b>${c.icon} ${esc(c.name)}</b>${sel}<span class="sub">${g ? (g.sandbox ? "Sandbox: free · drag to paint" : `✦ ${g.favor} Favor`) : ""}</span></div><div class="gb-row">` +
+    fly.innerHTML = `<div class="gb-head"><b>${c.icon} ${esc(c.name)}</b>${sel}<span class="sub">${g ? (g.sandbox ? "Sandbox · drag to paint" : "Almighty: every power is yours") : ""}</span></div><div class="gb-row">` +
       c.powers.map(([id, icon]) => {
-        const p = BY_ID[id];
+        const p = powerOf(id);
         if (!p) return "";
+        const life = LIFE_BY_ID[id];
         const ok = this.affordable(p);
         const on = this.armed?.power === id;
-        return `<div class="gb-cell${on ? " on" : ""}"><button class="gb-pw ${p.kind}" data-pw="${id}" data-icon="${icon}" ${ok ? "" : "disabled"} title="${esc(p.name)}: ${esc(p.desc)}\nFalls on ${TARGET[p.target] ?? p.target}. ${g?.sandbox ? "Free" : `${cost(p)} Favor`}.">` +
-          `<span class="gb-pi">${icon}</span><span class="gb-pn">${esc(p.name)}</span>${g?.sandbox ? "" : `<span class="gb-pc">${cost(p)}</span>`}</button>` +
+        return `<div class="gb-cell${on ? " on" : ""}"><button class="gb-pw ${p.kind}" data-pw="${id}" data-icon="${icon}" ${ok ? "" : "disabled"} title="${esc(p.name)}: ${esc(p.desc)}\n${life ? `Falls on the living folk within ${life.radius} tiles of where you click${life.secs ? `, and stays ${life.secs} seconds` : ""}. Zoom in to watch.` : `Falls on ${TARGET[p.target] ?? p.target}. ${esc(TIER_NAME[p.tier] ?? "")}.`}">` +
+          `<span class="gb-pi">${icon}</span><span class="gb-pn">${esc(p.name)}</span></button>` +
           `</div>`;
       }).join("") + `</div>`;
   }
@@ -121,8 +131,8 @@ export class GodBar {
     if (pw) {
       const id = pw.dataset.pw!;
       if (this.armed?.power === id) return this.disarm();
-      const p = BY_ID[id];
-      const pk = paramOf(p);
+      const p = powerOf(id)!;
+      const pk = BY_ID[id] ? paramOf(p) : undefined;
       this.armed = { power: id, param: pk ? PARAMS[pk][0]?.[0] : undefined, icon: pw.dataset.icon ?? "✦" };
       // a power on the whole world needs no aim
       if (p.target === "world") {
@@ -130,7 +140,8 @@ export class GodBar {
         this.disarm();
         return;
       }
-      const brush = !!this.god?.sandbox && (p.target === "tile" || p.target === "settlement");
+      const lp = LIFE_BY_ID[id];
+      const brush = !!this.god?.sandbox && (p.target === "tile" || p.target === "settlement") && !(lp && (lp.spawn || lp.kill));
       this.hooks.setAiming(true, brush);
       this.chip.innerHTML = `${this.armed.icon} <b>${esc(p.name)}</b> <span>click ${esc(TARGET[p.target] ?? "the map")}${brush ? " · drag to paint" : ""} · Esc to stop</span>`;
       this.chip.classList.remove("hidden");
@@ -153,6 +164,12 @@ export class GodBar {
     if (!a || tile < 0 || this.busy) return;
     if (brush && tile === this.lastBrush) return;
     this.lastBrush = tile;
+    const life = LIFE_BY_ID[a.power];
+    if (life) {
+      const r = this.hooks.life(a.power, tile);
+      if ((!brush || !r.ok) && r.msg) this.hooks.toast(r.msg);
+      return;
+    }
     this.busy = true;
     try {
       const r = await this.sim.castAt(a.power, tile, a.param);

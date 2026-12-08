@@ -1,0 +1,861 @@
+{
+ "_comment": "Built by scripts/encounters/lifepowers.py (§41.4): the god's hand on the living folk on screen.",
+ "categories": [
+  {
+   "id": "hearts",
+   "name": "Hearts",
+   "icon": "💞"
+  },
+  {
+   "id": "beasts",
+   "name": "Beasts",
+   "icon": "🐾"
+  },
+  {
+   "id": "skies",
+   "name": "Skies",
+   "icon": "🌦"
+  },
+  {
+   "id": "hand",
+   "name": "Hand",
+   "icon": "🖐"
+  }
+ ],
+ "powers": [
+  {
+   "id": "cross_paths",
+   "name": "Cross Paths",
+   "icon": "🤝",
+   "cat": "hearts",
+   "kind": "neutral",
+   "desc": "Everyone near the place notices everyone else at once, and each pair meets.",
+   "radius": 2,
+   "secs": 0,
+   "meet": true
+  },
+  {
+   "id": "kindle_friendship",
+   "name": "Kindle Friendship",
+   "icon": "💛",
+   "cat": "hearts",
+   "kind": "good",
+   "desc": "Those who meet here lean to warmth: greetings, gifts, shared bread, new friends.",
+   "radius": 2.5,
+   "secs": 60,
+   "bias": {
+    "greet": 6,
+    "chat": 6,
+    "gift": 6,
+    "share_food": 6,
+    "embrace": 6,
+    "befriend": 6,
+    "work_together": 6,
+    "play": 6,
+    "ask_name": 6,
+    "tone:violent": 0.1,
+    "tone:tense": 0.3
+   },
+   "needs": {
+    "social": 0.3
+   }
+  },
+  {
+   "id": "sow_rivalry",
+   "name": "Sow Rivalry",
+   "icon": "💢",
+   "cat": "hearts",
+   "kind": "ill",
+   "desc": "Old slights sharpen: quarrels, insults, challenges and grudges.",
+   "radius": 2.5,
+   "secs": 60,
+   "bias": {
+    "quarrel": 5,
+    "insult": 5,
+    "threaten": 5,
+    "challenge": 5,
+    "disdain": 5,
+    "dominance": 5,
+    "scold": 5,
+    "brawl": 5
+   },
+   "needs": {
+    "mood": -0.2
+   }
+  },
+  {
+   "id": "stir_love",
+   "name": "Stir Love",
+   "icon": "💘",
+   "cat": "hearts",
+   "kind": "good",
+   "desc": "Hearts quicken: flirting, courting, dancing, embraces.",
+   "radius": 2.5,
+   "secs": 60,
+   "bias": {
+    "flirt": 8,
+    "court": 8,
+    "embrace": 8,
+    "mate": 8,
+    "dance": 8,
+    "sing": 8,
+    "groom": 8
+   },
+   "needs": {
+    "mood": 0.2
+   }
+  },
+  {
+   "id": "spark_trade",
+   "name": "Spark Trade",
+   "icon": "💰",
+   "cat": "hearts",
+   "kind": "neutral",
+   "desc": "Everyone has something to sell: trade, barter, wagers and the odd swindle.",
+   "radius": 2.5,
+   "secs": 60,
+   "bias": {
+    "trade": 7,
+    "barter": 7,
+    "gift": 7,
+    "swindle": 7,
+    "gamble": 7,
+    "petition": 7
+   },
+   "needs": {
+    "greed": 0.3
+   }
+  },
+  {
+   "id": "loosen_tongues",
+   "name": "Loosen Tongues",
+   "icon": "🗣",
+   "cat": "hearts",
+   "kind": "neutral",
+   "desc": "News and rumour flow: gossip, tall tales, warnings, names asked.",
+   "radius": 2.5,
+   "secs": 60,
+   "bias": {
+    "gossip": 6,
+    "tell_tales": 6,
+    "chat": 6,
+    "ask_name": 6,
+    "warn": 6,
+    "ask_way": 6
+   }
+  },
+  {
+   "id": "stir_faith",
+   "name": "Stir Faith",
+   "icon": "🙏",
+   "cat": "hearts",
+   "kind": "good",
+   "desc": "A holy hush: preaching, shared prayer, offerings and bows.",
+   "radius": 2.5,
+   "secs": 60,
+   "bias": {
+    "preach": 6,
+    "pray_together": 6,
+    "pray_to": 6,
+    "offer": 6,
+    "bow": 6,
+    "alms": 6
+   },
+   "needs": {
+    "mood": 0.2
+   }
+  },
+  {
+   "id": "share_wisdom",
+   "name": "Share Wisdom",
+   "icon": "📖",
+   "cat": "hearts",
+   "kind": "good",
+   "desc": "Masters teach and the young listen; the curious sketch and study.",
+   "radius": 2.5,
+   "secs": 60,
+   "bias": {
+    "teach": 7,
+    "learn_from": 7,
+    "sketch": 7,
+    "inspect": 7,
+    "tell_tales": 7
+   }
+  },
+  {
+   "id": "festival",
+   "name": "Festival",
+   "icon": "🎉",
+   "cat": "hearts",
+   "kind": "good",
+   "desc": "A feast day falls on the place: song, dance, games and full plates.",
+   "radius": 2.5,
+   "secs": 60,
+   "bias": {
+    "dance": 6,
+    "sing": 6,
+    "play": 6,
+    "gamble": 6,
+    "share_food": 6,
+    "frolic": 6,
+    "embrace": 6
+   },
+   "needs": {
+    "mood": 0.4,
+    "social": 0.3,
+    "hunger": -0.3
+   }
+  },
+  {
+   "id": "make_peace",
+   "name": "Make Peace",
+   "icon": "🕊",
+   "cat": "hearts",
+   "kind": "good",
+   "desc": "Blades stay sheathed: the angry step aside and the frightened are comforted.",
+   "radius": 2.5,
+   "secs": 60,
+   "bias": {
+    "tone:violent": 0.05,
+    "tone:tense": 0.2,
+    "protect": 3,
+    "embrace": 3,
+    "step_aside": 3,
+    "heal": 3,
+    "greet": 3
+   },
+   "needs": {
+    "fear": -0.3,
+    "mood": 0.1
+   }
+  },
+  {
+   "id": "stir_brawl",
+   "name": "Stir a Brawl",
+   "icon": "👊",
+   "cat": "hearts",
+   "kind": "ill",
+   "desc": "Tempers flare: shoves, sparring, fistfights and duels.",
+   "radius": 2.5,
+   "secs": 60,
+   "bias": {
+    "brawl": 6,
+    "duel": 6,
+    "spar": 6,
+    "challenge": 6,
+    "insult": 6,
+    "tone:violent": 2
+   }
+  },
+  {
+   "id": "temptation",
+   "name": "Temptation",
+   "icon": "🗝",
+   "cat": "hearts",
+   "kind": "ill",
+   "desc": "Greed creeps in: thieves, swindlers and spies find their chance.",
+   "radius": 2.5,
+   "secs": 60,
+   "bias": {
+    "rob": 6,
+    "pickpocket": 6,
+    "steal_food": 6,
+    "swindle": 6,
+    "spy": 6,
+    "gamble": 6
+   },
+   "needs": {
+    "greed": 0.4
+   }
+  },
+  {
+   "id": "charity",
+   "name": "Charity",
+   "icon": "🤲",
+   "cat": "hearts",
+   "kind": "good",
+   "desc": "Open hands: alms for the poor, healing for the hurt, food shared.",
+   "radius": 2.5,
+   "secs": 60,
+   "bias": {
+    "alms": 6,
+    "heal": 6,
+    "share_food": 6,
+    "gift": 6,
+    "protect": 6,
+    "beg": 6
+   }
+  },
+  {
+   "id": "sorrow",
+   "name": "Sorrow",
+   "icon": "😢",
+   "cat": "hearts",
+   "kind": "ill",
+   "desc": "A grief settles on the place: the folk mourn together.",
+   "radius": 2.5,
+   "secs": 60,
+   "bias": {
+    "mourn": 8,
+    "embrace": 8,
+    "pray_together": 8
+   },
+   "needs": {
+    "mood": -0.4
+   }
+  },
+  {
+   "id": "call_to_arms",
+   "name": "Call to Arms",
+   "icon": "📯",
+   "cat": "hearts",
+   "kind": "neutral",
+   "desc": "Drums in the air: rallies, recruiting, salutes and arrests.",
+   "radius": 2.5,
+   "secs": 60,
+   "bias": {
+    "rally": 6,
+    "recruit": 6,
+    "salute": 6,
+    "arrest": 6,
+    "spar": 6,
+    "protect": 6
+   }
+  },
+  {
+   "id": "wanderlust",
+   "name": "Wanderlust",
+   "icon": "🧭",
+   "cat": "hearts",
+   "kind": "neutral",
+   "desc": "Travellers come down the road, asking the way and trading news.",
+   "radius": 2.5,
+   "secs": 60,
+   "bias": {
+    "ask_way": 6,
+    "follow_tracks": 6,
+    "ask_name": 6,
+    "inspect": 6,
+    "tell_tales": 6,
+    "trade": 6
+   },
+   "spawn": {
+    "what": "travellers",
+    "n": 4
+   }
+  },
+  {
+   "id": "calm_beasts",
+   "name": "Calm the Wild",
+   "icon": "😌",
+   "cat": "beasts",
+   "kind": "good",
+   "desc": "Beasts and monsters grow gentle: no hunting, no menace; they graze and groom.",
+   "radius": 2.5,
+   "secs": 60,
+   "bias": {
+    "hunt": 0.08,
+    "pounce": 0.08,
+    "stalk": 0.08,
+    "menace": 0.08,
+    "roar": 0.08,
+    "burn": 0.08,
+    "carry_off": 0.08,
+    "swoop": 0.08,
+    "ambush": 0.08,
+    "brawl": 0.08,
+    "duel": 0.08,
+    "shoot": 0.08,
+    "pet": 4,
+    "groom": 4,
+    "graze_near": 4,
+    "befriend": 4,
+    "sniff": 4,
+    "inspect": 4
+   },
+   "needs": {
+    "fear": -0.5,
+    "mood": 0.2
+   }
+  },
+  {
+   "id": "enrage_beasts",
+   "name": "Enrage the Wild",
+   "icon": "😡",
+   "cat": "beasts",
+   "kind": "ill",
+   "desc": "Beasts and monsters turn savage: stalking, roaring, pouncing.",
+   "radius": 2.5,
+   "secs": 60,
+   "bias": {
+    "hunt": 6,
+    "pounce": 6,
+    "stalk": 6,
+    "menace": 6,
+    "roar": 6,
+    "dominance": 6,
+    "swoop": 6,
+    "burn": 6,
+    "carry_off": 6
+   },
+   "needs": {
+    "mood": -0.4
+   }
+  },
+  {
+   "id": "bond_beasts",
+   "name": "Bond of Beast and Folk",
+   "icon": "🪢",
+   "cat": "beasts",
+   "kind": "good",
+   "desc": "The wild comes to the hand: taming, petting, feeding and riding.",
+   "radius": 2.5,
+   "secs": 60,
+   "bias": {
+    "tame": 8,
+    "pet": 8,
+    "feed_beast": 8,
+    "ride": 8,
+    "befriend": 8,
+    "groom": 8
+   }
+  },
+  {
+   "id": "call_hunt",
+   "name": "Call the Hunt",
+   "icon": "🏹",
+   "cat": "beasts",
+   "kind": "neutral",
+   "desc": "Hunters take up the trail: tracks, traps, bows and the chase.",
+   "radius": 2.5,
+   "secs": 60,
+   "bias": {
+    "hunt": 7,
+    "shoot": 7,
+    "trap": 7,
+    "follow_tracks": 7,
+    "stalk": 7,
+    "share_kill": 7
+   }
+  },
+  {
+   "id": "summon_herd",
+   "name": "Summon a Herd",
+   "icon": "🦌",
+   "cat": "beasts",
+   "kind": "neutral",
+   "desc": "A wild herd wanders in to graze, wary of everyone.",
+   "radius": 2.5,
+   "secs": 60,
+   "spawn": {
+    "what": "herd",
+    "n": 6
+   }
+  },
+  {
+   "id": "summon_pack",
+   "name": "Summon a Pack",
+   "icon": "🐺",
+   "cat": "beasts",
+   "kind": "ill",
+   "desc": "A wolf pack slinks out of the wild, hungry.",
+   "radius": 2.5,
+   "secs": 60,
+   "spawn": {
+    "what": "pack",
+    "n": 4
+   }
+  },
+  {
+   "id": "mating_season",
+   "name": "Mating Season",
+   "icon": "💞",
+   "cat": "beasts",
+   "kind": "good",
+   "desc": "The beasts court and pair; next spring there will be young.",
+   "radius": 2.5,
+   "secs": 60,
+   "bias": {
+    "mate": 7,
+    "groom": 7,
+    "frolic": 7,
+    "court": 7,
+    "flirt": 7
+   }
+  },
+  {
+   "id": "stampede",
+   "name": "Stampede",
+   "icon": "🐃",
+   "cat": "beasts",
+   "kind": "ill",
+   "desc": "Terror runs through every beast near the place: they bolt.",
+   "radius": 2.5,
+   "secs": 60,
+   "mode": "scatter",
+   "only": "beast",
+   "needs": {
+    "fear": 0.6
+   }
+  },
+  {
+   "id": "hunger",
+   "name": "Lean Times",
+   "icon": "🍖",
+   "cat": "beasts",
+   "kind": "ill",
+   "desc": "Bellies empty: begging, stealing food, hunting, sharing what is left.",
+   "radius": 2.5,
+   "secs": 60,
+   "bias": {
+    "steal_food": 4,
+    "share_food": 4,
+    "hunt": 4,
+    "beg": 4,
+    "rob": 4
+   },
+   "needs": {
+    "hunger": 0.6
+   }
+  },
+  {
+   "id": "lull",
+   "name": "Lull to Sleep",
+   "icon": "💤",
+   "cat": "beasts",
+   "kind": "neutral",
+   "desc": "A drowsiness falls: everyone near stops where they stand and nods off.",
+   "radius": 2.5,
+   "secs": 60,
+   "mode": "freeze",
+   "bias": {
+    "nod": 4,
+    "step_aside": 4,
+    "greet": 4,
+    "tone:violent": 0.2
+   },
+   "needs": {
+    "fatigue": 0.7
+   }
+  },
+  {
+   "id": "sky_rain",
+   "name": "Rain",
+   "icon": "🌧",
+   "cat": "skies",
+   "kind": "neutral",
+   "desc": "Soft rain over the place: folk shelter, fields drink.",
+   "radius": 4,
+   "secs": 90,
+   "weather": "rain"
+  },
+  {
+   "id": "sky_storm",
+   "name": "Storm",
+   "icon": "⛈",
+   "cat": "skies",
+   "kind": "ill",
+   "desc": "Thunder and wind: the folk run for shelter, beasts panic.",
+   "radius": 4,
+   "secs": 60,
+   "weather": "storm",
+   "bias": {
+    "hide": 3,
+    "flee": 3,
+    "protect": 3,
+    "warn": 3
+   },
+   "needs": {
+    "fear": 0.2
+   }
+  },
+  {
+   "id": "sky_snow",
+   "name": "Snowfall",
+   "icon": "❄",
+   "cat": "skies",
+   "kind": "neutral",
+   "desc": "Snow out of season: children play, the old shiver.",
+   "radius": 4,
+   "secs": 90,
+   "weather": "snow"
+  },
+  {
+   "id": "sky_heat",
+   "name": "Heatwave",
+   "icon": "☀",
+   "cat": "skies",
+   "kind": "ill",
+   "desc": "A heavy heat: tempers short, everyone tired and thirsty.",
+   "radius": 4,
+   "secs": 90,
+   "weather": "heat",
+   "bias": {
+    "quarrel": 2,
+    "share_food": 2,
+    "step_aside": 2
+   },
+   "needs": {
+    "fatigue": 0.3
+   }
+  },
+  {
+   "id": "sky_fog",
+   "name": "Fog",
+   "icon": "🌫",
+   "cat": "skies",
+   "kind": "neutral",
+   "desc": "A thick fog: thieves, spies and ambushers love it.",
+   "radius": 4,
+   "secs": 70,
+   "weather": "fog",
+   "bias": {
+    "ambush": 3,
+    "pickpocket": 3,
+    "hide": 3,
+    "spy": 3,
+    "ask_way": 3
+   }
+  },
+  {
+   "id": "sky_clear",
+   "name": "Clear Skies",
+   "icon": "🌤",
+   "cat": "skies",
+   "kind": "good",
+   "desc": "The clouds part; spirits lift.",
+   "radius": 4,
+   "secs": 90,
+   "weather": "clear",
+   "needs": {
+    "mood": 0.2
+   }
+  },
+  {
+   "id": "rainbow",
+   "name": "Rainbow",
+   "icon": "🌈",
+   "cat": "skies",
+   "kind": "good",
+   "desc": "A rainbow over the place: wonder, prayer, song and sketches.",
+   "radius": 4,
+   "secs": 60,
+   "weather": "clear",
+   "bias": {
+    "pray_to": 4,
+    "sketch": 4,
+    "sing": 4,
+    "stare": 4,
+    "tell_tales": 4
+   },
+   "needs": {
+    "mood": 0.4
+   }
+  },
+  {
+   "id": "eclipse",
+   "name": "Eclipse",
+   "icon": "🌑",
+   "cat": "skies",
+   "kind": "ill",
+   "desc": "The sun goes dark at noon: prayer, panic and prophets.",
+   "radius": 5,
+   "secs": 45,
+   "bias": {
+    "pray_to": 5,
+    "pray_together": 5,
+    "flee": 5,
+    "hide": 5,
+    "preach": 5,
+    "embrace": 5
+   },
+   "needs": {
+    "fear": 0.4
+   }
+  },
+  {
+   "id": "aurora",
+   "name": "Sky Lights",
+   "icon": "✨",
+   "cat": "skies",
+   "kind": "good",
+   "desc": "Lights ripple over the place at night: everyone stops to stare and wonder.",
+   "radius": 5,
+   "secs": 60,
+   "bias": {
+    "inspect": 5,
+    "stare": 5,
+    "sketch": 5,
+    "tell_tales": 5,
+    "pray_to": 5
+   },
+   "needs": {
+    "mood": 0.2
+   }
+  },
+  {
+   "id": "scatter",
+   "name": "Scatter",
+   "icon": "💨",
+   "cat": "hand",
+   "kind": "neutral",
+   "desc": "A gust of will: everyone near bolts away from the spot.",
+   "radius": 1.5,
+   "secs": 0,
+   "mode": "scatter",
+   "needs": {
+    "fear": 0.3
+   }
+  },
+  {
+   "id": "gather",
+   "name": "Gather",
+   "icon": "🫂",
+   "cat": "hand",
+   "kind": "neutral",
+   "desc": "Everyone near is drawn to the spot, and they meet.",
+   "radius": 2.5,
+   "secs": 0,
+   "mode": "gather",
+   "meet": true
+  },
+  {
+   "id": "freeze",
+   "name": "Stillness",
+   "icon": "⏸",
+   "cat": "hand",
+   "kind": "neutral",
+   "desc": "Everyone near stands still for a moment.",
+   "radius": 2,
+   "secs": 0,
+   "mode": "freeze"
+  },
+  {
+   "id": "heal_all",
+   "name": "Healing Touch",
+   "icon": "❤",
+   "cat": "hand",
+   "kind": "good",
+   "desc": "Every hurt near the place mends.",
+   "radius": 2,
+   "secs": 0,
+   "needs": {
+    "health": 0.8,
+    "hurt": -1
+   }
+  },
+  {
+   "id": "terrify",
+   "name": "Terror",
+   "icon": "😱",
+   "cat": "hand",
+   "kind": "ill",
+   "desc": "A dread with no name: everyone near flees screaming.",
+   "radius": 2,
+   "secs": 20,
+   "mode": "scatter",
+   "bias": {
+    "flee": 6,
+    "hide": 6,
+    "freeze": 6
+   },
+   "needs": {
+    "fear": 0.8
+   }
+  },
+  {
+   "id": "embolden",
+   "name": "Courage",
+   "icon": "🦁",
+   "cat": "hand",
+   "kind": "good",
+   "desc": "Hearts swell: the timid face what they fear.",
+   "radius": 2,
+   "secs": 40,
+   "bias": {
+    "challenge": 3,
+    "protect": 3,
+    "rally": 3,
+    "scare_off": 3
+   },
+   "needs": {
+    "fear": -0.7,
+    "mood": 0.2
+   }
+  },
+  {
+   "id": "abundance",
+   "name": "Abundance",
+   "icon": "🍞",
+   "cat": "hand",
+   "kind": "good",
+   "desc": "Food enough for everyone near, and to spare.",
+   "radius": 2.5,
+   "secs": 40,
+   "bias": {
+    "share_food": 3,
+    "feed_beast": 3,
+    "gift": 3
+   },
+   "needs": {
+    "hunger": -0.9,
+    "mood": 0.2
+   }
+  },
+  {
+   "id": "pestilence",
+   "name": "Fever",
+   "icon": "🤒",
+   "cat": "hand",
+   "kind": "ill",
+   "desc": "A fever runs through everyone near; healers come.",
+   "radius": 2,
+   "secs": 40,
+   "bias": {
+    "heal": 4,
+    "mourn": 4,
+    "pray_together": 4
+   },
+   "needs": {
+    "health": -0.35,
+    "mood": -0.2
+   }
+  },
+  {
+   "id": "lightning",
+   "name": "Lightning",
+   "icon": "🌩",
+   "cat": "hand",
+   "kind": "ill",
+   "desc": "A bolt strikes the one nearest the spot; those around flee.",
+   "radius": 1,
+   "secs": 0,
+   "kill": 1,
+   "mode": "scatter",
+   "needs": {
+    "fear": 0.6
+   }
+  },
+  {
+   "id": "send_pilgrims",
+   "name": "Send Pilgrims",
+   "icon": "🚶",
+   "cat": "hand",
+   "kind": "good",
+   "desc": "A band of pilgrims arrives, praying as they go.",
+   "radius": 2,
+   "secs": 40,
+   "bias": {
+    "pray_together": 4,
+    "preach": 4,
+    "offer": 4,
+    "alms": 4,
+    "ask_way": 4
+   },
+   "spawn": {
+    "what": "pilgrims",
+    "n": 5
+   }
+  }
+ ]
+}
