@@ -1325,6 +1325,10 @@ In the saga panel:
 | M9b liberties | Wiki export is one offline HTML file; music is synthesized live rather than recorded stems; mods are JSON merges without scripting. |
 | M10 liberties | Faction Mode policies tilt the realm AI (multipliers) rather than giving direct control; if your people have no realm, you wait up to 600 years before leading the greatest realm; heirs are chosen breakaway → holder of the capital → largest realm of the same people. |
 | Divinity modes | True God (default), **False Idols**, Mixed. Peoples invent gods modelled on real-world religious development; the gods manifest in the Heavens, have powers that scale with worship, and each interprets the player differently (§32) |
+| Variety engines (V1, user-requested) | Every playthrough differs: 147 weapon kinds; each culture gets smithing schools in its own tongue, a motif and a signature weapon per era; heirlooms 60×60 plus native names; arcane arms by grammar; 44 creature kinds invented per world on top of 100 known; god epithets and myths from grammars; 20 pantheon styles (§36). Cosmetic draws use their own seeded streams so history is unchanged. |
+| Cosmetic catalog (V2, user-requested) | Every character's look is one combination of 12 catalog slots (~917 billion), given by a one-to-one map from their id seeded by the world: **no two people of a world share a look**. Cultures have their own helm, harness, pauldrons, crown and metal; warriors and rulers wear their realm's tabard and arms; the weapon they carry is drawn on the portrait (§36.4). |
+| Live sandbox rework (V5, user-requested) | The game plays like a live god-sandbox: little people, soldiers, creatures and dragons move on the map; smooth zoom to 7×; a bottom **god bar** of power categories (click a power, click the world; Sandbox worlds paint by dragging); clicking a unit opens it. Our own art and UI, not a copy of any other game's look (§37). |
+| Title screen and Catalog (V3) | An animated title screen over the drifting world (New world / Quick start / Learn to play / Load), Cinzel and Inter type, and a Catalog panel (faces, armouries, creatures, counts) (§36.5, §37.6). |
 
 ---
 
@@ -2001,3 +2005,55 @@ M8e (after A2 scenes): duels as Moments with the duel scene; god wars with spill
 M8f: the design system and anatomy catalog, portraits and god forms rebuilt on it; arms catalog. M8g: mythical
 creatures (placement, life, Moments) and the Bestiary with generated legends. M8h: animation variants (10 per
 event) across all recipes.
+
+## 36. Variety engines and the cosmetic catalog (v1.0, user-requested)
+*Goal: one playthrough is never like another, at any length or age, and no character looks like another.*
+
+### 36.1 Principles
+- Cosmetic richness draws from **its own seeded streams** (`hashSeed(kind, seed, id)`), never the sim's, so adding
+  variety never changes history; everything stays data-driven for mods (§30).
+
+### 36.2 Creatures
+- 100 known archetypes, 149 beasts. Each world also **invents 44 creature kinds of its own** (4 per kind of land)
+  from a grammar of bases, regional adjectives, traits and habits, so its bestiary is never seen again.
+
+### 36.3 Arms
+- 147 weapon kinds over six eras; 12 materials per era; 16 makes per people; 70 finishes; 8 qualities.
+- Each **culture's armoury**: smithing schools named in its tongue, a motif, a **signature weapon per era** and
+  favoured materials. Elites carry the signature arms 55% of the time; rulers and champions carry the best.
+- Heirlooms: 60 × 60 names, old Houses name theirs in their own tongue. Arcane arms by element × form × material;
+  mages of rank 3+ carry a named one.
+
+### 36.4 Looks
+- The **look code**: an affine permutation of [0, P) (P = product of the slot counts, ~917 billion) with constants
+  from the world's seed; its mixed-radix digits are the look (hair style and tint, beard or ornament, eyes, nose,
+  mouth, brows, ear-wear, markings, jewelry, eye colour). A permutation never maps two ids to one look, so no two
+  people of a world share one (`npm run looks` checks it). Face shape and skin still come from the parents.
+- Dwarf women are bearded (braided). Culture war gear: 10 helms, 8 harnesses, 6 pauldrons, 8 crowns, 6 metals (metal
+  rises with the era). Generals, champions and heirs wear the realm's tabard and its arms; the carried weapon is
+  drawn over the shoulder in its material, with its element's glow.
+
+### 36.5 The Catalog
+- A panel (Y) with the world's faces, each culture's armoury (a warrior and a sovereign drawn, signature arms by
+  age, metals), all creatures (this world's own marked) and the counts.
+
+## 37. The live sandbox (v1.0, user-requested)
+*Plays and feels like a live god-sandbox, with our own art and UI: everything already built stays.*
+
+### 37.1 Live layer
+- Pixel-art units on the map: villagers and workers around towns (zoom ≥ 1.05), rulers and notables with name
+  labels, soldiers that clash at war fronts, creatures and dragons (zoom ≥ 0.7). Up to 1,400 units; clicking one
+  opens its card; the cursor shows what can be clicked.
+
+### 37.2 Zoom
+- Smooth eased wheel zoom up to 7×, anchored on the cursor; terrain turns crisp when close.
+
+### 37.3 God bar
+- Bottom bar of categories (Life, Nature, Dragons, Wrath, Realms, Heroes; `godbar.json`). Pick a power, then click
+  the world: it resolves to the nearest town, the realm or faith there, the ruler, the nearest volcano or dragon.
+  It stays in hand until Esc or right-click; in Sandbox worlds dragging paints with it.
+
+### 37.6 Title screen
+- Animated title over the drifting world: New world (setup), Quick start (random world as a god), Learn to play,
+  Load a save. Type: Cinzel for titles, Inter for UI.
+

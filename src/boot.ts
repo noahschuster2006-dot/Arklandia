@@ -1,5 +1,10 @@
 // The page starts here: the mods (§30) are merged into the content first, then the game itself is loaded, so that
 // every module builds its tables from the modded data.
+import "@fontsource/cinzel/500.css";
+import "@fontsource/cinzel/700.css";
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/500.css";
+import "@fontsource/inter/600.css";
 import { applyMods, loadModList, type ModEntry, type ModFile, type ModReport } from "./mods";
 
 declare global {

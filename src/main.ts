@@ -25,6 +25,8 @@ import { paletteMode, setPaletteMode } from "./render/palette";
 import { SimClient } from "./ui/simClient";
 import { PowersUI } from "./ui/powers";
 import { GodBar } from "./ui/godbar";
+import { CatalogPanel } from "./ui/catalog";
+import { showTitle } from "./ui/title";
 import { HeavensPanel } from "./ui/heavensPanel";
 import { SagaUI } from "./ui/sagas";
 import { DuelScene } from "./ui/duelScene";
@@ -240,7 +242,7 @@ function feedFx(f: Frame, rate: number) {
   view.fx.rate = speed > 0 ? rate : 0;
   view.fx.setLiving({
     towns: f.towns,
-    volcanoes: f.volcanoes.map((v, i) => ({ tile: world.volcanoes[i].tile, n: v.n, heat: v.heat, state: v.state, color: dragonColor(world.volcanoes[i].climate) })),
+    volcanoes: f.volcanoes.flatMap((v, i) => (world.volcanoes[i] ? [{ tile: world.volcanoes[i].tile, n: v.n, heat: v.heat, state: v.state, color: dragonColor(world.volcanoes[i].climate) }] : [])),
     darkYears: f.darkYears,
     climate: f.climate.anom,
     realmColor: (id) => factions.get(id)?.color ?? 0xcccccc,
@@ -306,6 +308,8 @@ function musicFocus(): MusicFocus | null {
 }
 const music = new Music(musicFocus);
 function onFrame(f: Frame, rate: number) {
+  // a frame still in flight from the world just replaced (the title screen's) is dropped
+  if (!world || f.volcanoes.length !== world.volcanoes.length) return;
   if (f.achievements) achievements?.unlock(f.achievements, worldName(), f.year);
   music.onFrame(f);
   tutorial?.onFrame(f);
@@ -945,6 +949,17 @@ async function main() {
     achievements: () => achievements?.toggle(true),
     toast,
   });
+  const catalog = new CatalogPanel(sim, (kind, id) => void showEntity(kind, id));
+  {
+    const b = document.createElement("button");
+    b.id = "catalog-btn";
+    b.className = "group";
+    b.title = "Catalog: every face, armoury, weapon and creature this world can make (Y)";
+    b.textContent = "📚 Catalog";
+    b.onclick = () => void catalog.toggle();
+    document.getElementById("atlas-btn")!.after(b);
+  }
+  hotkeys.y = () => void catalog.toggle();
   hotkeys.a = () => document.getElementById("atlas-btn")?.click();
   hotkeys.l = () => document.getElementById("legends-btn")?.click();
   hotkeys.s = () => document.getElementById("saves-btn")?.click();
@@ -1047,7 +1062,25 @@ async function main() {
   const first: Partial<SimSetup> = { ...(shared ?? {}), seed: fromHash ? Number(fromHash[1]) : 1 };
   // a shared link starts straight away; a fresh visit opens the setup screen over the default world
   await newWorld(first);
-  if (!fromHash) void begin(await openSetup($("setup"), first, () => Math.floor(Math.random() * 1_000_000)));
+  if (!fromHash) {
+    // the title screen over the world, slowly turning, then the way in (§37.6)
+    setSpeed(3);
+    const t = await showTitle(settings.reducedMotion);
+    const rand = () => Math.floor(Math.random() * 1_000_000);
+    if (t === "quick") {
+      await begin({ ...first, seed: rand() });
+      setSpeed(5);
+      toast("A new world. Pick a power from the bar below and click the map, or just watch.");
+    }
+    else if (t === "tutorial") void begin({ tutorial: true });
+    else if (t === "load") {
+      setSpeed(0);
+      document.getElementById("saves-btn")?.click();
+    } else {
+      setSpeed(0);
+      void begin(await openSetup($("setup"), first, rand));
+    }
+  }
 }
 
 main();

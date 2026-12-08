@@ -15,6 +15,7 @@ import { cultureMap } from "../sim/knownWorld";
 import { codexList, techTree, withPortraits, worldOverview } from "../sim/codex";
 import { buildFrame, cityInfo, factionOwnership, inspect } from "../sim/view";
 import type { FromWorker, ToWorker } from "./protocol";
+import { catalogView } from "../sim/catalog";
 import { momentsOf } from "../sim/moments";
 import { SAGA_COLORS, memberName, momentView, pendingMoments, sagaBriefs, sagaInvolves, sagaStops, sagaTimeline, storiesWorthWatching, type Saga } from "../sim/sagas";
 
@@ -414,6 +415,10 @@ self.onmessage = (ev: MessageEvent<ToWorker>) => {
       case "atlas":
         if (!sim) return;
         post({ type: "reply", reqId: m.reqId, data: atlas.data(sim.state) });
+        break;
+      case "catalog":
+        if (!sim) return;
+        post({ type: "reply", reqId: m.reqId, data: catalogView(sim.state) });
         break;
       case "stories":
         if (!sim) return;

@@ -10,7 +10,7 @@ import { maxEra, knows } from "../util";
 import { Rng, hashSeed } from "../rng";
 import { cultureWord } from "../culture";
 
-interface Kind {
+export interface Kind {
   id: string;
   name: string;
   cls: string;
@@ -54,7 +54,7 @@ export interface Arm {
   element?: string;
 }
 
-const KINDS_BY_ID: Record<string, Kind> = {};
+export const KINDS_BY_ID: Record<string, Kind> = {};
 for (const e of Object.values(ERAS)) for (const k of e.kinds) KINDS_BY_ID[k.id] ??= k;
 
 /** how many distinct ordinary weapons each era's catalog holds, per people (culture schools come on top) */

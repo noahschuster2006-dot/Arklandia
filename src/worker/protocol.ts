@@ -26,6 +26,7 @@ export type ToWorker =
   | { type: "sagaMode"; on: boolean; great: boolean }
   | { type: "saga"; reqId: number; id: number }
   | { type: "stories"; reqId: number }
+  | { type: "catalog"; reqId: number }
   | { type: "atlas"; reqId: number }
   | { type: "familyTree"; reqId: number; house: number }
   | { type: "legends"; reqId: number }

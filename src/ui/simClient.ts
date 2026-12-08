@@ -1,3 +1,4 @@
+import type { CatalogView } from "../sim/catalog";
 // UI-side handle on the simulation worker.
 import type { AtlasData } from "../sim/atlas";
 import type { FamilyTree } from "../sim/familyTree";
@@ -139,6 +140,9 @@ export class SimClient {
   }
   atlas(): Promise<AtlasData> {
     return this.ask({ type: "atlas" }) as Promise<AtlasData>;
+  }
+  catalog(): Promise<CatalogView> {
+    return this.ask({ type: "catalog" }) as Promise<CatalogView>;
   }
   stories(): Promise<StoryHint[]> {
     return this.ask({ type: "stories" });
