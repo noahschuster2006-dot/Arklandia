@@ -308,6 +308,14 @@ export interface PortraitSeed {
   era: number;
   died: number;
   mood: "happy" | "sad" | "angry" | "calm";
+  /** the world's seed: the same id in another world wears another face (§36.4) */
+  world: number;
+  /** the realm whose colours and arms they wear, and its colour */
+  faction: number;
+  realmColor: number;
+  champion: boolean;
+  /** what they carry (§36.3), drawn at their shoulder */
+  arm: { cls: string; kind: string; material: string; motif: string; seed: number; signature: boolean; element?: string; era: number };
 }
 
 export function portraitSeed(state: SimState, c: Character): PortraitSeed {
@@ -326,6 +334,8 @@ export function portraitSeed(state: SimState, c: Character): PortraitSeed {
     culture: c.culture, house: c.house, father: c.father, mother: c.mother, role: c.role, rider: !!(c.flags & CF.RIDER),
     gifted: !!(c.flags & CF.GIFTED) || !!c.element, scarred: c.role === "general" || (c.deeds.length > 4 && tr[T.COURAGE] > 0.7),
     era: f ? maxEra(f) : 1, died: c.died, mood,
+    world: state.setup.seed >>> 0, faction: f ? f.id : -1, realmColor: f ? f.color : 0x8a7a62, champion: !!(c.flags & CF.CHAMPION),
+    arm: (({ cls, kind, material, motif, seed, signature, element, era }) => ({ cls, kind, material, motif, seed, signature, element, era }))(armsOf(state, c)),
   };
 }
 

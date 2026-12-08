@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "worldstats": "tsx scripts/worldstats.ts",
     "simrun": "tsx scripts/simrun.ts",
-    "batch": "tsx scripts/batch.ts"
+    "batch": "tsx scripts/batch.ts",
+    "looks": "tsx scripts/looks.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

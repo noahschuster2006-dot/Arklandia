@@ -1,6 +1,7 @@
 // Inspectors for settlements, characters, Houses and factions (§14.2, §2.5 Divine Ledger cards).
 import type { ChronicleEntry } from "../sim/state";
 import { drawArmsThumb, drawPortrait } from "../render/portrait";
+import { ARMOUR, cultureGear, lookLine, lookOf } from "../sim/lookCode";
 import { drawDesign } from "../render/creature";
 import type { Design } from "../sim/design";
 import type { Bestiary, BestiaryEntry } from "../sim/bestiary";
@@ -100,7 +101,9 @@ function character(i: CharacterInfo) {
     (flags ? `<div class="chips">${flags}</div>` : "") +
     row("Role", esc(i.role || "—")) +
     (i.look ? row("Look", `<span class="look">${esc(i.look)}</span>`) : "") +
+    row("Features", `<span class="look">${esc(featuresOf(i.portrait))}</span>`) +
     (i.arm ? row("Arms", `<span class="look">${esc(i.arm)}</span>`) : "") +
+    (gearOf(i.portrait) ? row("Harness", `<span class="look">${esc(gearOf(i.portrait))}</span>`) : "") +
     (i.titles.length ? row("Titles", esc(i.titles.join(", "))) : "") +
     row("Home", link(i.settlement)) +
     (i.culture ? row("Culture", link(i.culture)) : "") +
@@ -116,6 +119,19 @@ function character(i: CharacterInfo) {
     (i.house ? `<button class="tree-btn" data-ftree="${i.house.id}" data-focus="${i.id}">Open the family tree ▸</button>` : "") +
     `<h3>Deeds</h3>${eventList(i.deeds)}`
   );
+}
+
+/** the look code in words (§36.4): no one else in the world has this combination */
+function featuresOf(p: PortraitSeed): string {
+  const beard = p.age >= p.maturity && (p.species === "DWARF" || (p.sex === 1 && ["HUMAN", "HALF_ELF", "ORC_MAN", "ORC"].includes(p.species)));
+  return lookLine(lookOf(p.id, p.world ?? 0), p.sex, beard);
+}
+/** the culture's war gear or crown, for those who wear it */
+function gearOf(p: PortraitSeed): string {
+  const g = cultureGear(p.culture, p.world ?? 0, p.era);
+  if (p.role === "ruler") return `a ${ARMOUR.crown[g.crown]} crown in the manner of their people`;
+  if (p.role === "general" || p.champion) return `${ARMOUR.metal[g.metal]} ${ARMOUR.body[g.body]} harness, ${ARMOUR.pauldron[g.pauldron]} pauldrons and a ${ARMOUR.helm[g.helm]} helm, over the realm's colours`;
+  return "";
 }
 
 function house(i: HouseInfo) {
