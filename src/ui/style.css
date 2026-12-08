@@ -858,3 +858,32 @@ button:active:not(:disabled) { transform: translateY(1px); }
 #lifelist li.imp3 { color: #ffb070; font-weight: 600; }
 #lifelist li.violent { border-left: 2px solid #b8402a; padding-left: 4px; }
 @media (max-width: 900px) { #lifefeed { display: none; } }
+
+/* ---- the Songbook (§42.2) ---- */
+#nowplaying { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 10px; margin-left: 8px; }
+#nowplaying.paused { opacity: 0.6; }
+#musicpanel { position: fixed; right: 10px; bottom: 52px; width: 400px; max-height: min(78vh, 760px); display: flex; flex-direction: column; z-index: 30; padding: 10px 12px; font-size: 13px; }
+#musicpanel header { display: flex; gap: 8px; align-items: baseline; margin-bottom: 6px; }
+#musicpanel header b { font-family: Cinzel, serif; font-size: 15px; color: #ffe28a; }
+#musicpanel header .sub { margin-right: auto; color: var(--muted); }
+#musicpanel .mp-now { padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.08); margin-bottom: 8px; }
+#musicpanel .mp-title { font-family: Cinzel, serif; font-size: 16px; color: var(--text); }
+#musicpanel .mp-sub { margin: 2px 0 6px; }
+#musicpanel .mp-bar { height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden; }
+#musicpanel .mp-bar div { height: 100%; width: 0; background: linear-gradient(90deg, #c8902e, #ffe28a); transition: width 0.5s linear; }
+#musicpanel .mp-time { text-align: right; font-variant-numeric: tabular-nums; margin-top: 2px; }
+#musicpanel .mp-ctrl { display: flex; gap: 6px; margin: 4px 0 8px; }
+#musicpanel .mp-ctrl button { min-width: 38px; font-size: 15px; }
+#musicpanel .mp-ctrl button[aria-pressed="true"] { color: #ffe28a; border-color: #c8902e; }
+#musicpanel .mp-opt { display: block; margin: 4px 0; }
+#musicpanel .mp-find { display: flex; gap: 6px; margin-bottom: 6px; }
+#musicpanel .mp-find input { flex: 1; min-width: 0; }
+#musicpanel .mp-find button[aria-pressed="true"] { color: #ff8a9a; }
+#musicpanel .mp-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; min-height: 120px; }
+#musicpanel .mp-list li { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 4px; cursor: pointer; }
+#musicpanel .mp-list li:hover { background: rgba(255,255,255,0.06); }
+#musicpanel .mp-list li.on { background: rgba(255,226,138,0.12); color: #ffe28a; }
+#musicpanel .mp-list li .n { width: 2.6em; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+#musicpanel .mp-list li .t { flex: 1; }
+#musicpanel .mp-list li button { background: none; border: none; padding: 0 4px; color: #ff8a9a; font-size: 14px; }
+@media (max-width: 900px) { #musicpanel { width: calc(100vw - 20px); } }

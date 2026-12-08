@@ -7,6 +7,7 @@
 import type { ChronicleEntry, } from "../sim/state";
 import type { Frame } from "../sim/view";
 import { SPECIES } from "../sim/content";
+import { SongPlayer, Songbook, type Mood, type SongDef } from "./songbook";
 
 export interface MusicFocus {
   /** the culture and people whose music plays */
@@ -68,6 +69,12 @@ export class Music {
   private flightNear = 0;
   private eruptions = 0;
   private wingsUntil = 0;
+  /** the Songbook (§42.2): 500 songs to shuffle through; or the adaptive world score below */
+  readonly book = new Songbook();
+  private player: SongPlayer | null = null;
+  private wantSong: SongDef | null = null;
+  paused = false;
+  private pausedAt = 0;
   musicVol = 0.5;
   ambientVol = 0.5;
   enabled = true;
@@ -137,6 +144,8 @@ export class Music {
     }
     this.buildAmbience();
     this.buildDrone();
+    this.player = new SongPlayer(ctx, this.musicBus);
+    if (this.book.source === "songbook" && !this.paused) this.playSong(this.wantSong ?? this.book.pickNext(this.mood()));
     this.nextBeat = ctx.currentTime + 0.2;
     this.timer = window.setInterval(() => this.schedule(), 100);
     if (!this.enabled) void ctx.suspend();
@@ -161,7 +170,7 @@ export class Music {
       this.wingsUntil = now + 4;
       this.swell(now);
     }
-    for (const e of f.chronicle.slice(-12)) this.stinger(e, now);
+    if (this.book.source === "world") for (const e of f.chronicle.slice(-12)) this.stinger(e, now);
     this.updateLayers();
   }
 
@@ -232,6 +241,12 @@ export class Music {
   private schedule(): void {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== "running") return;
+    // the Songbook plays its songs; the world score plays the world
+    if (this.book.source === "songbook") {
+      if (this.player?.tick()) this.next();
+      if (ctx.currentTime < this.wingsUntil && Math.random() < 0.35) this.noise(ctx.currentTime + 0.05, 0.18, 0.5, "lowpass", 140, 0.7, this.ambBus, 0.03);
+      return;
+    }
     const fo = this.focus;
     const bpm = fo.war ? 92 : this.dark ? 54 : fo.plague ? 58 : 70;
     const spb = 60 / bpm / 2; // eighth notes
@@ -422,7 +437,7 @@ export class Music {
     const fo = this.focus;
     // the drone: the dark years, and a low build as a Burning Flight comes near
     if (this.drone) {
-      const want = (this.dark ? 0.25 : 0) + this.flightNear * 0.22;
+      const want = this.book.source === "songbook" ? 0 : (this.dark ? 0.25 : 0) + this.flightNear * 0.22;
       this.drone.g.gain.setTargetAtTime(want, t, 1.5);
       this.drone.f.frequency.setTargetAtTime(140 + this.flightNear * 600, t, 1.5);
       const root = this.note(0, -2);
@@ -438,6 +453,62 @@ export class Music {
     a.wind.f.frequency.setTargetAtTime(500 + 500 * (0.5 + 0.5 * Math.sin(t / 7)), t, 2);
     a.crowd.g.gain.setTargetAtTime(fo.crowd * 0.12, t, 2);
     a.rumble.g.gain.setTargetAtTime(Math.min(0.5, this.eruptions * 0.2), t, 1.5);
+  }
+
+  // ---- the Songbook's controls ----
+  /** what the world feels like now, for a shuffle that follows it */
+  mood(): Mood {
+    return { war: this.focus.war, dark: this.dark || this.focus.plague, dragon: this.flightNear > 0.3 || this.eruptions > 0, sea: this.focus.coastal, holy: false };
+  }
+  playSong(s: SongDef, fromHistory = false): void {
+    this.book.enter(s, fromHistory);
+    this.paused = false;
+    this.pausedAt = 0;
+    if (this.book.source !== "songbook") this.setSource("songbook");
+    if (!this.player) {
+      this.wantSong = s;
+      return;
+    }
+    this.player.start(this.book.composedOf(s));
+    this.book.onChange();
+  }
+  next(): void {
+    this.playSong(this.book.forwardInHistory() ?? this.book.pickNext(this.mood()), false);
+  }
+  prev(): void {
+    // early in a song, Previous goes back a song; later it starts this one again
+    if (this.player && this.player.position > 4 && this.book.current) return this.playSong(this.book.current, true);
+    const b = this.book.back();
+    if (b) this.playSong(b, true);
+  }
+  togglePause(): void {
+    if (!this.book.current) return this.next();
+    if (this.paused) {
+      this.paused = false;
+      if (this.player) this.player.start(this.book.composedOf(this.book.current), this.pausedAt);
+    } else {
+      this.paused = true;
+      this.pausedAt = this.player?.position ?? 0;
+      this.player?.stop(0.4);
+    }
+    this.book.onChange();
+  }
+  setSource(src: "songbook" | "world"): void {
+    this.book.source = src;
+    this.book.save();
+    if (src === "world") this.player?.stop(1.5);
+    else if (this.player && !this.player.playing && !this.paused) {
+      const s = this.book.current ?? this.book.pickNext(this.mood());
+      this.book.enter(s);
+      this.player.start(this.book.composedOf(s));
+    }
+    this.book.onChange();
+  }
+  /** for the player panel: where we are in the song */
+  get progress(): { pos: number; dur: number } {
+    if (!this.player || !this.book.current) return { pos: 0, dur: 0 };
+    const dur = this.player.duration || this.book.composedOf(this.book.current).eighths * this.book.composedOf(this.book.current).spe;
+    return { pos: this.paused ? this.pausedAt : this.player.position, dur };
   }
 
   dispose(): void {

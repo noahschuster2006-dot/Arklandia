@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d1630"/><stop offset="0.62" stop-color="#2a2550"/><stop offset="1" stop-color="#6b2a2a"/>
+    </linearGradient>
+    <radialGradient id="moon" cx="0.45" cy="0.4" r="0.6"><stop offset="0" stop-color="#fff6d8"/><stop offset="1" stop-color="#f0c66a"/></radialGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ff9a3c" stop-opacity="0.9"/><stop offset="1" stop-color="#ff5a1f" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a3"/><stop offset="1" stop-color="#c8902e"/></linearGradient>
+    <clipPath id="clip"><rect x="40" y="40" width="944" height="944" rx="200"/></clipPath>
+  </defs>
+  <g clip-path="url(#clip)">
+    <rect x="0" y="0" width="1024" height="1024" fill="url(#sky)"/>
+    <g fill="#fff" opacity="0.8">
+      <circle cx="160" cy="180" r="5"/><circle cx="290" cy="110" r="3"/><circle cx="820" cy="150" r="4"/><circle cx="880" cy="300" r="3"/><circle cx="120" cy="380" r="3"/><circle cx="380" cy="230" r="2.5"/><circle cx="700" cy="90" r="3"/>
+    </g>
+    <circle cx="610" cy="360" r="215" fill="url(#moon)"/>
+    <circle cx="520" cy="720" r="260" fill="url(#glow)"/>
+    <!-- volcano and hills -->
+    <path d="M40 1000 L40 800 L250 700 L420 560 L470 575 L520 545 L575 575 L630 560 L800 700 L984 790 L984 1000 Z" fill="#1b1420"/>
+    <path d="M470 575 L495 520 L520 545 L548 515 L575 575 Z" fill="#ff7a2a"/>
+    <path d="M40 1000 L40 880 L200 830 L360 880 L520 830 L700 890 L860 840 L984 880 L984 1000 Z" fill="#120d16"/>
+    <!-- the dragon across the moon -->
+    <g fill="#120d16">
+      <path d="M300 430 C 380 400, 470 395, 560 410 C 620 420, 680 405, 735 370 C 760 355, 790 352, 812 360 L 792 372 L 815 380 C 790 385, 765 392, 745 405 C 690 445, 620 455, 555 448 C 470 440, 390 450, 330 470 C 300 480, 270 500, 250 520 C 262 490, 280 455, 300 430 Z"/>
+      <path d="M470 420 C 470 330, 430 250, 360 190 C 400 260, 380 300, 340 300 C 360 330, 340 350, 300 345 C 330 375, 320 395, 285 395 C 340 420, 410 430, 470 420 Z"/>
+      <path d="M560 415 C 600 330, 680 270, 790 245 C 740 290, 750 320, 790 330 C 750 350, 750 375, 785 390 C 720 400, 640 415, 560 415 Z"/>
+      <path d="M760 362 L 775 330 L 782 358 Z"/>
+      <path d="M250 520 C 215 545, 175 560, 130 560 C 165 548, 190 530, 205 505 Z"/>
+    </g>
+    <circle cx="776" cy="368" r="5" fill="#ff9a3c"/>
+    <!-- ring -->
+    <rect x="62" y="62" width="900" height="900" rx="180" fill="none" stroke="url(#gold)" stroke-width="22"/>
+  </g>
+</svg>

@@ -1,0 +1,65 @@
+# Builds the Arklandia desktop app (GAME_DESIGN §42.1) for Windows, macOS and Linux, and attaches the installers to
+# a GitHub Release. Runs when a version tag (v1.3.0, …) is pushed, or by hand from the Actions tab.
+name: Desktop app
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            args: ""
+          - platform: macos-latest
+            args: "--target universal-apple-darwin"
+          - platform: ubuntu-22.04
+            args: ""
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Linux libraries
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - run: npm ci
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'v__VERSION__' }}
+          releaseName: "Arklandia v__VERSION__"
+          releaseBody: |
+            Download the installer for your computer:
+            - **Windows:** `Arklandia_…_x64-setup.exe` (leaves the box "Create desktop shortcut" ticked at the end)
+            - **macOS:** `Arklandia_…_universal.dmg`, then drag Arklandia into Applications (and onto the Dock)
+            - **Linux:** `.AppImage` (make it executable and run it), or the `.deb` / `.rpm` package
+            The first run on Linux puts an Arklandia icon on the desktop and in the app menu.
+            The builds are not code-signed: Windows SmartScreen may ask you to confirm ("More info → Run anyway"), and macOS may need right-click → Open the first time.
+          releaseDraft: false
+          prerelease: false
+          args: ${{ matrix.args }}

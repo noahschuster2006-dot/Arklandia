@@ -42,6 +42,7 @@ import { LegendsPanel } from "./ui/legends";
 import { RulePanel } from "./ui/rule";
 import { Achievements } from "./ui/achievements";
 import { Music, type MusicFocus } from "./ui/music";
+import { MusicPanel } from "./ui/musicPanel";
 import { ModsPanel } from "./ui/modsPanel";
 import { Tutorial, TUTORIAL_SETUP } from "./ui/tutorial";
 import type { SetupChoice } from "./ui/setup";
@@ -322,6 +323,8 @@ function musicFocus(): MusicFocus | null {
   return { culture: best.culture, species: best.species, era: best.era, war: !!f?.atWar, plague: best.plague, coastal: best.coastal || !near, crowd: near ? Math.min(1, Math.log10(Math.max(10, best.pop)) / 5) : 0 };
 }
 const music = new Music(musicFocus);
+const musicPanel = new MusicPanel(music, document.getElementById("status")!);
+void musicPanel;
 function onFrame(f: Frame, rate: number) {
   // a frame still in flight from the world just replaced (the title screen's) is dropped
   if (!world || f.volcanoes.length !== world.volcanoes.length) return;

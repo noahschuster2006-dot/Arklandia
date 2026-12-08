@@ -3,12 +3,17 @@
 // the ⛶ button and the F key toggle it at any time. Inside an embedding page (an iframe that cannot go full
 // screen), the button opens the game in its own tab instead.
 let wanted = true;
+// the desktop app (§42.1): Tauri's own window goes full screen, no gesture needed
+interface TauriWin { setFullscreen(on: boolean): Promise<void>; isFullscreen(): Promise<boolean> }
+const tauriWin = (): TauriWin | undefined => (window as unknown as { __TAURI__?: { window?: { getCurrentWindow?: () => TauriWin } } }).__TAURI__?.window?.getCurrentWindow?.();
+export const isDesktopApp = () => !!(window as unknown as { __TAURI__?: unknown }).__TAURI__;
+let deskFs = false;
 let armed = false;
 
 const doc = document as Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => void };
 const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
-export const isFullscreen = () => !!(doc.fullscreenElement ?? doc.webkitFullscreenElement);
-const canFullscreen = () => !!(document.fullscreenEnabled ?? (el.requestFullscreen || el.webkitRequestFullscreen));
+export const isFullscreen = () => (tauriWin() ? deskFs : !!(doc.fullscreenElement ?? doc.webkitFullscreenElement));
+const canFullscreen = () => !!tauriWin() || !!(document.fullscreenEnabled ?? (el.requestFullscreen || el.webkitRequestFullscreen));
 const embedded = () => {
   try {
     return window.self !== window.top;
@@ -19,6 +24,17 @@ const embedded = () => {
 
 export async function enterFullscreen(): Promise<boolean> {
   if (isFullscreen()) return true;
+  const w = tauriWin();
+  if (w) {
+    try {
+      await w.setFullscreen(true);
+      deskFs = await w.isFullscreen();
+    } catch {
+      deskFs = false;
+    }
+    document.dispatchEvent(new Event("fullscreenchange"));
+    return deskFs;
+  }
   try {
     if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: "hide" });
     else el.webkitRequestFullscreen?.();
@@ -29,6 +45,12 @@ export async function enterFullscreen(): Promise<boolean> {
 }
 export function exitFullscreen(): void {
   if (!isFullscreen()) return;
+  const w = tauriWin();
+  if (w) {
+    deskFs = false;
+    void w.setFullscreen(false).finally(() => document.dispatchEvent(new Event("fullscreenchange")));
+    return;
+  }
   if (doc.exitFullscreen) void doc.exitFullscreen().catch(() => {});
   else doc.webkitExitFullscreen?.();
 }
@@ -60,6 +82,17 @@ export function installFullscreen(button: HTMLButtonElement | null, auto: boolea
   document.addEventListener("webkitfullscreenchange", sync);
   sync();
   if (button) button.onclick = () => void toggleFullscreen().then(sync);
+  // the desktop app fills the screen at once, and F11 works as in any game
+  if (tauriWin()) {
+    armed = true;
+    if (wanted) void enterFullscreen().then(sync);
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "F11") {
+        e.preventDefault();
+        void toggleFullscreen().then(sync);
+      }
+    });
+  }
   // the first real gesture enters full screen (once per visit: leaving it with Esc is respected)
   const first = (e: Event) => {
     if (armed) return;

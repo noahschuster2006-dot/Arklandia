@@ -1302,7 +1302,7 @@ In the saga panel:
   - 5 dragon riders;
   - Steam.
 
-**Next:** package the game for easy download and play.
+**Next:** package the game for easy download and play. *(Done in §42.1: the Tauri desktop app.)*
 
 
 **Expansion backlog:** Halflings/Gnomes, Merfolk, sapient elder Sun Dragons.
@@ -1342,6 +1342,8 @@ In the saga panel:
 | Living encounters (Y2, user-requested) | **Every being on screen notices every other it crosses, always, and decides what to do.** A data-driven grammar of 87 intents × 16 manners × 23 responses × 5 outcomes, weighted by traits, needs, memory, kinship, realm, war, faith, roles, power, place, weather and season: 31,120 distinct behaviours across 8.2 million situations, plus 25 solitary acts with the land. Life nearby feed (L) (§41.2–41.3). |
 | Divine Favor (Y3, user-requested) | **Removed: the player is an almighty god.** No Favor costs, income, meter or "forgotten" limit; belief still shapes history. A Divine Hand wager is any wager where powers were used (§41.4, amends §2.2–§2.4). |
 | God bar (Y3, user-requested) | 12 new world powers in the old categories, and 4 new categories (Hearts, Beasts, Skies, Hand) of 45 touches on the living folk: kindle friendship, sow rivalry, festival, summon a herd or pack, weather over a place, scatter, gather, lightning… (§41.4). |
+| Desktop app (Z1, user-requested) | **A downloadable desktop game with its own icon**, built with Tauri as §18 planned: installers for Windows (desktop shortcut ticked by default), macOS (universal .dmg) and Linux (.AppImage, .deb, .rpm; the first run puts an icon on the desktop and in the app menu). Built by the *Desktop app* workflow on a version tag; opens maximised and full screen (F11 or F toggles) (§42.1). |
+| Songbook (Z2, user-requested) | **500 fantasy songs to shuffle through**, all original, composed by the game itself from recipes in 16 styles (tavern, reel, lament, ballad, elven air, dwarven forge hymn, march, battle anthem, dragon epic, sea shanty, court dance, lullaby, mystic air, pilgrim chant, hunting song, desert caravan), about 27 hours in all. A player with catalogue, search, favourites and a shuffle that can follow the world's mood. Liberty: composed rather than recorded or taken from elsewhere, to keep the download small and the licences clean (§42.2). |
 | Full screen and tooltips (X1–X2, user-requested) | Full screen by default from the first click (setting, ⛶ button, F key); a GitHub Pages workflow and web manifest so it runs in its own tab; a shared hover and focus tooltip on every control (§40). |
 
 ---
@@ -1548,6 +1550,7 @@ Riding cultures gain animal_affinity over generations, which feeds back into dra
   Shared world codes list the required mods.
 
 ## 31. Audio & Tutorial
+- *(Since §42.2 the default music is the **Songbook** of 500 songs; this adaptive score remains as "World score".)*
 - **Adaptive music:** layered stems chosen by **era** (Copper: drums, flutes, voices → Steam: brass,
   strings, percussion of machinery) and **region and culture**, with live layers for **state**: peace, war
   (war drums), plague (sparse, low), dark years (drone), Burning Year approaching (a low build that crescendos
@@ -2364,3 +2367,50 @@ Expand the options in the bar below."*
   - **Skies:** Rain, Storm, Snowfall, Heatwave, Fog, Clear Skies, Rainbow, Eclipse, Sky Lights.
   - **Hand:** Scatter, Gather, Stillness, Healing Touch, Terror, Courage, Abundance, Fever, Lightning, Send Pilgrims.
 - These touches act on the folk on screen, like the live layer itself; if the view is far out, it zooms in first.
+
+## 42. The desktop app and the Songbook (v1.4, user-requested)
+*Request: "make the game a non browser game that you can download which also has a desktop app icon for ease of
+access. Also add fun fantasy themed music with a catalog of music that feels endless: up to 500 songs to shuffle
+through… just make sure it fits the fantasy theme."*
+
+### 42.1 Arklandia for the desktop
+- **Tauri 2** (`src-tauri/`), the platform chosen in §18: the same game in its own window, no browser. The window
+  opens maximised and goes full screen at once (Settings → *Full screen on start*); F11 or F toggles it.
+- **Icon:** a dragon crossing the moon over a volcano in a gold frame (`src-tauri/app-icon.svg`); every size for
+  Windows, macOS and Linux is generated from it (`npx tauri icon`).
+- **Installers** (`.github/workflows/desktop.yml`), attached to a GitHub Release when a tag `v*` is pushed, or
+  run by hand from the Actions tab:
+  - Windows: `…_x64-setup.exe`; its last page has *Create desktop shortcut* ticked, and it adds a Start menu
+    entry. An `.msi` is built too.
+  - macOS: a universal `.dmg` (Apple silicon and Intel); drag Arklandia to Applications and the Dock.
+  - Linux: `.AppImage`, `.deb` and `.rpm`. On its first run the app puts an Arklandia icon on the desktop and in the
+    app menu (`~/.local/share/applications`).
+  - The builds are not code-signed, so Windows SmartScreen and macOS Gatekeeper ask once.
+- Saves, settings and favourites persist in the app's own storage. The web build stays (GitHub Pages, §40.1).
+- Local build: `npm run desktop` (needs Rust; on Linux the WebKitGTK 4.1 libraries).
+
+### 42.2 The Songbook: 500 songs
+- **500 original songs** (`src/data/songbook.json`, built by `scripts/music/songbook.py`; moddable), each with a
+  title, style, key, mode, tempo, meter, form and instruments. The game **composes** each one from its recipe and
+  seed, the same way every time, and plays it live with Web Audio; nothing is downloaded or licensed. Songs run
+  2¼–5 minutes, about **27 hours** in all.
+- **16 styles:** Tavern song (40), Festival reel (32), Lament (34), Harp ballad (38), Elven air (34), Dwarven forge
+  hymn (28), March (28), Battle anthem (32), Dragon epic (30), Sea shanty (30), Court dance (30), Lullaby (28),
+  Mystic air (32), Pilgrim chant (28), Hunting song (28), Desert caravan (28).
+- **The composer:** a motif of two bars (rhythm cells by meter and tempo, a contour of steps and leaps) is stated,
+  answered from the next chord, varied and brought to a cadence; A sections close on the tonic and B/C sections on
+  the fifth. Four-bar progressions in the song's mode; bass, arpeggio or strummed or held accompaniment; drums by
+  style (bodhrán, tambourine, frame drum, tabor, march snare, war drums, timpani, anvil, darbuka, stomp and clap,
+  chimes); an intro, the form two to four times (the second pass adds a countermelody in thirds, echoes or held
+  tones), and an outro. Pipes and drones get their drone.
+- **Instruments:** harp, lute, dulcimer and plucked bass by a Karplus–Strong string model; wooden flute, tin and
+  low whistle, recorder, reed pipe and pipes with breath and vibrato; fiddle, cello and strings with bow, body and
+  vibrato; horn with an opening filter; voices and choirs through vowel formants; bells; drums from tuned
+  oscillators and noise. Loudness is evened out between styles.
+- **The player** (♫ chip in the bottom bar, **M**): now playing, progress, Previous / Pause / Next (**N**),
+  Shuffle (one random pass through all 500 before any repeats, remembered between sessions), favourites (♥, they
+  come up twice as often), a catalogue of all 500 with search and a style filter, and the choice of *The Songbook*
+  or the adaptive *World score* (§31).
+- **Follow the world's mood** (on by default): the shuffle leans to marches and battle songs in war, laments and
+  hymns in dark years or plague, dragon epics when a flight or eruption is near, shanties on the coast, and
+  peaceful songs otherwise.
