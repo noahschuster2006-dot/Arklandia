@@ -30,7 +30,9 @@ fn linux_desktop_shortcut() {
         .map(|s| PathBuf::from(s.trim()))
         .filter(|p| p.is_dir() && p != &home)
         .unwrap_or_else(|| home.join("Desktop"));
-    for dir in [desktop, home.join(".local/share/applications")] {
+    let menu = home.join(".local/share/applications");
+    let _ = fs::create_dir_all(&menu);
+    for dir in [desktop, menu] {
         if !dir.is_dir() {
             continue;
         }
