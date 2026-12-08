@@ -5,8 +5,10 @@
 import { Container, Sprite, Text, Texture } from "pixi.js";
 import type { World } from "../sim/types";
 import type { LiveView, TownView } from "../sim/view";
+import { mix32 } from "../sim/variety";
+import { DRAGON_H, DRAGON_W, creatureSize, creatureSpec, drawCreature, drawDragon, drawMount, drawPerson, dragonSpec, mountSpec, personSpec, type PersonSpec, type Role } from "./sprites";
 
-type Kind = "villager" | "worker" | "soldier" | "notable" | "creature" | "dragon";
+type Kind = "villager" | "worker" | "soldier" | "notable" | "creature" | "dragon" | "beast";
 interface Agent {
   kind: Kind;
   s: Sprite;
@@ -33,11 +35,25 @@ interface Agent {
   phase: number;
   seen: number;
   base: number;
-  /** dragons: the two wing frames */
+  /** its own two frames (walk or wing), made for it alone and freed when it leaves */
   frames?: [Texture, Texture];
 }
 
-const SKIN: Record<string, string> = { HUMAN: "#e2b48f", ELF: "#f1dcc4", DWARF: "#d8a07a", ORC: "#6f8f4a", GOBLIN: "#9aa64a", HALF_ELF: "#e8c8a8", ORC_MAN: "#a8956f" };
+/** two frames of a sprite drawn by `draw(c, frame)` */
+function frames(w: number, h: number, draw: (c: CanvasRenderingContext2D, f: number) => void): [Texture, Texture] {
+  return [0, 1].map((f) => canvasTex(w, h, (c) => draw(c, f))) as [Texture, Texture];
+}
+/** a person, mounted or on foot */
+function personFrames(spec: PersonSpec): [Texture, Texture] {
+  if (!spec.mount) return frames(12, 18, (c, f) => drawPerson(c, spec, f));
+  const m = mountSpec(spec.d[0] * 977 + spec.d[7], 0, spec.mount, spec.realm);
+  m.d = spec.d.slice(0, 5).map((x, i) => x % [16, 7, 8, 3, 4][i]);
+  return frames(18, 21, (c, f) => {
+    drawPerson(c, spec, 0, 2, 0);
+    drawMount(c, m, f, 0, 7);
+  });
+}
+
 const HEIGHT: Record<string, number> = { HUMAN: 1, ELF: 1.08, DWARF: 0.78, ORC: 1.1, GOBLIN: 0.72, HALF_ELF: 1.03, ORC_MAN: 1.06 };
 
 function canvasTex(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): Texture {
@@ -51,92 +67,7 @@ function canvasTex(w: number, h: number, draw: (c: CanvasRenderingContext2D) => 
   t.source.scaleMode = "nearest";
   return t;
 }
-const px = (c: CanvasRenderingContext2D, col: string, x: number, y: number, w = 1, h = 1) => {
-  c.fillStyle = col;
-  c.fillRect(x, y, w, h);
-};
-const css = (n: number) => "#" + n.toString(16).padStart(6, "0");
-const darker = (n: number, k = 0.65) => ((((n >> 16) & 255) * k) << 16) | ((((n >> 8) & 255) * k) << 8) | ((n & 255) * k);
 
-/** a little pixel person: 9×13, skin, hair, cloth in the realm's colour, and what they carry */
-function personTex(species: string, cloth: number, kind: "villager" | "worker" | "soldier" | "ruler" | "hero", frame: number): Texture {
-  return canvasTex(9, 13, (c) => {
-    const skin = SKIN[species] ?? SKIN.HUMAN;
-    const cl = css(cloth), dk = css(darker(cloth));
-    const ears = species === "ELF" || species === "HALF_ELF" || species === "GOBLIN";
-    // head
-    px(c, skin, 3, 1, 3, 3);
-    px(c, kind === "ruler" ? "#d6ad3a" : species === "ORC" || species === "GOBLIN" ? "#3a3020" : "#4a3020", 3, 0, 3, 1);
-    if (kind === "ruler") px(c, "#d6ad3a", 3, 0, 1, 1), px(c, "#d6ad3a", 5, 0, 1, 1), px(c, "#f0d070", 4, 0, 1, 1);
-    if (ears) px(c, skin, 2, 1, 1, 1), px(c, skin, 6, 1, 1, 1);
-    if (species === "DWARF") px(c, "#8a5a2e", 3, 3, 3, 2);
-    if (species === "ORC" || species === "ORC_MAN") px(c, "#efe6cf", 3, 3, 1, 1), px(c, "#efe6cf", 5, 3, 1, 1);
-    px(c, "#1a1410", 3, 2, 1, 1);
-    px(c, "#1a1410", 5, 2, 1, 1);
-    // body
-    px(c, cl, 2, 4, 5, 5);
-    px(c, dk, 2, 8, 5, 1);
-    if (kind === "soldier" || kind === "hero") px(c, "#9aa0a6", 3, 4, 3, 2);
-    if (kind === "ruler") px(c, "#7a1a1a", 1, 4, 1, 6), px(c, "#7a1a1a", 7, 4, 1, 6);
-    // arms
-    px(c, skin, 1, 5 + (frame ? 1 : 0), 1, 2);
-    px(c, skin, 7, 5 + (frame ? 0 : 1), 1, 2);
-    // legs, walking
-    const lg = "#3a2c20";
-    if (frame) px(c, lg, 3, 9, 1, 3), px(c, lg, 5, 9, 1, 2);
-    else px(c, lg, 3, 9, 1, 2), px(c, lg, 5, 9, 1, 3);
-    // what they carry
-    if (kind === "soldier") {
-      px(c, "#c8c8c8", 8, 0, 1, 1);
-      px(c, "#7a5a3a", 8, 1, 1, 10);
-      px(c, cl, 0, 5, 2, 4);
-      px(c, "#d6ad3a", 0, 6, 1, 1);
-    } else if (kind === "hero") {
-      px(c, "#dfe4ea", 8, 2, 1, 6);
-      px(c, "#a07a3a", 7, 7, 2, 1);
-    } else if (kind === "worker") {
-      px(c, "#7a5a3a", 8, 2, 1, 8);
-      px(c, "#9aa0a6", 7, 1, 2, 1);
-    }
-  });
-}
-
-/** small silhouettes for creatures by body plan */
-function creatureTex(plan: string, col: number): Texture {
-  const k = css(col), d = css(darker(col, 0.55));
-  const eye = "#ffdf6a";
-  const T: Record<string, [number, number, (c: CanvasRenderingContext2D) => void]> = {
-    quadruped: [14, 9, (c) => { px(c, k, 2, 2, 9, 4); px(c, k, 10, 0, 3, 3); px(c, eye, 12, 1); px(c, d, 2, 6, 1, 3); px(c, d, 5, 6, 1, 3); px(c, d, 8, 6, 1, 3); px(c, d, 10, 6, 1, 3); px(c, k, 0, 2, 2, 1); }],
-    avian: [15, 9, (c) => { px(c, k, 5, 3, 5, 3); px(c, d, 0, 1, 5, 2); px(c, d, 10, 1, 5, 2); px(c, k, 9, 2, 2, 2); px(c, eye, 10, 2); px(c, "#d6ad3a", 11, 3); px(c, d, 6, 6, 1, 2); px(c, d, 8, 6, 1, 2); }],
-    serpent: [16, 7, (c) => { for (let i = 0; i < 14; i++) px(c, i % 4 < 2 ? k : d, i, 3 + Math.round(Math.sin(i * 0.8) * 2), 2, 2); px(c, eye, 15, 3); }],
-    biped: [9, 14, (c) => { px(c, k, 3, 0, 3, 3); px(c, eye, 4, 1); px(c, k, 2, 3, 5, 6); px(c, d, 1, 4, 1, 4); px(c, d, 7, 4, 1, 4); px(c, d, 3, 9, 1, 5); px(c, d, 5, 9, 1, 5); }],
-    colossal: [14, 18, (c) => { px(c, k, 4, 0, 6, 4); px(c, eye, 5, 1); px(c, eye, 8, 1); px(c, k, 2, 4, 10, 8); px(c, d, 0, 5, 2, 7); px(c, d, 12, 5, 2, 7); px(c, d, 3, 12, 3, 6); px(c, d, 8, 12, 3, 6); }],
-    insectile: [13, 8, (c) => { px(c, k, 3, 2, 7, 4); px(c, d, 9, 2, 3, 3); px(c, eye, 11, 2); for (let i = 0; i < 3; i++) px(c, d, 3 + i * 2, 6, 1, 2), px(c, d, 3 + i * 2, 0, 1, 2); }],
-    many_limbed: [13, 9, (c) => { px(c, k, 4, 2, 5, 5); px(c, eye, 5, 3); px(c, eye, 7, 3); for (let i = 0; i < 4; i++) px(c, d, i * 4, 6 + (i % 2), 2, 1), px(c, d, i * 4 + 1, 7, 1, 2); }],
-    aquatic: [15, 7, (c) => { px(c, k, 2, 2, 10, 3); px(c, d, 12, 1, 3, 5); px(c, eye, 3, 3); px(c, d, 6, 0, 3, 2); }],
-    amorphous: [11, 11, (c) => { px(c, k, 2, 2, 7, 7); px(c, k, 1, 4, 9, 4); px(c, d, 3, 8, 5, 3); px(c, eye, 4, 4); px(c, eye, 6, 4); }],
-    drake: [17, 10, (c) => { px(c, k, 5, 4, 7, 3); px(c, d, 1, 0, 5, 4); px(c, d, 11, 0, 5, 4); px(c, k, 12, 3, 3, 2); px(c, eye, 14, 3); px(c, k, 1, 5, 4, 1); px(c, d, 6, 7, 1, 2); px(c, d, 10, 7, 1, 2); }],
-  };
-  const [w, h, draw] = T[plan] ?? T.quadruped;
-  return canvasTex(w, h, draw);
-}
-
-function dragonTex(col: number, frame: number): Texture {
-  const k = css(col), d = css(darker(col, 0.6));
-  return canvasTex(21, 13, (c) => {
-    px(c, k, 6, 6, 9, 3);
-    px(c, k, 15, 5, 3, 2);
-    px(c, "#ffdf6a", 17, 5);
-    px(c, k, 1, 7, 5, 1);
-    px(c, k, 0, 8, 2, 1);
-    if (frame) {
-      px(c, d, 6, 0, 3, 6); px(c, d, 9, 1, 3, 5); px(c, d, 12, 3, 2, 3);
-    } else {
-      px(c, d, 4, 9, 4, 3); px(c, d, 8, 9, 4, 4); px(c, d, 12, 9, 2, 2);
-    }
-    px(c, d, 8, 9, 1, 1);
-  });
-}
 const shadowTex = () => {
   const cv = document.createElement("canvas");
   cv.width = 32;
@@ -161,7 +92,6 @@ export class LiveLayer {
   private labels = new Container();
   private agents: Agent[] = [];
   private byKey = new Map<string, Agent>();
-  private tex = new Map<string, Texture>();
   private world!: World;
   private S = 16;
   private widthPx = 0;
@@ -199,15 +129,6 @@ export class LiveLayer {
     this.syncAt = 0;
   }
 
-  private texture(key: string, make: () => Texture): Texture {
-    let t = this.tex.get(key);
-    if (!t) {
-      t = make();
-      this.tex.set(key, t);
-    }
-    return t;
-  }
-
   private near(ax: number, bx: number): number {
     const w = this.widthPx;
     while (bx - ax > w / 2) bx -= w;
@@ -234,7 +155,7 @@ export class LiveLayer {
     s.zIndex = kind === "dragon" ? 50 : kind === "creature" ? 20 : 10;
     this.root.addChild(s);
     const a: Agent = { kind, s, x, y, tx: x, ty: y, speed, wait: Math.random() * 2, hx: x, hy: y, range, key, ref, phase: Math.random() * 10, seen: this.t, base };
-    if (kind === "dragon" || kind === "creature") {
+    if (kind === "dragon" || kind === "creature" || kind === "beast") {
       a.shadow = new Sprite((this.shadowT ??= shadowTex()));
       a.shadow.anchor.set(0.5);
       a.shadow.zIndex = 1;
@@ -246,6 +167,7 @@ export class LiveLayer {
   }
   private drop(a: Agent): void {
     a.s.destroy();
+    if (a.frames) for (const t of a.frames) t.destroy(true);
     a.shadow?.destroy();
     a.label?.destroy();
     this.byKey.delete(a.key);
@@ -266,7 +188,8 @@ export class LiveLayer {
       }
     };
     const showPeople = z >= 1.05;
-    // villagers and workers, more in bigger towns
+    const live = this.live;
+    // villagers and workers, more in bigger towns, and the beasts a riding people keeps
     if (showPeople) {
       for (const tw of this.towns) {
         const [x, y] = this.xy(tw.tile);
@@ -279,17 +202,26 @@ export class LiveLayer {
           const kind: Kind = worker ? "worker" : "villager";
           touch(`t${tw.id}:${i}`, () => {
             const ox = (Math.random() - 0.5) * S * 0.8, oy = (Math.random() - 0.5) * S * 0.8;
-            const f = Math.floor(Math.random() * 2);
-            const tex = this.texture(`${sp}:${col}:${kind}:${f}`, () => personTex(sp, col, kind, f));
-            const a = this.add(`t${tw.id}:${i}`, kind, tex, x + ox, y + oy, S * (worker ? 2.4 : 1.1), { kind: "settlement", id: tw.id }, HEIGHT[sp] ?? 1, S * (0.22 + Math.random() * 0.12));
+            const rl = live?.realms[tw.faction];
+            const fr = personFrames(personSpec(tw.id * 64 + i, 1, sp, kind as Role, col, rl?.era ?? 1, rl?.culture ?? -1, live?.world ?? 0));
+            const a = this.add(`t${tw.id}:${i}`, kind, fr[0], x + ox, y + oy, S * (worker ? 2.4 : 1.1), { kind: "settlement", id: tw.id }, HEIGHT[sp] ?? 1, S * (0.22 + Math.random() * 0.12));
+            a.frames = fr;
             a.hx = x;
             a.hy = y;
             return a;
           });
         }
+        const mount = live?.realms[tw.faction]?.mount;
+        if (mount) for (let i = 0; i < 2; i++) touch(`h${tw.id}:${i}`, () => {
+          const m = mountSpec(tw.id * 8 + i, live!.world, mount, col);
+          m.d[4] = 0;
+          const fr = frames(18, 14, (c, f) => drawMount(c, m, f));
+          const a = this.add(`h${tw.id}:${i}`, "beast", fr[0], x + (Math.random() - 0.5) * S, y + (Math.random() - 0.5) * S, S * 1.8, { kind: "settlement", id: tw.id }, mount === "MAMMOTH" ? 1.5 : 1, S * 0.12);
+          a.frames = fr;
+          return a;
+        });
       }
     }
-    const live = this.live;
     if (!live) return;
     // rulers, champions, riders and generals at their seats, named
     if (showPeople) {
@@ -298,9 +230,14 @@ export class LiveLayer {
         if (!this.inView(x, y, pad)) continue;
         touch(`n${n.id}`, () => {
           const col = this.realmColor(n.faction);
-          const k = n.role === "ruler" ? "ruler" : "hero";
-          const tex = this.texture(`${n.species}:${col}:${k}:0`, () => personTex(n.species, col, k, 0));
+          const rl = live.realms[n.faction];
+          const k: Role = n.role === "ruler" ? "ruler" : n.role === "general" ? "general" : n.role === "rider" ? "rider" : "hero";
+          const spec = personSpec(n.id, 3, n.species, k, col, rl?.era ?? 1, n.culture, live.world, n.id);
+          if (rl?.mount && (k === "general" || (k === "ruler" && n.id % 2 === 0))) spec.mount = rl.mount;
+          const fr = personFrames(spec);
+          const tex = fr[0];
           const a = this.add(`n${n.id}`, "notable", tex, x + (Math.random() - 0.5) * S * 0.4, y, S * 0.7, { kind: "character", id: n.id }, (HEIGHT[n.species] ?? 1) * 1.15, S * 0.16);
+          a.frames = fr;
           if (n.role === "ruler") a.label = new Text({ text: n.name, style: { fontFamily: "Inter, system-ui, sans-serif", fontSize: 11, fill: n.role === "ruler" ? 0xffe8a8 : 0xe8f0ff, stroke: { color: 0x111111, width: 3 } } });
           if (a.label) {
             a.label.anchor.set(0.5, 1);
@@ -324,9 +261,13 @@ export class LiveLayer {
               const dist = side ? S * 0.3 : S * 2.2;
               const sx = fx + Math.cos(ang) * dist + (Math.random() - 0.5) * S * 0.6;
               const sy = fy + Math.sin(ang) * dist * 0.6 + (Math.random() - 0.5) * S * 0.6;
-              const f = i % 2;
-              const tex = this.texture(`HUMAN-s:${col}:${f}`, () => personTex("HUMAN", col, "soldier", f));
-              const a = this.add(`w${w.a}-${w.b}:${side}:${i}`, "soldier", tex, sx, sy, S * 0.6, { kind: "settlement", id: -1 }, 1, S * (0.3 + Math.random() * 0.1));
+              const rl = live.realms[fac];
+              const sp = rl?.species ?? "HUMAN";
+              const spec = personSpec(mix32(mix32(w.a, w.b), side * 64 + i) % 1_000_000_007, 2, sp, "soldier", col, rl?.era ?? 1, rl?.culture ?? -1, live.world);
+              if (rl?.mount && i % 3 === 1) spec.mount = rl.mount;
+              const fr = personFrames(spec);
+              const a = this.add(`w${w.a}-${w.b}:${side}:${i}`, "soldier", fr[0], sx, sy, S * 0.6, { kind: "settlement", id: -1 }, HEIGHT[sp] ?? 1, S * (0.3 + Math.random() * 0.1) * (spec.mount ? 1.5 : 1));
+              a.frames = fr;
               a.side = side;
               a.fx = fx + Math.cos(ang) * S * 0.7;
               a.fy = fy + Math.sin(ang) * S * 0.4;
@@ -344,10 +285,13 @@ export class LiveLayer {
         const [x, y] = this.xy(c.tile);
         if (!this.inView(x, y, pad)) continue;
         touch(`c${c.id}`, () => {
-          const col = c.danger > 0.65 ? 0x8a3a2a : c.danger > 0.35 ? 0x6a5a3a : 0x5a7a6a;
-          const tex = this.texture(`cr:${c.plan}:${col}`, () => creatureTex(c.plan, c.legendary ? 0xa03020 : col));
-          const big = (c.plan === "colossal" ? 1.8 : 1) * (c.legendary ? 1.35 : 1) * (0.9 + c.danger * 0.4);
-          return this.add(`c${c.id}`, "creature", tex, x, y, S * 1.6, { kind: "creature", id: c.id }, big, S * 0.18);
+          const spec = creatureSpec(c.id, live.world, c.plan, c.arch, c.danger, c.legendary);
+          const [cw, ch] = creatureSize(c.plan);
+          const fr = frames(cw, ch, (cx, f) => drawCreature(cx, spec, f));
+          const big = (c.plan === "colossal" ? 1.8 : 1) * (c.legendary ? 1.35 : 1) * (0.9 + c.danger * 0.4) * (0.9 + spec.d[7] * 0.1);
+          const a = this.add(`c${c.id}`, "creature", fr[0], x, y, S * 1.6, { kind: "creature", id: c.id }, big, S * 0.18);
+          a.frames = fr;
+          return a;
         });
       }
       for (const d of live.dragons) {
@@ -355,7 +299,8 @@ export class LiveLayer {
         if (!this.inView(x, y, pad * 2)) continue;
         touch(`d${d.id}`, () => {
           const col = DRAGON_COL[d.species] ?? 0xc8503a;
-          const t0 = this.texture(`dr:${col}:0`, () => dragonTex(col, 0)), t1 = this.texture(`dr:${col}:1`, () => dragonTex(col, 1));
+          const spec = dragonSpec(d.id, live.world, col);
+          const [t0, t1] = frames(DRAGON_W, DRAGON_H, (c, f) => drawDragon(c, spec, f));
           const tex = t0;
           const size = Math.min(2.4, 0.8 + d.age / 120) * (d.legendary ? 1.3 : 1);
           const a = this.add(`d${d.id}`, "dragon", tex, x, y, S * (1.2 + Math.random()), { kind: "dragon", id: d.id }, size, 0);
@@ -414,7 +359,7 @@ export class LiveLayer {
     const S = this.S, z = this.view.zoom, camX = this.view.camX;
     // units keep a readable size on screen (people ~15px, creatures ~26px, dragons ~48px) but never outgrow the land
     const size = (kind: Kind, texH: number) => {
-      const [px, maxW] = kind === "dragon" ? [48, S * 2.2] : kind === "creature" ? [26, S * 1.1] : [15, S * 0.55];
+      const [px, maxW] = kind === "dragon" ? [48, S * 2.2] : kind === "creature" ? [26, S * 1.1] : kind === "beast" ? [16, S * 0.7] : [17, S * 0.6];
       return Math.min(px / z, maxW) / texH;
     };
     const showLabels = z >= 2.2;
@@ -425,7 +370,7 @@ export class LiveLayer {
         const ang = a.phase * 0.5 + a.base;
         a.x = a.hx + Math.cos(ang) * a.range;
         a.y = a.hy + Math.sin(ang) * a.range * 0.55 - S * 0.9;
-        const k = size("dragon", 13) * Math.min(1.4, a.base);
+        const k = size("dragon", DRAGON_H) * Math.min(1.4, a.base);
         a.s.scale.set(k * (Math.cos(ang) < 0 ? 1 : -1), k);
         if (a.frames) a.s.texture = a.frames[Math.floor(a.phase * 4) % 2];
         if (a.shadow) {
@@ -455,7 +400,8 @@ export class LiveLayer {
         const walking = a.wait <= 0;
         const bob = walking ? Math.abs(Math.sin(a.phase * 9)) * S * 0.03 : 0;
         a.s.y = a.y - bob;
-        const sx = size(a.kind, a.kind === "creature" ? 10 : 13) * a.base;
+        const sx = size(a.kind, a.kind === "creature" || a.kind === "beast" ? a.s.texture.height * 0.8 : 18) * a.base;
+        if (a.frames) a.s.texture = a.frames[walking ? Math.floor(a.phase * 6) % 2 : 0];
         a.s.scale.set(sx * (a.s.scale.x < 0 ? -1 : 1), sx);
         if (a.shadow) {
           a.shadow.x = this.near(camX, a.x);
@@ -498,7 +444,7 @@ export class LiveLayer {
       const ang = Math.random() * Math.PI * 2;
       const r = Math.sqrt(Math.random()) * a.range;
       const tx = a.hx + Math.cos(ang) * r, ty = a.hy + Math.sin(ang) * r * 0.7;
-      if (a.kind === "creature" && a.base > 1.5 || this.onLand(tx, ty)) {
+      if ((a.kind === "creature" && a.base > 1.5) || this.onLand(tx, ty)) {
         a.tx = tx;
         a.ty = ty;
         return;

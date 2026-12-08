@@ -3,9 +3,11 @@
 // detail adds lines, its material colours it and its mark overlays it. Pure 2D canvas, deterministic.
 import type { Design, Part, Slot } from "../sim/design";
 
-const MATS = ["#a88a6a", "#b98a4a", "#d8d0c0", "#3a3330", "#d8b048", "#8a8580", "#5f8a4a", "#3f7f9f", "#9a2f2a", "#b8c0c8"];
-const MARKS = ["", "#d9c9b0", "#ffd56a", "#2a2420", "#c0504d", "#fff6c8", "#7fa860"];
+const MATS = ["#a88a6a", "#b98a4a", "#d8d0c0", "#3a3330", "#d8b048", "#8a8580", "#5f8a4a", "#3f7f9f", "#9a2f2a", "#b8c0c8", "#6a4a30", "#c09040", "#5a6470", "#9a4a2a", "#3a5030", "#ece4d4", "#2a2a2c", "#4a8a6a", "#d89a3a", "#7a5a9a", "#6a7480", "#d8c8a0", "#141416", "#e8e4dc", "#2a8a5a", "#2a4a9a", "#a0203a", "#e8dcc0", "#5a7a9a", "#d8a08a"];
+const MARKS = ["", "#d9c9b0", "#ffd56a", "#2a2420", "#c0504d", "#fff6c8", "#7fa860", "#3a2a20", "#8a5a3a", "#e8e0d0", "#1a1a1a", "#c8c0a8", "#5a3a2a", "#4a2a5a", "#8ad0ff", "#d8d8c8", "#8aa060", "#f0f0f0", "#ff8a3a", "#d8f0ff"];
 const SIZE = [0.8, 0.9, 1, 1.12, 1.25];
+/** the size class, and each design's own few percent either way (§38.2) */
+const sz = (p: Part | undefined) => SIZE[p?.size ?? 2] * (0.9 + (((((p?.index ?? 0) + 1) * 2654435761) >>> 0) % 21) / 100);
 
 type C = CanvasRenderingContext2D;
 const col = (p: Part | undefined, fallback: string) => (p ? MATS[p.material] ?? fallback : fallback);
@@ -68,7 +70,7 @@ function paint(c: C, d: Design, t: number): void {
 // ---- plans ----
 function biped(c: C, d: Design, body: string): void {
   const P = d.parts;
-  const k = SIZE[P.torso?.size ?? 2];
+  const k = sz(P.torso);
   const w = ({ slender: 22, stocky: 34, massive: 42, lean: 26, barrel: 36, plated: 34, ribbed: 26, crystal: 30, bark: 30, molten: 32, watery: 30, cloud: 38, segment: 30 } as Record<string, number>)[P.torso?.shape ?? "lean"] ?? 28;
   legs(c, P.legs, body, w * k);
   // torso
@@ -89,7 +91,7 @@ function biped(c: C, d: Design, body: string): void {
 
 function quad(c: C, d: Design, body: string): void {
   const P = d.parts;
-  const k = SIZE[P.torso?.size ?? 2];
+  const k = sz(P.torso);
   c.fillStyle = shade(body, 0.6);
   const legsN = P.legs?.shape === "six" ? 6 : 4;
   for (let i = 0; i < legsN; i++) {
@@ -119,7 +121,7 @@ function quad(c: C, d: Design, body: string): void {
 }
 
 function serpent(c: C, d: Design, body: string): void {
-  const k = SIZE[d.parts.torso?.size ?? 2];
+  const k = sz(d.parts.torso);
   c.strokeStyle = shade(body, 0.85);
   c.lineCap = "round";
   c.lineWidth = 18 * k;
@@ -137,7 +139,7 @@ function serpent(c: C, d: Design, body: string): void {
 }
 
 function fish(c: C, d: Design, body: string): void {
-  const k = SIZE[d.parts.torso?.size ?? 2];
+  const k = sz(d.parts.torso);
   c.fillStyle = shade(body, 0.85);
   c.beginPath();
   c.ellipse(0, 0, 55 * k, 22 * k, 0, 0, Math.PI * 2);
@@ -158,7 +160,7 @@ function fish(c: C, d: Design, body: string): void {
 }
 
 function bird(c: C, d: Design, body: string): void {
-  const k = SIZE[d.parts.torso?.size ?? 2];
+  const k = sz(d.parts.torso);
   legs(c, d.parts.legs, body, 14);
   c.fillStyle = shade(body, 0.85);
   c.beginPath();
@@ -169,7 +171,7 @@ function bird(c: C, d: Design, body: string): void {
 }
 
 function insect(c: C, d: Design, body: string): void {
-  const k = SIZE[d.parts.torso?.size ?? 2];
+  const k = sz(d.parts.torso);
   c.strokeStyle = shade(body, 0.5);
   c.lineWidth = 3;
   for (let i = 0; i < 3; i++) for (const sgn of [-1, 1]) {
@@ -478,6 +480,22 @@ function detail(c: C, p: Part | undefined, x: number, y: number, w: number, h: n
   c.strokeStyle = "rgba(0,0,0,0.18)";
   c.lineWidth = 1;
   const n = 2 + (p.detail % 4);
+  if (p.detail >= 8) {
+    // the newer textures: scales, feathers, etching, beads, knots, glints, fur, spines
+    const k = p.detail - 8;
+    c.strokeStyle = k === 5 ? "rgba(255,255,255,0.3)" : "rgba(0,0,0,0.2)";
+    for (let i = 0; i < 10 + k * 2; i++) {
+      const px = x + w * (0.1 + ((i * 37) % 80) / 100), py = y + h * (0.1 + ((i * 53) % 80) / 100);
+      c.beginPath();
+      if (k === 0 || k === 1) c.arc(px, py, 3 + k * 2, 0, Math.PI);
+      else if (k === 3) c.arc(px, py, 1.5, 0, Math.PI * 2);
+      else if (k === 6) { c.moveTo(px, py); c.lineTo(px + 2, py + 6); }
+      else if (k === 7) { c.moveTo(px, py); c.lineTo(px, py - 6); }
+      else { c.moveTo(px - 3, py); c.lineTo(px + 3, py + (k === 4 ? 3 : 0)); }
+      c.stroke();
+    }
+    return;
+  }
   for (let i = 1; i <= n; i++) {
     c.beginPath();
     if (p.detail % 2) { c.moveTo(x + (w * i) / (n + 1), y + h * 0.15); c.lineTo(x + (w * i) / (n + 1), y + h * 0.85); }

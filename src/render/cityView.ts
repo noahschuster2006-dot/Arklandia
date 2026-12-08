@@ -7,7 +7,7 @@ import { Container, Graphics, GraphicsContext, Sprite, Text, type Texture } from
 import type { ChronicleEntry } from "../sim/state";
 import type { CityInfo } from "../sim/view";
 import { drawBuilding, drawTower, drawWalls, type Kit, STRUCTURES } from "./architecture";
-import { armsFor, drawBannerFlag } from "./heraldry";
+import { realmArms, drawBannerFlag } from "./heraldry";
 import { hash2, mix, pixiPen, prng, shade } from "./pen";
 import { drawGreatWork, drawStructure, drawWaterside } from "./structures";
 
@@ -271,7 +271,7 @@ export class CityView {
       const scorched = hr() < burnK;
       const label = `Homes of ${people.length > 1 && hr() < 0.35 ? people[1 + Math.floor(hr() * (people.length - 1))].toLowerCase().replace("_", "-") + " families" : "the townsfolk"}`;
       const d = add(s.x, s.y, w, h * 1.8, scorched ? "A burned-out house" : label, (p) => {
-        drawBuilding(p, 0, 0, w, h, kit, era, kit.roof, u * 0.035);
+        drawBuilding(p, 0, 0, w, h, kit, era, kit.roof, u * 0.035, info.id * 512 + i + 1);
         if (scorched) p.poly([-w / 2, 0, -w / 2, -h * 0.9, -w * 0.1, -h * 1.3, w * 0.3, -h * 0.8, w / 2, -h * 1.1, w / 2, 0], 0x1a1714, undefined, 0.72);
       });
       this.houseDrawn.push(d);
@@ -307,7 +307,7 @@ export class CityView {
       this.banners.push(b);
     }
     // the realm's arms hang over the plaza
-    const arms = armsFor(info.faction + 100000, info.factionSpecies, info.factionColor, false);
+    const arms = realmArms(info.faction, info.factionSpecies, info.factionColor);
     add(-R * 0.12, R * 0.02, u, u * 1.6, `Arms of ${info.factionName}`, (p) => {
       p.line([0, 0, 0, -u * 1.6], { color: 0x3a2a1c, width: u * 0.06 });
       drawBannerFlag(p, u * 0.3, -u * 1.55, u * 0.55, arms);
@@ -359,14 +359,15 @@ export class CityView {
     let spot = 0;
     for (const w of info.works) {
       if (w.id === "gw_sea_wall" && info.coastal) {
-        add(0, this.shoreY + u * 0.5, R * 2, u * 1.4, w.done ? "The Sea Wall" : `The Sea Wall (${Math.round(w.progress * 100)}% built)`, (p) => drawGreatWork(p, w.id, 0, 0, R / 8, kit, era, w.done ? 1 : w.progress, false));
+        add(0, this.shoreY + u * 0.5, R * 2, u * 1.4, w.done ? "The Sea Wall" : `The Sea Wall (${Math.round(w.progress * 100)}% built)`, (p) => drawGreatWork(p, w.id, 0, 0, R / 8, kit, era, w.done ? 1 : w.progress, false, info.id * 64 + 1));
         continue;
       }
+      const wv = info.id * 64 + spot + 1;
       const [sx, sy] = SPOTS[spot++ % SPOTS.length];
       const x = sx * R, y = Math.min(this.shoreY - u * 2, sy * R * 0.62);
       const unfinished = !w.done;
       const name = w.name[0].toUpperCase() + w.name.slice(1);
-      add(x, y, u * 5, u * 4.5, unfinished ? `${name} (${Math.round(w.progress * 100)}% built${w.progress < 1 && !info.alive ? ", abandoned" : ""})` : name, (p) => drawGreatWork(p, w.id, 0, 0, u * 1.1, kit, era, w.done ? 1 : w.progress, !info.alive));
+      add(x, y, u * 5, u * 4.5, unfinished ? `${name} (${Math.round(w.progress * 100)}% built${w.progress < 1 && !info.alive ? ", abandoned" : ""})` : name, (p) => drawGreatWork(p, w.id, 0, 0, u * 1.1, kit, era, w.done ? 1 : w.progress, !info.alive, wv));
     }
 
     // walls and gates

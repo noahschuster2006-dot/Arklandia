@@ -2,7 +2,8 @@
 // colours; a lost art leaves a cold ruin.
 import type { Kit } from "./architecture";
 import { drawBuilding, drawTower } from "./architecture";
-import { type Pen, shade } from "./pen";
+import { hash2, type Pen, shade } from "./pen";
+import { DYES, shift, uniqueDigits } from "../sim/variety";
 
 const INK = 0x1c1814;
 
@@ -192,13 +193,22 @@ export function drawWaterside(p: Pen, kind: string, x: number, y: number, u: num
 }
 
 /** Great Works in the city view (§25). Big, distinct landmarks; `progress` < 1 shows them half-built. */
-export function drawGreatWork(p: Pen, id: string, x: number, y: number, u: number, kit: Kit, era: number, progress: number, ruined: boolean): void {
-  const stone = ruined ? 0x8a8478 : shade(kit.wallColor, 1.05);
+/** the radices of a Great Work's own dress (§38.3): stone drift, plinth, guardians, banners and their dye, gilding, lights, overgrowth */
+export const WORK_SLOTS = [12, 6, 7, 6, DYES.length, 5, 5, 4];
+export function drawGreatWork(p: Pen, id: string, x: number, y: number, u: number, kit: Kit, era: number, progress: number, ruined: boolean, v = 0): void {
+  const [drift, plinth, guard, banner, dye, gild, lights, growth] = uniqueDigits(v, hash2(id.length, id.charCodeAt(3) ?? 0), 9401, WORK_SLOTS);
+  const stone = ruined ? 0x8a8478 : shift(shade(kit.wallColor, 1.05), (drift % 4 - 1.5) * 8, 0, (Math.floor(drift / 4) - 1) * 0.06);
   const dark = 0x2a241e;
   const st = { color: dark, width: u * 0.05 };
   const k = Math.max(0.15, Math.min(1, progress));
   const H = (h: number) => h * k; // built up to this height so far
   p.ellipse(x, y + u * 0.1, u * 2, u * 0.45, 0x000000, undefined, 0.18);
+  // a plinth or steps it stands on
+  if (plinth && id !== "gw_great_canal" && id !== "gw_sea_wall") {
+    const pw = u * (1.6 + plinth * 0.15);
+    if (plinth % 2) for (let i = 0; i < 2; i++) p.rect(x - pw - u * 0.3 * (1 - i), y - u * 0.12 * (i + 1), (pw + u * 0.3 * (1 - i)) * 2, u * 0.12, shade(stone, 0.9 - i * 0.05), { color: dark, width: u * 0.02 });
+    else p.rect(x - pw, y - u * 0.15, pw * 2, u * 0.15, shade(stone, 0.85), { color: dark, width: u * 0.02 });
+  }
   switch (id) {
     case "gw_great_library": {
       p.rect(x - u * 1.8, y - H(u * 1.6), u * 3.6, H(u * 1.6), stone, st);
@@ -299,6 +309,7 @@ export function drawGreatWork(p: Pen, id: string, x: number, y: number, u: numbe
     default:
       p.rect(x - u, y - H(u * 2), u * 2, H(u * 2), stone, st);
   }
+  if (k >= 1 && id !== "gw_great_canal") workDress(p, x, y, u, stone, dark, ruined, guard, banner, DYES[dye], gild, lights, growth, id === "gw_sea_wall" ? 3.6 : 1.9);
   if (k < 1 && !ruined) {
     // scaffolding and cranes over the unfinished part
     const top = y - u * 3 * k - u * 0.6;
@@ -308,4 +319,39 @@ export function drawGreatWork(p: Pen, id: string, x: number, y: number, u: numbe
     p.line([x - u * 0.2, top - u * 1.2, x - u * 0.2, top - u * 0.3], { color: 0x3a2a1c, width: u * 0.02 });
   }
   if (ruined) p.poly([x - u * 1.5, y, x - u * 1.2, y - u * 0.4, x - u * 0.6, y - u * 0.25, x, y - u * 0.5, x + u * 0.8, y - u * 0.3, x + u * 1.4, y], 0x6a645a, { color: dark, width: u * 0.03 });
+}
+
+/** the guardians, banners, gilding, lights and growth that make each Great Work its own */
+function workDress(p: Pen, x: number, y: number, u: number, stone: number, dark: number, ruined: boolean, guard: number, banner: number, dye: number, gild: number, lights: number, growth: number, half: number): void {
+  const st = { color: dark, width: u * 0.03 };
+  const gx = half * u + u * 0.35;
+  for (const s of [-1, 1]) {
+    const cx = x + s * gx;
+    switch (guard) {
+      case 1: p.rect(cx - u * 0.12, y - u * 0.9, u * 0.24, u * 0.9, stone, st); p.circle(cx, y - u * 1.0, u * 0.16, stone, st); break; // obelisk-men
+      case 2: p.poly([cx - u * 0.12, y, cx, y - u * 1.3, cx + u * 0.12, y], stone, st); break; // obelisks
+      case 3: p.rect(cx - u * 0.2, y - u * 0.4, u * 0.4, u * 0.4, stone, st); p.ellipse(cx, y - u * 0.6, u * 0.25, u * 0.2, shade(stone, 1.1), st); p.circle(cx + s * u * 0.18, y - u * 0.72, u * 0.1, shade(stone, 1.1)); break; // lions
+      case 4: p.rect(cx - u * 0.06, y - u * 1.1, u * 0.12, u * 1.1, 0x4a3a2a); p.poly([cx, y - u * 1.1, cx + s * u * 0.25, y - u * 1.35, cx, y - u * 1.6], shade(stone, 1.2), st); break; // dragon-wing posts
+      case 5: p.circle(cx, y - u * 0.3, u * 0.3, shade(stone, 0.95), st); break; // standing stones
+      case 6: p.rect(cx - u * 0.1, y - u * 0.8, u * 0.2, u * 0.8, stone, st); p.ellipse(cx, y - u * 0.85, u * 0.2, u * 0.08, ruined ? 0x3a3530 : 0xff9a3a); break; // fire columns
+    }
+  }
+  if (!ruined && banner) {
+    const n = banner <= 2 ? 2 : banner <= 4 ? 3 : 4;
+    for (let i = 0; i < n; i++) {
+      const bx = x + (i - (n - 1) / 2) * u * 0.8, by = y - u * (1.2 + (banner % 2) * 0.4);
+      if (banner === 5) p.line([bx, by - u * 0.6, bx, by + u * 0.3], { color: 0x3a2a1a, width: u * 0.04 }), p.poly([bx, by - u * 0.6, bx + u * 0.4, by - u * 0.5, bx, by - u * 0.4], dye);
+      else p.poly([bx - u * 0.15, by, bx + u * 0.15, by, bx + u * 0.15, by + u * 0.55, bx, by + u * 0.45, bx - u * 0.15, by + u * 0.55], dye, { color: shade(dye, 0.6), width: u * 0.02 });
+    }
+  }
+  if (gild && !ruined) p.line([x - half * u * 0.9, y - u * (0.25 + gild * 0.1), x + half * u * 0.9, y - u * (0.25 + gild * 0.1)], { color: [0, 0xd6ad3a, 0xc8ccd4, 0xc07a4a, 0x7ad0c0][gild], width: u * 0.06, alpha: 0.9 });
+  if (lights && !ruined) for (let i = 0; i < lights + 1; i++) p.circle(x + (i - lights / 2) * u * 0.6, y - u * 0.05, u * 0.07, [0xffd36a, 0x9fd8ff, 0xff8a5a, 0xc8a0ff, 0xb0ff9a][lights - 1], undefined, 0.9);
+  if (growth || ruined) {
+    const g = ruined ? 0x5a6a3a : [0, 0x3f7a3a, 0x6a8a3a, 0x8a5a7a][growth];
+    for (let i = 0; i < (ruined ? 6 : growth * 2); i++) {
+      const vx = x + (((i * 37) % 11) / 10 - 0.5) * half * u * 1.6;
+      p.line([vx, y, vx + u * 0.05, y - u * (0.4 + (i % 3) * 0.3)], { color: g, width: u * 0.07, alpha: 0.85 });
+      p.circle(vx + u * 0.05, y - u * (0.4 + (i % 3) * 0.3), u * 0.09, shade(g, 1.2));
+    }
+  }
 }

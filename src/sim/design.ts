@@ -3,6 +3,7 @@
 // the anatomy catalog (data/anatomy.json): a family that fits its kind, domains, land, people and mood, and a
 // variant on four axes (size, detail, material, mark). Children inherit most of their parents' parts. Designs
 // are cosmetic and seeded by the subject's id, so they never touch the sim's random streams.
+import { shift } from "./variety";
 import data from "../data/anatomy.json";
 import { Rng, hashSeed } from "./rng";
 
@@ -65,7 +66,7 @@ const MATERIAL_BY_TAG: Record<string, number[]> = {
 const FORM_TAGS = new Set(["person", "god", "beast", "insectile", "serpent", "avian", "aquatic", "colossal", "quadruped"]);
 const NATURAL = [0, 2, 3, 5];
 const COLORED_SLOTS = new Set(["hide", "hair", "horns", "eyes", "aura", "wings", "markings"]);
-const COLORS = ["#a88a6a", "#b98a4a", "#d8d0c0", "#3a3330", "#d8b048", "#8a8580", "#5f8a4a", "#3f7f9f", "#9a2f2a", "#b8c0c8"];
+const COLORS = ["#a88a6a", "#b98a4a", "#d8d0c0", "#3a3330", "#d8b048", "#8a8580", "#5f8a4a", "#3f7f9f", "#9a2f2a", "#b8c0c8", "#6a4a30", "#c09040", "#5a6470", "#9a4a2a", "#3a5030", "#ece4d4", "#2a2a2c", "#4a8a6a", "#d89a3a", "#7a5a9a", "#6a7480", "#d8c8a0", "#141416", "#e8e4dc", "#2a8a5a", "#2a4a9a", "#a0203a", "#e8dcc0", "#5a7a9a", "#d8a08a"];
 const GLOWS: Record<string, string> = { FIRE: "#ff8a3a", SEA: "#6fd3ff", SUN: "#ffe27a", DEATH: "#b8ffcf", MAGIC: "#c58cff", SKY: "#cfe6ff", HARVEST: "#b6ff8a", WAR: "#ff5a4a" };
 
 // mortals look like mortals: a part fits a person only if it is made for people or their own kind, and never
@@ -91,6 +92,8 @@ function fitsDragon(slot: Slot, f: Family): boolean {
   if (slot === "head" || slot === "mouth" || slot === "eyes" || slot === "hide" || slot === "legs" || slot === "arms") return f.tags.some((t) => DRAGONISH.has(t)) || (slot === "legs" && f.id === "four");
   return true;
 }
+
+const shiftHex = (h: string, dh: number, ds: number, dl: number) => "#" + shift(parseInt(h.slice(1), 16), dh, ds, dl).toString(16).padStart(6, "0");
 
 /** The coherence solver: assemble a design that fits the subject. */
 export function designFor(s: Subject): Design {
@@ -125,9 +128,13 @@ export function designFor(s: Subject): Design {
   }
   const mat = parts.hide?.material ?? 0;
   const glowTag = [...tags].find((t) => GLOWS[t]);
+  // each design's own tint round its material (§38.2): hue, depth and sheen drawn last, so the parts above are unchanged
+  const tint = new Rng(hashSeed("design-tint", s.kind, s.seed));
+  const base = shiftHex(COLORS[mat] ?? COLORS[0], (tint.next() - 0.5) * 50, (tint.next() - 0.5) * 0.25, (tint.next() - 0.5) * 0.2);
+  const accent = shiftHex(COLORS[(mat + 4 + tint.int(0, 25)) % COLORS.length], (tint.next() - 0.5) * 60, 0, (tint.next() - 0.5) * 0.2);
   return {
     kind: s.kind, plan, parts,
-    palette: { base: COLORS[mat] ?? COLORS[0], accent: COLORS[(mat + 4) % COLORS.length], glow: glowTag ? GLOWS[glowTag] : "#ffe9b0" },
+    palette: { base, accent, glow: glowTag ? shiftHex(GLOWS[glowTag], (tint.next() - 0.5) * 30, 0, 0) : "#ffe9b0" },
   };
 }
 

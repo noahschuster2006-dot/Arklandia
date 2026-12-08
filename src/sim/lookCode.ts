@@ -4,6 +4,7 @@
 // its combination, so no two people of a world share a look. Another world shuffles the catalog differently.
 // Culture armour (helm, body, pauldrons, crown, metal) is chosen per culture of the world.
 import looks from "../data/looks.json";
+import { uniqueDigits } from "./variety";
 
 export const LOOK_SLOTS = looks.slots as Record<string, string[]>;
 export const SLOT_ORDER = ["hairStyle", "faceHair", "ornament", "eyes", "nose", "mouth", "brows", "earwear", "marking", "jewelry", "hairTint", "eyeColour"] as const;
@@ -63,15 +64,13 @@ export function lookLine(l: Look, sex: number, beard: boolean): string {
   return bits.slice(0, -1).join(", ") + (bits.length > 1 ? " and " : "") + bits[bits.length - 1];
 }
 
-export interface CultureGear { helm: number; body: number; pauldron: number; crown: number; metal: number; plume: number }
-/** A culture's armoury look: its helm, harness, pauldrons, crown and favoured metal (metal also rises with the era). */
+export interface CultureGear { helm: number; body: number; pauldron: number; crown: number; metal: number; plume: number; detail: number }
+/** A culture's armoury look: its helm, harness, pauldrons, crown, finish and favoured metal (metal also rises with the
+ *  era). Handed out one-to-one, so no two cultures of a world share a whole set (§38.1). */
 export function cultureGear(culture: number, world: number, era: number): CultureGear {
-  const h = (k: number) => mix32(mix32(world >>> 0, culture + 7919), k);
   const A = ARMOUR;
+  const [helm, body, pauldron, crown, detail, mi] = uniqueDigits(Math.max(0, culture + 1), world, 9201, [A.helm.length, A.body.length, A.pauldron.length, A.crown.length, 4, 5]);
   // early eras work bronze and iron; later ones steel, blackened or gilded
-  const metals = era <= 1 ? [0, 0, 1] : era <= 2 ? [0, 1, 1, 4] : era <= 3 ? [1, 2, 3, 4] : [2, 2, 3, 4, 5];
-  return {
-    helm: h(1) % A.helm.length, body: h(2) % A.body.length, pauldron: h(3) % A.pauldron.length,
-    crown: h(4) % A.crown.length, metal: metals[h(5) % metals.length], plume: h(6),
-  };
+  const metals = era <= 1 ? [0, 0, 1, 0, 1] : era <= 2 ? [0, 1, 1, 4, 0] : era <= 3 ? [1, 2, 3, 4, 1] : [2, 2, 3, 4, 5];
+  return { helm, body, pauldron, crown, detail, metal: metals[mi], plume: mix32(mix32(world >>> 0, culture + 7919), 6) };
 }

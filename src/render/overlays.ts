@@ -3,6 +3,12 @@ import { GraphicsContext } from "pixi.js";
 import { SQRT3 } from "../sim/hex";
 import type { World } from "../sim/types";
 import { CATEGORICAL, SPECIES_BY_CLIMATE } from "./palette";
+import { shift, uniqueDigits } from "../sim/variety";
+
+const VOLCANO_ROCK = [0x3a2c27, 0x2e2a2c, 0x45302a, 0x332622, 0x3c3530, 0x2a2420, 0x4a3a32, 0x38302e, 0x302a34, 0x40342a];
+const LAVA = [0xff7a2a, 0xff5a1a, 0xffa03a, 0xff6a3a, 0xffc04a];
+/** profile 18, rock 10, crater 5, flank light 4, scars 5, lava streams 4, skirt 4 */
+const VOLCANO_SLOTS = [18, VOLCANO_ROCK.length, 5, 4, 5, 4, 4];
 
 /** Rivers as smoothed polylines, widening downstream. */
 export function buildRivers(world: World, S: number): GraphicsContext {
@@ -175,19 +181,45 @@ export function buildTerritories(world: World, S: number): GraphicsContext {
 /** Volcano cones: dark cone with a crater whose glow depends on heat. */
 export function buildVolcanoIcons(world: World, S: number): GraphicsContext {
   const ctx = new GraphicsContext();
+  // each volcano its own cone (§38.5): profile, rock, crater, flanks, scars and lava streams, one-to-one per volcano
   for (const v of world.volcanoes) {
+    const [profile, rockI, craterI, flank, scars, streams, ash] = uniqueDigits(v.id + 1, world.params.seed, 9501, VOLCANO_SLOTS);
     const x = world.grid.cx[v.tile] * S, y = world.grid.cy[v.tile] * S;
-    const w = S * (0.45 + v.sizeTier * 0.1);
-    const h = w * 1.05;
-    const crater = w * 0.32;
-    ctx.poly([x - w, y + h * 0.45, x - crater, y - h * 0.55, x + crater, y - h * 0.55, x + w, y + h * 0.45], true)
-      .fill({ color: v.state === "EXTINCT" ? 0x6a6560 : 0x3a2c27 })
-      .stroke({ width: S * 0.07, color: 0x1c1512, alpha: 0.9 });
-    ctx.poly([x - w * 0.15, y + h * 0.45, x - crater * 0.6, y - h * 0.5, x - crater, y - h * 0.55, x - w, y + h * 0.45], true)
-      .fill({ color: 0xffffff, alpha: 0.08 });
-    if (v.state !== "EXTINCT") {
-      const hot = v.state === "ACTIVE" ? 0xff7a2a : 0xb0522a;
-      ctx.ellipse(x, y - h * 0.55, crater, crater * 0.38).fill({ color: hot, alpha: 0.6 + v.heat * 0.4 });
+    const w = S * (0.45 + v.sizeTier * 0.1) * (0.9 + (profile % 3) * 0.08);
+    const h = w * [1.05, 0.8, 1.3, 0.95, 1.15, 0.7][Math.floor(profile / 3) % 6];
+    const crater = w * (0.22 + craterI * 0.05);
+    const dead = v.state === "EXTINCT";
+    const rock = dead ? shift(0x6a6560, rockI * 12, 0, 0) : VOLCANO_ROCK[rockI];
+    const ink = { width: S * 0.07, color: 0x1c1512, alpha: 0.9 };
+    const top = y - h * 0.55, base = y + h * 0.45;
+    // the profile: straight cone, concave, shield, broken rim, twin vents, stepped
+    const shape = Math.floor(profile / 3) % 6;
+    let pts: number[];
+    if (shape === 1) pts = [x - w * 1.15, base, x - w * 0.5, y, x - crater, top, x + crater, top, x + w * 0.5, y, x + w * 1.15, base];
+    else if (shape === 2) pts = [x - w, base, x - w * 0.55, y - h * 0.2, x - crater, top, x + crater * 0.3, top + h * 0.12, x + crater, top - h * 0.05, x + w * 0.6, y - h * 0.15, x + w, base];
+    else if (shape === 3) pts = [x - w, base, x - crater * 1.2, top, x - crater * 0.2, top + h * 0.1, x + crater * 0.4, top - h * 0.08, x + crater, top + h * 0.05, x + w, base];
+    else if (shape === 4) pts = [x - w, base, x - w * 0.6, y - h * 0.1, x - w * 0.55, y - h * 0.15, x - crater, top, x + crater, top, x + w * 0.55, y - h * 0.15, x + w * 0.6, y - h * 0.1, x + w, base];
+    else pts = [x - w, base, x - crater, top, x + crater, top, x + w, base];
+    ctx.poly(pts, true).fill({ color: rock }).stroke(ink);
+    // the lit flank
+    ctx.poly([x - w * 0.15, base, x - crater * 0.6, top + h * 0.05, x - crater, top, x - w, base], true).fill({ color: 0xffffff, alpha: 0.06 + flank * 0.025 });
+    // gullies and scars down the slopes
+    for (let k = 0; k < scars; k++) {
+      const t = (k + 1) / (scars + 1), sx = x - crater + t * crater * 2;
+      ctx.moveTo(sx, top + h * 0.08).lineTo(sx + (t - 0.5) * w * 1.1, base - h * 0.1).stroke({ width: S * 0.03, color: 0x1c1512, alpha: 0.4 });
+    }
+    // an ash or snow skirt
+    if (ash === 1) ctx.ellipse(x, base, w * 1.05, h * 0.12).fill({ color: 0x2a2624, alpha: 0.35 });
+    if (ash === 2 && !dead) ctx.poly([x - crater * 1.4, top + h * 0.2, x - crater, top, x + crater, top, x + crater * 1.4, top + h * 0.2], true).fill({ color: 0xeeeeea, alpha: 0.75 });
+    if (ash === 3) for (let k = 0; k < 3; k++) ctx.circle(x + (k - 1) * w * 0.5, base - h * 0.05, S * 0.06).fill({ color: 0x8a7a6a });
+    if (!dead) {
+      const hot = v.state === "ACTIVE" ? LAVA[craterI % LAVA.length] : 0xb0522a;
+      ctx.ellipse(x, top, crater, crater * 0.38).fill({ color: hot, alpha: 0.6 + v.heat * 0.4 });
+      // lava streams for the active ones
+      if (v.state === "ACTIVE") for (let k = 0; k < streams; k++) {
+        const side = k % 2 ? 1 : -1, sx = x + side * crater * (0.3 + k * 0.2);
+        ctx.moveTo(sx, top).quadraticCurveTo(sx + side * w * 0.2, y, sx + side * w * (0.35 + k * 0.1), base - h * 0.15).stroke({ width: S * 0.05, color: hot, alpha: 0.8 });
+      }
     }
   }
   return ctx;

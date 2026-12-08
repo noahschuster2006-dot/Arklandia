@@ -1329,6 +1329,7 @@ In the saga panel:
 | Cosmetic catalog (V2, user-requested) | Every character's look is one combination of 12 catalog slots (~917 billion), given by a one-to-one map from their id seeded by the world: **no two people of a world share a look**. Cultures have their own helm, harness, pauldrons, crown and metal; warriors and rulers wear their realm's tabard and arms; the weapon they carry is drawn on the portrait (§36.4). |
 | Live sandbox rework (V5, user-requested) | The game plays like a live god-sandbox: little people, soldiers, creatures and dragons move on the map; smooth zoom to 7×; a bottom **god bar** of power categories (click a power, click the world; Sandbox worlds paint by dragging); clicking a unit opens it. Our own art and UI, not a copy of any other game's look (§37). |
 | Title screen and Catalog (V3) | An animated title screen over the drifting world (New world / Quick start / Learn to play / Load), Cinzel and Inter type, and a Catalog panel (faces, armouries, creatures, counts) (§36.5, §37.6). |
+| Art variety (W1–W2, user-requested) | Every drawn thing has hundreds to thousands of looks, dealt one-to-one where it matters so no two in a world look the same: map people, mounts, creatures, dragons, crowds, portrait colours, culture war gear, heraldry, buildings, Great Works, terrain marks, volcanoes, ships, wagons, banners, event animations and glyphs, creature designs. All cosmetic: no effect on history (§38). |
 
 ---
 
@@ -2056,4 +2057,73 @@ event) across all recipes.
 ### 37.6 Title screen
 - Animated title over the drifting world: New world (setup), Quick start (random world as a god), Learn to play,
   Load a save. Type: Cinzel for titles, Inter for UI.
+
+## 38. Art variety (v1.1, user-requested)
+*Goal: things never look the same within one world.* Every look below comes from cosmetic seeds only (their own
+PRNG streams or hashes), so history is unchanged. Where the count of a thing is small enough, it is **dealt
+one-to-one**: `uniqueDigits(id, world, salt, radices)` is a permutation of the id space by the world seed, read
+off as mixed-radix digits, so two different ids can never share every digit (`src/sim/variety.ts`).
+
+### 38.1 Living things
+| Thing | Axes (values) | Looks |
+|---|---|---|
+| Map people (12×18 px, two walk frames) | skin 32 × undertone 4 × hair 48 × hair style 10 × beard 4 × build 3 × outfit 8 × dye 64 × dye 64 × pattern 8 × headwear 10 × carried item 8; roles add realm colours, culture helms, shields, era weapons | ~10¹³ |
+| Mounts (never drawn before) | horse, war wolf, great elk, cave lizard, mountain ram, mammoth; coat, markings, mane, barding | thousands per kind |
+| Creatures | 10 body plans, parametric limbs, colours, patterns, horns, eyes, size from danger | ~10⁶ |
+| Dragons | species colour family plus body, wing membrane style, horns, spines, belly and marks | ~10⁵ |
+| Event crowds | 30–60 people; build 5 × height 7 × garb 6 × headgear 11 × held item 11 × stance 5 × rim 4 | ~500k |
+| Portrait colours | skin: 32 steps per race × 4 undertones; hair: 48 shades; gear: crest 64 × trim 64 × rank 5 × cape 6 | |
+| Culture war gear | helm × body × pauldron × crown × detail × finish, dealt one-to-one per culture; metal by era | no two cultures share a set |
+| Creature designs | colours 30 (each design tinted), materials 30, marks 20, details 16, size ±10% per part | |
+
+### 38.2 Buildings
+Each culture deals itself, one-to-one, a window shape (7), door (6), roof ridge (5), wall finish (6: timber frame,
+brick, stone, painted band, plinth), roof finish (5: shingle, thatch, tile, slate) and shutter dye (64). Daughter
+cultures keep most of their parent's style. Roof and wall colours drift per culture. Each house then varies its own
+paint and weathering, window count, shutters or flower boxes, a hanging sign, and where its door sits.
+
+### 38.3 Great Works
+Each work gets: stone drift 12 × plinth or steps 6 × flanking guardians 7 (statues, obelisks, lions, wing posts,
+standing stones, fire columns) × banners 6 × banner dye 64 × gilding 5 × lights 5 × overgrowth 4, ≈ 1.6M.
+
+### 38.4 Terrain
+Glyph placement is seeded by the world, so the same tile in two worlds is drawn differently. The world picks its
+rock colour, its favoured peak form and its favoured hill form.
+- Mountains: 1–3 peaks; 6 profiles (cone, jagged, flat-topped, leaning crag, saw, needle); snow caps; gullies.
+- Hills: 5 hands (arc, double arc, mound, rocky mound, tufted).
+- Trees: 10 kinds (conifer, tiered fir, bare, poplar, oak cluster, birch, palm, willow, acacia, round), chosen by
+  climate and tinted each.
+- Plains: lone trees, stones, flowers in 5 colours, grass.
+- Tundra: boulders and stunted pines.
+- Swamp: reeds, bulrushes, pools.
+- Desert: dunes, cacti, mesas.
+
+### 38.5 Volcanoes
+One-to-one per volcano: profile 18 (6 shapes × 3 widths) × rock 10 × crater 5 × flank light 4 × scars 5 × lava
+streams 4 × skirt 4 (ash, snow cap, boulders).
+
+### 38.6 Ships, wagons, banners
+Drawn on demand and kept.
+- **Ships:** hull colour 8 × hull 5 (cog, longship, galley, junk, caravel) × sail 5 × sail colour 12 × masts 1–3 ×
+  fitting 6 (oars, shields, pennant, figurehead, lantern) = 43,200.
+- **Wagons:** cover 12 × body 6 × wheels 4 × load 4 × draught beast 3 = 3,456.
+- **Banners:** cut 8 × finial 5 × device 6, tinted by the realm.
+- Each realm sails and drives its own eight builds of each.
+
+### 38.7 Event animations
+The 10 moods of §35.7 remain. On top of them, each event takes one step on every axis in
+`animations.json → axes`: tempo 5 × scale 5 × hue 9 × density 5 × echo 3 × frame 4, so ~270k plays per event kind.
+Reduced motion keeps the plain mood.
+
+### 38.8 Event glyphs
+- 40 glyphs: the 19 before, plus bones, grave, circlet, throne, comet, moon, flame, wave, shield, bow, key, ship,
+  wheat, coin, mountain, wing, fang, rune, hand, bell and gate.
+- Each glyph has **kin** that an event may show instead (skull → bones, grave).
+- Each is drawn in one of 6 frames (disc, shield, lozenge, hexagon, tablet, seal) and 4 inks (plain, gilt edge,
+  double rule, dotted).
+
+### 38.9 Heraldry
+- Tinctures 16 × divisions 22 × charges 44 × count 1–3 × chief (plain or charged) × border, giving millions of arms.
+- Seeded per world (`setHeraldryWorld`).
+- Realms draw from their own seed space, apart from Houses.
 

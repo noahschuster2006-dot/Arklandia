@@ -2,9 +2,10 @@
 // role and era clothing, House colours, scars, rider gear, mage marks and mood. Kin share features: a face
 // is blended from the character's own seed and both parents'.
 import type { PortraitSeed } from "../sim/view";
-import { armsFor, drawShield } from "./heraldry";
+import { armsFor, drawShield, realmArms } from "./heraldry";
 import { canvasPen, css, hash2, mix, prng, shade } from "./pen";
 import { ARMOUR, LOOK_DATA, cultureGear, lookOf, type CultureGear } from "../sim/lookCode";
+import { DYES, HAIR_PALETTE, SKIN_STEPS, shift, skinTone, uniqueDigits } from "../sim/variety";
 
 interface Face { jaw: number; cheek: number; nose: number; eyes: number; brow: number; mouth: number; hair: number; skinK: number; ears: number; beard: number }
 
@@ -26,16 +27,6 @@ function faceOf(p: PortraitSeed): Face {
   return out;
 }
 
-const SKIN: Record<string, number[]> = {
-  HUMAN: [0xf1d3b8, 0xe2b48f, 0xc98e66, 0xa36a43, 0x7a4b2c, 0x553420],
-  ELF: [0xf4e3d3, 0xeed6be, 0xd9c2a2, 0xc8b49a],
-  DWARF: [0xe9bd9a, 0xd8a07a, 0xc0845e, 0x9c6844],
-  ORC: [0x6f8f4a, 0x5e7d42, 0x7a8a52, 0x56704a, 0x6a7a60],
-  GOBLIN: [0x9aa64a, 0x8a9a3e, 0xa8a85a, 0x7f8f44],
-  HALF_ELF: [0xf0d6bf, 0xdcb593, 0xc49a74, 0x9a6e4c],
-  ORC_MAN: [0xb7a07c, 0x9a8a68, 0x8a7a5a, 0xa0906a],
-};
-const HAIR = [0x1d1612, 0x3a2617, 0x5a3a22, 0x8a5a2e, 0xb07a3a, 0xd6b064, 0x8e2f1c, 0xe8dcc0];
 const VARIANT_HAIR: Record<string, number> = { DARK_ELF: 0xe6e6ef };
 const VARIANT_SKIN: Record<string, number> = { DARK_ELF: 0x9aa0b4, DEEP_DWARF: 0xb79a86, OGRE_KIN: 0x7d8a6a, HOBGOBLIN: 0xb0743a };
 
@@ -198,15 +189,17 @@ export function drawPortrait(cv: HTMLCanvasElement, p: PortraitSeed, size = 120)
   const gear = cultureGear(p.culture, p.world ?? 0, p.era);
   const metal = METALS[gear.metal];
   // skin: the culture sets the base shade, the person varies around it
-  const tones = SKIN[sp] ?? SKIN.HUMAN;
-  const base = Math.floor(culturePalette() * tones.length);
-  const idx = Math.max(0, Math.min(tones.length - 1, base + Math.round((f.skinK - 0.5) * 1.6)));
-  let skin = tones[idx];
-  if (VARIANT_SKIN[p.variant]) skin = mix(skin, VARIANT_SKIN[p.variant], 0.75);
+  // skin: the culture sets a place on its people's long ramp of tones, the person (and their parents) vary round it
+  const base = Math.floor(culturePalette() * SKIN_STEPS);
+  const step = Math.max(0, Math.min(SKIN_STEPS - 1, base + Math.round((f.skinK - 0.5) * 10)));
+  let skin = skinTone(sp, step, (L.eyes + L.nose) % 4);
+  if (VARIANT_SKIN[p.variant]) skin = mix(skin, VARIANT_SKIN[p.variant], 0.6 + f.skinK * 0.25);
+  else if (p.variant) skin = shift(skin, ((hash2(p.variant.length * 31 + p.variant.charCodeAt(0), 5) % 40) - 20), 0, 0);
   const ageK = Math.max(0, Math.min(1, p.age / Math.max(1, p.lifespan)));
   const young = p.age < p.maturity;
-  let hair = HAIR[Math.floor(((f.hair + culturePalette()) / 2) * HAIR.length) % HAIR.length];
-  if (sp === "ELF" && culturePalette() < 0.5) hair = [0xe8dcc0, 0xd6b064, 0xc0c4cc][Math.floor(f.hair * 3)];
+  // hair: 48 natural shades, the culture leaning one way, the family and person the rest
+  let hair = HAIR_PALETTE[Math.floor(((f.hair * 0.6 + culturePalette() * 0.4)) * 44) % HAIR_PALETTE.length];
+  if (sp === "ELF" && culturePalette() < 0.5) hair = HAIR_PALETTE[22 + Math.floor(f.hair * 8)];
   const [tc, tk] = TINT[L.hairTint % TINT.length];
   if (tk) hair = mix(hair, tc, tk);
   if (VARIANT_HAIR[p.variant] !== undefined) hair = VARIANT_HAIR[p.variant];
@@ -283,7 +276,25 @@ export function drawPortrait(cv: HTMLCanvasElement, p: PortraitSeed, size = 120)
   c.quadraticCurveTo(cx + sh, neckY + s * 0.1, cx + sh, s);
   c.closePath();
   c.fill();
+  // each warrior's own marks on the culture's harness: crest and trim colours, rank stripes, a cape (§38.1)
+  const [crestI, trimI, rank, capeI] = uniqueDigits(p.id, p.world ?? 0, 9101, [DYES.length, DYES.length, 5, 6]);
+  if (armoured && capeI > 1) {
+    c.fillStyle = css(capeI > 3 ? DYES[crestI] : shade(p.realmColor ?? cloth, 0.75));
+    c.fillRect(cx - sh * 1.02, neckY + s * 0.1, sh * 2.04, s);
+  }
   if (armoured) drawHarness(c, s, cx, neckY, sh, hw, gear, metal, p);
+  if (armoured) {
+    c.strokeStyle = css(DYES[trimI]);
+    c.lineWidth = s * 0.012;
+    c.beginPath();
+    c.moveTo(cx - sh * 0.95, neckY + s * 0.2);
+    c.quadraticCurveTo(cx, neckY + s * 0.08, cx + sh * 0.95, neckY + s * 0.2);
+    c.stroke();
+    for (let k = 0; k < rank; k++) {
+      c.fillStyle = css(0xd6ad3a);
+      c.fillRect(cx + sh * 0.55, neckY + s * (0.22 + k * 0.03), sh * 0.25, s * 0.014);
+    }
+  }
   // the realm's tabard: its colour down the chest and its arms on it
   if (armoured || p.role === "ruler" || p.role === "heir") {
     const tw = sh * 0.42;
@@ -297,7 +308,7 @@ export function drawPortrait(cv: HTMLCanvasElement, p: PortraitSeed, size = 120)
     c.strokeStyle = css(shade(p.realmColor ?? cloth, 1.4), 0.7);
     c.lineWidth = s * 0.008;
     c.stroke();
-    if (p.faction >= 0) drawShield(canvasPen(c), cx, neckY + s * 0.24, s * 0.11, armsFor(p.faction * 7 + 3, sp, p.realmColor, false));
+    if (p.faction >= 0) drawShield(canvasPen(c), cx, neckY + s * 0.24, s * 0.11, realmArms(p.faction, sp, p.realmColor));
   } else {
     // collar / trim
     c.strokeStyle = css(trim);
@@ -589,7 +600,7 @@ export function drawPortrait(cv: HTMLCanvasElement, p: PortraitSeed, size = 120)
     c.beginPath();
     c.ellipse(cx, cy - hh * 0.62, hw * 0.98, hh * 0.14, 0, Math.PI * 0.05, Math.PI * 0.95, true);
     c.stroke();
-  } else if (p.role === "general" || p.champion) drawHelm(c, s, cx, cy, hw, hh, gear.helm, metal, p.realmColor ?? trim, gear.plume);
+  } else if (p.role === "general" || p.champion) drawHelm(c, s, cx, cy, hw, hh, gear.helm, metal, DYES[uniqueDigits(p.id, p.world ?? 0, 9101, [DYES.length, DYES.length, 5, 6])[0]], gear.plume + p.id, gear.detail);
   else if (p.rider) {
     c.fillStyle = css(0x5a3e28);
     c.beginPath();
@@ -740,7 +751,7 @@ function drawHarness(c: CanvasRenderingContext2D, s: number, cx: number, neckY: 
 }
 const METAL_RIVET = 0xd8c890;
 
-function drawHelm(c: CanvasRenderingContext2D, s: number, cx: number, cy: number, hw: number, hh: number, style: number, metal: number, plume: number, seed: number): void {
+function drawHelm(c: CanvasRenderingContext2D, s: number, cx: number, cy: number, hw: number, hh: number, style: number, metal: number, plume: number, seed: number, detail = 0): void {
   c.fillStyle = css(metal);
   const top = cy - hh * (style === 2 ? 0.95 : style === 7 ? 1.35 : 1.08);
   c.beginPath();
@@ -763,6 +774,28 @@ function drawHelm(c: CanvasRenderingContext2D, s: number, cx: number, cy: number
   c.moveTo(cx - hw * 1.05, cy - hh * 0.32);
   c.lineTo(cx + hw * 1.05, cy - hh * 0.32);
   c.stroke();
+  // the culture's finish: rivets, bands, engraving or plain
+  if (detail === 1) for (let k = -3; k <= 3; k++) {
+    c.fillStyle = css(shade(metal, 1.4));
+    c.beginPath();
+    c.arc(cx + k * hw * 0.28, cy - hh * 0.38, s * 0.007, 0, Math.PI * 2);
+    c.fill();
+  }
+  if (detail === 2) {
+    c.strokeStyle = css(0xd6ad3a);
+    c.lineWidth = s * 0.008;
+    c.beginPath();
+    c.moveTo(cx - hw * 0.9, cy - hh * 0.5);
+    c.lineTo(cx + hw * 0.9, cy - hh * 0.5);
+    c.stroke();
+  }
+  if (detail === 3) {
+    c.strokeStyle = css(shade(metal, 0.7));
+    c.lineWidth = s * 0.005;
+    c.beginPath();
+    for (let k = 0; k < 5; k++) c.arc(cx - hw * 0.5 + k * hw * 0.25, cy - hh * 0.55, s * 0.012, Math.PI, 0);
+    c.stroke();
+  }
   if (style === 0) for (const k of [-0.5, 0, 0.5]) {
     c.beginPath();
     c.moveTo(cx + k * hw, cy - hh * 0.32);

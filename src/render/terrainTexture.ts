@@ -234,6 +234,83 @@ function drawGlyphs(ctx: CanvasRenderingContext2D, world: World, S: number, Wpx:
   };
   const toCss = (c: RGB) => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
 
+  // every world draws its land in its own hand: the same tile in two worlds gets different marks (§38.4)
+  const ws = Math.imul(world.params.seed | 0, 0x2c1b3c6d) >>> 0;
+  const h = (i: number, salt: number) => hash01((i ^ ws) >>> 0, salt);
+  const tint = (c: RGB, i: number, salt: number, amt: number): string => {
+    const k = 1 + (h(i, salt) - 0.5) * amt, g = (h(i, salt + 1) - 0.5) * amt * 40;
+    return toCss([c[0] * k + g * 0.3, c[1] * k + g * 0.5, c[2] * k - g * 0.2]);
+  };
+  // the world's own rock and its favoured mountain and hill hands
+  const rockBase: RGB = mix([185, 177, 164], [[150, 140, 150], [190, 160, 130], [140, 150, 130], [175, 170, 175]][Math.floor(h(0, 900) * 4)] as RGB, h(0, 901) * 0.6);
+  const favPeak = Math.floor(h(0, 902) * 6);
+  const favHill = Math.floor(h(0, 903) * 5);
+  const stroke = (w: number) => { ctx.strokeStyle = "rgba(43,40,35,0.75)"; ctx.lineWidth = Math.max(1, S * w); };
+
+  const peak = (i: number, p: number, x: number, y: number, w: number, hgt: number, snow: boolean) => {
+    const style = h(i, 80 + p) < 0.5 ? favPeak : Math.floor(h(i, 82 + p) * 6);
+    const lit = snow ? "#f3f4f2" : tint(rockBase, i, 84 + p, 0.25);
+    const dark = snow ? "#b9c2c8" : tint([rockBase[0] * 0.66, rockBase[1] * 0.64, rockBase[2] * 0.62], i, 86 + p, 0.25);
+    const base = y + hgt * 0.35, top = y - hgt * 0.65;
+    // the ridge outline, from left foot to right foot
+    let pts: [number, number][];
+    switch (style) {
+      case 1: pts = [[x - w, base], [x - w * 0.45, y - hgt * 0.1], [x - w * 0.2, y - hgt * 0.3], [x, top], [x + w * 0.3, y - hgt * 0.2], [x + w, base]]; break; // jagged
+      case 2: pts = [[x - w, base], [x - w * 0.35, top + hgt * 0.15], [x + w * 0.35, top + hgt * 0.15], [x + w, base]]; break; // flat-topped
+      case 3: pts = [[x - w, base], [x - w * 0.1, top], [x + w * 0.15, y - hgt * 0.35], [x + w, base]]; break; // leaning crag
+      case 4: pts = [[x - w, base], [x - w * 0.5, y - hgt * 0.35], [x - w * 0.3, y - hgt * 0.25], [x, top], [x + w * 0.25, y - hgt * 0.45], [x + w * 0.5, y - hgt * 0.2], [x + w, base]]; break; // saw
+      case 5: pts = [[x - w * 0.8, base], [x - w * 0.15, top - hgt * 0.15], [x + w * 0.15, top - hgt * 0.15], [x + w * 0.8, base]]; break; // needle
+      default: pts = [[x - w, base], [x, top], [x + w, base]];
+    }
+    const ti = pts.reduce((m, q, k) => (q[1] < pts[m][1] ? k : m), 0);
+    const tx = pts[ti][0];
+    draw(x, y, (X, Y) => {
+      const dx = X - x, dy = Y - y;
+      ctx.fillStyle = lit;
+      ctx.beginPath(); pts.forEach(([px, py], k) => (k ? ctx.lineTo(px + dx, py + dy) : ctx.moveTo(px + dx, py + dy))); ctx.closePath(); ctx.fill();
+      // the shadowed flank
+      ctx.fillStyle = dark;
+      ctx.beginPath(); ctx.moveTo(tx + dx, pts[ti][1] + dy);
+      for (let k = ti + 1; k < pts.length; k++) ctx.lineTo(pts[k][0] + dx, pts[k][1] + dy);
+      ctx.lineTo(tx + dx, base + dy); ctx.closePath(); ctx.fill();
+      // a snow cap on the tall ones that are not snowbound
+      if (!snow && hgt > S * 0.75 && h(i, 88 + p) < 0.55) {
+        ctx.fillStyle = "#eef0ee";
+        ctx.beginPath(); ctx.moveTo(tx + dx, pts[ti][1] + dy); ctx.lineTo(tx + dx - w * 0.22, pts[ti][1] + dy + hgt * 0.28); ctx.lineTo(tx + dx, pts[ti][1] + dy + hgt * 0.2); ctx.lineTo(tx + dx + w * 0.2, pts[ti][1] + dy + hgt * 0.26); ctx.closePath(); ctx.fill();
+      }
+      stroke(0.07);
+      ctx.beginPath(); pts.forEach(([px, py], k) => (k ? ctx.lineTo(px + dx, py + dy) : ctx.moveTo(px + dx, py + dy))); ctx.stroke();
+      // a few strata or gully strokes
+      if (h(i, 90 + p) < 0.5) { ctx.lineWidth = Math.max(0.6, S * 0.035); ctx.beginPath(); ctx.moveTo(tx + dx - w * 0.15, pts[ti][1] + dy + hgt * 0.35); ctx.lineTo(tx + dx - w * 0.35, base + dy - hgt * 0.1); ctx.stroke(); }
+    });
+  };
+
+  const tree = (i: number, p: number, x: number, y: number, r: number, col: RGB, temp: number, deep: boolean) => {
+    // ten tree hands; the climate picks which are likely and the tile picks among them
+    const pick = h(i, 120 + p);
+    const kind = temp < 0.3 ? (pick < 0.5 ? 0 : pick < 0.8 ? 6 : 7)
+      : temp < 0.45 ? [0, 6, 1, 4, 7][Math.floor(pick * 5)]
+      : temp > 0.75 ? [1, 5, 8, 2, 9][Math.floor(pick * 5)]
+      : [1, 2, 3, 4, 9, deep ? 6 : 1][Math.floor(pick * 6)];
+    const c = tint(col, i, 130 + p * 3, 0.35);
+    const sh = "rgba(30,40,25,0.28)";
+    const trunk = "#5a4432";
+    draw(x, y, (x, y) => {
+      switch (kind) {
+        case 0: ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, y - r * 1.6); ctx.lineTo(x + r, y + r * 0.7); ctx.lineTo(x - r, y + r * 0.7); ctx.fill(); break; // conifer
+        case 6: ctx.fillStyle = c; for (let t = 0; t < 3; t++) { ctx.beginPath(); ctx.moveTo(x, y - r * (1.7 - t * 0.6)); ctx.lineTo(x + r * (0.55 + t * 0.25), y - r * (0.7 - t * 0.6)); ctx.lineTo(x - r * (0.55 + t * 0.25), y - r * (0.7 - t * 0.6)); ctx.fill(); } break; // tiered fir
+        case 7: ctx.strokeStyle = trunk; ctx.lineWidth = Math.max(0.8, r * 0.18); ctx.beginPath(); ctx.moveTo(x, y + r * 0.6); ctx.lineTo(x, y - r); ctx.moveTo(x, y - r * 0.3); ctx.lineTo(x + r * 0.5, y - r * 0.8); ctx.moveTo(x, y); ctx.lineTo(x - r * 0.5, y - r * 0.5); ctx.stroke(); break; // bare
+        case 2: ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y - r * 0.4, r * 0.45, r * 1.15, 0, 0, Math.PI * 2); ctx.fill(); break; // poplar
+        case 3: ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(x + r * 0.3, y + r * 0.35, r * 1.1, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = c; for (const [ox, oy] of [[-0.45, 0.1], [0.45, 0.1], [0, -0.4]]) { ctx.beginPath(); ctx.arc(x + ox * r, y + oy * r, r * 0.65, 0, Math.PI * 2); ctx.fill(); } break; // oak cluster
+        case 4: ctx.strokeStyle = "#e8e4da"; ctx.lineWidth = Math.max(0.8, r * 0.16); ctx.beginPath(); ctx.moveTo(x, y + r * 0.6); ctx.lineTo(x, y - r * 0.4); ctx.stroke(); ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y - r * 0.6, r * 0.7, 0, Math.PI * 2); ctx.fill(); break; // birch
+        case 5: ctx.strokeStyle = trunk; ctx.lineWidth = Math.max(0.8, r * 0.16); ctx.beginPath(); ctx.moveTo(x, y + r * 0.6); ctx.quadraticCurveTo(x + r * 0.3, y - r * 0.3, x + r * 0.1, y - r * 1.1); ctx.stroke(); ctx.strokeStyle = c; ctx.lineWidth = Math.max(0.8, r * 0.22); ctx.beginPath(); for (const a of [-2.6, -2, -1.1, -0.5]) { ctx.moveTo(x + r * 0.1, y - r * 1.1); ctx.lineTo(x + r * 0.1 + Math.cos(a) * r * 0.9, y - r * 1.1 - Math.sin(a) * r * 0.5 + r * 0.2); } ctx.stroke(); break; // palm
+        case 8: ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y - r * 0.3, r * 0.85, Math.PI, 0); ctx.fill(); ctx.strokeStyle = c; ctx.lineWidth = Math.max(0.6, r * 0.12); ctx.beginPath(); for (let t = -2; t <= 2; t++) { ctx.moveTo(x + t * r * 0.35, y - r * 0.3); ctx.lineTo(x + t * r * 0.4, y + r * 0.6); } ctx.stroke(); break; // willow
+        case 9: ctx.fillStyle = sh; ctx.beginPath(); ctx.ellipse(x + r * 0.3, y + r * 0.3, r * 1.1, r * 0.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y - r * 0.2, r * 1.1, r * 0.55, 0, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = trunk; ctx.lineWidth = Math.max(0.6, r * 0.14); ctx.beginPath(); ctx.moveTo(x, y + r * 0.6); ctx.lineTo(x, y + r * 0.2); ctx.stroke(); break; // acacia
+        default: ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(x + r * 0.3, y + r * 0.35, r, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); // round
+      }
+    });
+  };
+
   for (let i = 0; i < grid.count; i++) {
     if (!tiles.land[i]) continue;
     const b = tiles.biome[i] as Biome;
@@ -242,86 +319,115 @@ function drawGlyphs(ctx: CanvasRenderingContext2D, world: World, S: number, Wpx:
     const temp = tiles.temperature[i];
     switch (b) {
       case Biome.HIGH_MOUNTAINS: {
-        const peaks = hash01(i, 1) < 0.5 ? 1 : 2;
+        const r0 = h(i, 1);
+        const peaks = r0 < 0.4 ? 1 : r0 < 0.85 ? 2 : 3;
         for (let p = 0; p < peaks; p++) {
-          const x = x0 + (hash01(i, 2 + p) - 0.5) * S * 0.9 + (peaks === 2 ? (p ? 0.35 : -0.35) * S : 0);
-          const y = y0 + (hash01(i, 5 + p) - 0.3) * S * 0.5;
-          const w = S * (0.55 + hash01(i, 8 + p) * 0.25);
-          const hgt = w * (1.05 + hash01(i, 11 + p) * 0.3);
-          draw(x, y, (x, y) => {
-            const snow = temp < 0.38;
-            ctx.fillStyle = snow ? "#f3f4f2" : "#b9b1a4";
-            ctx.beginPath(); ctx.moveTo(x - w, y + hgt * 0.35); ctx.lineTo(x, y - hgt * 0.65); ctx.lineTo(x, y + hgt * 0.35); ctx.fill();
-            ctx.fillStyle = snow ? "#b9c2c8" : "#7a7166";
-            ctx.beginPath(); ctx.moveTo(x, y - hgt * 0.65); ctx.lineTo(x + w, y + hgt * 0.35); ctx.lineTo(x, y + hgt * 0.35); ctx.fill();
-            ctx.strokeStyle = "rgba(43,40,35,0.75)";
-            ctx.lineWidth = Math.max(1, S * 0.07);
-            ctx.beginPath(); ctx.moveTo(x - w, y + hgt * 0.35); ctx.lineTo(x, y - hgt * 0.65); ctx.lineTo(x + w, y + hgt * 0.35); ctx.stroke();
-          });
+          const off = peaks === 1 ? 0 : (p / (peaks - 1) - 0.5) * S * 0.8;
+          const x = x0 + (h(i, 2 + p) - 0.5) * S * 0.6 + off;
+          const y = y0 + (h(i, 5 + p) - 0.3) * S * 0.5 + (p === 1 && peaks === 3 ? -S * 0.15 : 0);
+          const w = S * (0.45 + h(i, 8 + p) * 0.35) * (peaks === 3 ? 0.8 : 1);
+          const hgt = w * (0.95 + h(i, 11 + p) * 0.55);
+          peak(i, p, x, y, w, hgt, temp < 0.38);
         }
         break;
       }
       case Biome.HILLS: {
-        ctx.strokeStyle = "rgba(60,58,40,0.55)";
-        ctx.lineWidth = Math.max(1, S * 0.07);
-        for (let p = 0; p < 2; p++) {
-          const x = x0 + (p - 0.5) * S * 0.8 + (hash01(i, 20 + p) - 0.5) * S * 0.4;
-          const y = y0 + (hash01(i, 22 + p) - 0.5) * S * 0.6;
-          const r = S * (0.28 + hash01(i, 24 + p) * 0.12);
-          draw(x, y, (x, y) => { ctx.beginPath(); ctx.arc(x, y + r * 0.6, r, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); });
+        const style = h(i, 19) < 0.55 ? favHill : Math.floor(h(i, 18) * 5);
+        const n = 1 + Math.floor(h(i, 17) * 3);
+        for (let p = 0; p < n; p++) {
+          const x = x0 + (n === 1 ? 0 : (p / (n - 1) - 0.5) * S * 0.9) + (h(i, 20 + p) - 0.5) * S * 0.4;
+          const y = y0 + (h(i, 22 + p) - 0.5) * S * 0.6;
+          const r = S * (0.24 + h(i, 24 + p) * 0.18);
+          draw(x, y, (x, y) => {
+            ctx.strokeStyle = "rgba(60,58,40,0.55)";
+            ctx.lineWidth = Math.max(1, S * 0.07);
+            if (style === 1 || style === 3) {
+              // a filled mound
+              ctx.fillStyle = tint([120, 128, 82], i, 26 + p, 0.3);
+              ctx.beginPath(); ctx.arc(x, y + r * 0.6, r, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+              if (style === 3) { ctx.fillStyle = "#8a8478"; ctx.beginPath(); ctx.arc(x + r * 0.3, y + r * 0.1, r * 0.18, 0, Math.PI * 2); ctx.fill(); }
+            } else if (style === 2) {
+              ctx.beginPath(); ctx.arc(x, y + r * 0.6, r, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+              ctx.beginPath(); ctx.arc(x + r * 0.5, y + r * 0.9, r * 0.7, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+            } else if (style === 4) {
+              // a rounded hill with grass tufts
+              ctx.beginPath(); ctx.moveTo(x - r, y + r * 0.6); ctx.quadraticCurveTo(x - r * 0.2, y - r * 0.6, x + r, y + r * 0.6); ctx.stroke();
+              ctx.lineWidth = Math.max(0.6, S * 0.035);
+              for (let t = 0; t < 3; t++) { const tx = x - r * 0.4 + t * r * 0.4; ctx.beginPath(); ctx.moveTo(tx, y + r * 0.2); ctx.lineTo(tx - r * 0.08, y); ctx.moveTo(tx, y + r * 0.2); ctx.lineTo(tx + r * 0.08, y); ctx.stroke(); }
+            } else { ctx.beginPath(); ctx.arc(x, y + r * 0.6, r, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); }
+          });
         }
         break;
       }
       case Biome.FOREST:
       case Biome.DEEP_FOREST: {
         const deep = b === Biome.DEEP_FOREST;
-        const n = deep ? 7 : 4;
+        const n = (deep ? 6 : 3) + Math.floor(h(i, 29) * 3);
         const base: RGB = deep ? [38, 72, 44] : [64, 104, 60];
         const cold = mix(base, [52, 74, 70], (0.45 - temp) * 1.5);
+        const warm = temp > 0.7 ? mix(cold, [96, 110, 50], (temp - 0.7) * 1.5) : cold;
+        const order: [number, number, number][] = [];
         for (let p = 0; p < n; p++) {
-          const a = hash01(i, 30 + p) * Math.PI * 2;
-          const rr = Math.sqrt(hash01(i, 40 + p)) * S * 0.75;
-          const x = x0 + Math.cos(a) * rr;
-          const y = y0 + Math.sin(a) * rr * 0.85;
-          const r = S * (deep ? 0.2 : 0.19) * (0.85 + hash01(i, 50 + p) * 0.35);
-          draw(x, y, (x, y) => {
-            if (temp < 0.4) {
-              // conifers
-              ctx.fillStyle = toCss(cold);
-              ctx.beginPath(); ctx.moveTo(x, y - r * 1.6); ctx.lineTo(x + r, y + r * 0.7); ctx.lineTo(x - r, y + r * 0.7); ctx.fill();
-            } else {
-              ctx.fillStyle = "rgba(30,40,25,0.28)";
-              ctx.beginPath(); ctx.arc(x + r * 0.3, y + r * 0.35, r, 0, Math.PI * 2); ctx.fill();
-              ctx.fillStyle = toCss(cold);
-              ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-            }
-          });
+          const a = h(i, 30 + p) * Math.PI * 2;
+          const rr = Math.sqrt(h(i, 40 + p)) * S * 0.75;
+          order.push([x0 + Math.cos(a) * rr, y0 + Math.sin(a) * rr * 0.85, p]);
         }
+        order.sort((u, v) => u[1] - v[1]);
+        for (const [x, y, p] of order) tree(i, p, x, y, S * (deep ? 0.2 : 0.19) * (0.75 + h(i, 50 + p) * 0.5), warm, temp, deep);
+        break;
+      }
+      case Biome.PLAINS: {
+        // a lone tree, a stone, a flower patch or grass now and then
+        const t = h(i, 140);
+        if (t < 0.07) tree(i, 9, x0 + (h(i, 141) - 0.5) * S, y0 + (h(i, 142) - 0.5) * S, S * 0.17, [70, 110, 58], temp, false);
+        else if (t < 0.12) draw(x0, y0, (x, y) => { ctx.fillStyle = "#9a9488"; ctx.beginPath(); ctx.ellipse(x, y, S * 0.12, S * 0.08, 0, 0, Math.PI * 2); ctx.fill(); });
+        else if (t < 0.2) draw(x0, y0, (x, y) => { const fc = ["#e8c84a", "#d86a8a", "#f0f0e8", "#a070d0", "#e8884a"][Math.floor(h(i, 143) * 5)]; ctx.fillStyle = fc; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(x + (h(i, 150 + k) - 0.5) * S * 0.5, y + (h(i, 155 + k) - 0.5) * S * 0.4, Math.max(0.6, S * 0.035), 0, Math.PI * 2); ctx.fill(); } });
+        else if (t < 0.32) draw(x0, y0, (x, y) => { ctx.strokeStyle = "rgba(70,90,40,0.45)"; ctx.lineWidth = Math.max(0.6, S * 0.03); ctx.beginPath(); for (let k = -1; k <= 1; k++) { ctx.moveTo(x + k * S * 0.06, y); ctx.lineTo(x + k * S * 0.1, y - S * 0.14); } ctx.stroke(); });
+        break;
+      }
+      case Biome.TUNDRA: {
+        const t = h(i, 160);
+        if (t < 0.15) draw(x0, y0, (x, y) => { ctx.fillStyle = "#a8a8a4"; ctx.beginPath(); ctx.ellipse(x, y, S * 0.14, S * 0.07, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#eef2f2"; ctx.beginPath(); ctx.ellipse(x - S * 0.03, y - S * 0.03, S * 0.1, S * 0.04, 0, 0, Math.PI * 2); ctx.fill(); });
+        else if (t < 0.25) tree(i, 11, x0, y0, S * 0.13, [52, 74, 70], 0.2, false);
         break;
       }
       case Biome.SWAMP: {
         ctx.strokeStyle = "rgba(40,62,52,0.7)";
         ctx.lineWidth = Math.max(1, S * 0.06);
-        for (let p = 0; p < 3; p++) {
-          const x = x0 + (hash01(i, 60 + p) - 0.5) * S * 1.1;
-          const y = y0 + (hash01(i, 63 + p) - 0.5) * S * 0.9;
-          const w = S * 0.3;
+        const n = 2 + Math.floor(h(i, 59) * 3);
+        for (let p = 0; p < n; p++) {
+          const x = x0 + (h(i, 60 + p) - 0.5) * S * 1.1;
+          const y = y0 + (h(i, 63 + p) - 0.5) * S * 0.9;
+          const w = S * (0.22 + h(i, 66 + p) * 0.15);
+          const kind = Math.floor(h(i, 69 + p) * 4);
           draw(x, y, (x, y) => {
+            ctx.strokeStyle = "rgba(40,62,52,0.7)";
+            ctx.lineWidth = Math.max(1, S * 0.06);
+            if (kind === 3) { ctx.fillStyle = "rgba(60,90,80,0.5)"; ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.4, 0, 0, Math.PI * 2); ctx.fill(); return; } // a pool
             ctx.beginPath(); ctx.moveTo(x - w, y); ctx.lineTo(x + w, y); ctx.stroke();
             ctx.beginPath(); ctx.moveTo(x - w * 0.3, y); ctx.lineTo(x - w * 0.45, y - w * 0.8);
-            ctx.moveTo(x + w * 0.2, y); ctx.lineTo(x + w * 0.3, y - w * 0.7); ctx.stroke();
+            ctx.moveTo(x + w * 0.2, y); ctx.lineTo(x + w * 0.3, y - w * 0.7);
+            if (kind >= 1) { ctx.moveTo(x, y); ctx.lineTo(x + w * 0.05, y - w); }
+            ctx.stroke();
+            if (kind === 2) { ctx.fillStyle = "#6a4a2a"; ctx.beginPath(); ctx.ellipse(x + w * 0.05, y - w, w * 0.06, w * 0.16, 0, 0, Math.PI * 2); ctx.fill(); } // a bulrush head
           });
         }
         break;
       }
       case Biome.DESERT: {
-        ctx.strokeStyle = "rgba(150,120,70,0.5)";
-        ctx.lineWidth = Math.max(1, S * 0.06);
-        for (let p = 0; p < 2; p++) {
-          const x = x0 + (hash01(i, 70 + p) - 0.5) * S * 1.1;
-          const y = y0 + (hash01(i, 72 + p) - 0.5) * S * 0.9;
-          const r = S * 0.35;
-          draw(x, y, (x, y) => { ctx.beginPath(); ctx.moveTo(x - r, y); ctx.quadraticCurveTo(x, y - r * 0.7, x + r, y); ctx.stroke(); });
+        const n = 1 + Math.floor(h(i, 69) * 3);
+        for (let p = 0; p < n; p++) {
+          const x = x0 + (h(i, 70 + p) - 0.5) * S * 1.1;
+          const y = y0 + (h(i, 72 + p) - 0.5) * S * 0.9;
+          const r = S * (0.25 + h(i, 74 + p) * 0.2);
+          const kind = h(i, 76 + p);
+          draw(x, y, (x, y) => {
+            ctx.strokeStyle = "rgba(150,120,70,0.5)";
+            ctx.lineWidth = Math.max(1, S * 0.06);
+            if (kind < 0.06) { ctx.strokeStyle = "#5a8a4a"; ctx.lineWidth = Math.max(1, S * 0.07); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - r * 0.9); ctx.moveTo(x, y - r * 0.4); ctx.lineTo(x - r * 0.25, y - r * 0.4); ctx.lineTo(x - r * 0.25, y - r * 0.65); ctx.stroke(); } // a cactus
+            else if (kind < 0.12) { ctx.fillStyle = "#b89a6a"; ctx.beginPath(); ctx.moveTo(x - r * 0.5, y); ctx.lineTo(x - r * 0.35, y - r * 0.5); ctx.lineTo(x + r * 0.35, y - r * 0.5); ctx.lineTo(x + r * 0.5, y); ctx.fill(); } // a mesa
+            else { ctx.beginPath(); ctx.moveTo(x - r, y); ctx.quadraticCurveTo(x + (kind - 0.5) * r, y - r * 0.7, x + r, y); ctx.stroke(); }
+          });
         }
         break;
       }

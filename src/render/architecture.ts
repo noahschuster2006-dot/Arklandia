@@ -3,6 +3,7 @@
 // sets the materials. Shapes are drawn through a Pen, on the map and on canvases alike.
 import archData from "../data/architecture.json";
 import { hash2, mix, type Pen, prng, shade } from "./pen";
+import { DYES, jitter, shift, uniqueDigits } from "../sim/variety";
 
 export interface CultureLite { id: number; species: string; parent: number; name: string; archetype: string }
 
@@ -18,7 +19,15 @@ export interface Kit {
   /** proportions */
   tall: number;
   wide: number;
+  /** the culture's finer style (§38.2): windows, doors, roof ridge, wall and roof finish, shutter colour */
+  window: number;
+  door: number;
+  ridge: number;
+  wallFinish: number;
+  roofFinish: number;
+  shutter: number;
 }
+export const KIT_DETAIL = { window: 7, door: 6, ridge: 5, wallFinish: 6, roofFinish: 5 };
 
 interface SpeciesArch { roofs: string[]; roofColors: string[]; wallColors: string[]; trims: string[]; towers: string[]; ornaments: string[]; plans: string[]; walls: string[]; mix?: string[] }
 const ARCH = archData as unknown as { species: Record<string, SpeciesArch>; eras: Record<string, { name: string; roof: number; wall: number; thatch?: boolean; bastions?: boolean; chimneys?: boolean; lights?: boolean; towerBoost?: number }>; structures: { tech: string; kind: string; label: string; coastal?: boolean }[] };
@@ -49,7 +58,19 @@ function rollKit(sp: string, seed: number): Kit {
     wallStyle: pick(A().walls),
     tall: 0.85 + r() * 0.4,
     wide: 0.85 + r() * 0.35,
+    window: 0, door: 0, ridge: 0, wallFinish: 0, roofFinish: 0, shutter: 0,
   };
+}
+/** the finer style, dealt one-to-one per culture (no two cultures of a world share it), and colour drift */
+function detailKit(k: Kit, culture: number, world: number, parent?: Kit): Kit {
+  const [window, door, ridge, wallFinish, roofFinish, shutterI] = uniqueDigits(culture + 1, world, 9301, [...Object.values(KIT_DETAIL), DYES.length]);
+  const r = jitter(hash2(world, culture * 31 + 7));
+  const out: Kit = { ...k, window, door, ridge, wallFinish, roofFinish, shutter: DYES[shutterI] };
+  // daughter cultures keep most of the parent's finer style
+  if (parent) for (const key of ["window", "door", "ridge", "wallFinish", "roofFinish"] as const) if (r() < 0.6) out[key] = parent[key];
+  out.roofColor = shift(k.roofColor, (r() - 0.5) * 36, (r() - 0.5) * 0.2, (r() - 0.5) * 0.14);
+  out.wallColor = shift(k.wallColor, (r() - 0.5) * 24, (r() - 0.5) * 0.16, (r() - 0.5) * 0.12);
+  return out;
 }
 
 function mutate(k: Kit, sp: string, seed: number): Kit {
@@ -87,7 +108,8 @@ export class KitBook {
     const c = this.cultures.get(id);
     const sp = c?.species ?? "HUMAN";
     const seed = hash2(this.worldSeed, id + 1);
-    k = c && c.parent >= 0 && c.parent !== id ? mutate(this.kit(c.parent), sp, seed) : rollKit(sp, seed);
+    const parent = c && c.parent >= 0 && c.parent !== id ? this.kit(c.parent) : undefined;
+    k = detailKit(parent ? mutate(parent, sp, seed) : rollKit(sp, seed), id, this.worldSeed, parent);
     this.kits.set(id, k);
     return k;
   }
@@ -97,10 +119,13 @@ export class KitBook {
 const INK = 0x1c1814;
 
 /** One building in elevation: base centre (x, y), width w, wall height h. */
-export function drawBuilding(p: Pen, x: number, y: number, w: number, h: number, kit: Kit, era: number, roof = kit.roof, lineW = 0): void {
+export function drawBuilding(p: Pen, x: number, y: number, w: number, h: number, kit: Kit, era: number, roof = kit.roof, lineW = 0, v = 0): void {
   const m = ERA_MATERIALS[String(Math.max(1, Math.min(6, era)))] ?? ERA_MATERIALS["3"];
-  const wall = shade(kit.wallColor, m.wall);
-  const rc = m.thatch && !["rockcut", "terrace", "mound", "treehall", "leaf"].includes(roof) ? mix(kit.roofColor, 0xb8964e, 0.55) : shade(kit.roofColor, m.roof);
+  // each house its own weathering and paint round the culture's colours
+  const vr = jitter(v * 7919 + 1);
+  const wall = v ? shift(shade(kit.wallColor, m.wall), (vr() - 0.5) * 10, (vr() - 0.5) * 0.1, (vr() - 0.5) * 0.12) : shade(kit.wallColor, m.wall);
+  const rc0 = m.thatch && !["rockcut", "terrace", "mound", "treehall", "leaf"].includes(roof) ? mix(kit.roofColor, 0xb8964e, 0.55) : shade(kit.roofColor, m.roof);
+  const rc = v ? shift(rc0, (vr() - 0.5) * 14, 0, (vr() - 0.5) * 0.12) : rc0;
   const st = lineW ? { color: INK, width: lineW, alpha: 0.85 } : undefined;
   const hw = w / 2;
   switch (roof) {
@@ -194,10 +219,94 @@ export function drawBuilding(p: Pen, x: number, y: number, w: number, h: number,
       p.rect(x - hw, y - h, w, h, wall, st);
       p.poly([x - hw * 1.1, y - h, x, y - h * 1.8, x + hw * 1.1, y - h], rc, st);
   }
+  const walled = ["gable", "hip", "dome", "default", "stilts", "longhouse", "terrace"].includes(roof);
+  if (walled && w > 2.5) drawFacade(p, x, y, w, h, kit, roof, wall, rc, vr, m.lights ?? false, lineW);
   // door on ordinary houses
-  if (["gable", "hip", "dome", "default", "stilts"].includes(roof) && w > 3) p.rect(x - w * 0.09, y - h * 0.5, w * 0.18, h * 0.5, shade(kit.trim, 0.8));
+  if (["gable", "hip", "dome", "default", "stilts"].includes(roof) && w > 3) drawDoor(p, x + (v % 3 - 1) * w * 0.18, y, w, h, kit, shade(kit.trim, 0.8));
   if (m.chimneys && ["gable", "hip", "longhouse", "terrace"].includes(roof)) p.rect(x + hw * 0.4, y - h * 1.75, w * 0.14, h * 0.6, 0x5a3a2c, st);
   if (m.lights && w > 2) p.circle(x - hw * 0.45, y - h * 0.6, Math.max(0.6, w * 0.06), 0xffe9a0);
+}
+
+/** the culture's finish on a wall and roof, and this house's windows, shutters, flowers and sign */
+function drawFacade(p: Pen, x: number, y: number, w: number, h: number, kit: Kit, roof: string, wall: number, rc: number, vr: () => number, lights: boolean, lineW: number): void {
+  const hw = w / 2;
+  const thin = Math.max(0.4, w * 0.025);
+  const top = roof === "stilts" ? y - h * 1.5 : roof === "longhouse" ? y - h * 0.7 : roof === "terrace" ? y - h * 0.6 : y - h;
+  const L = x - hw * (roof === "longhouse" ? 1.3 : 1), R = x + hw * (roof === "longhouse" ? 1.3 : 1), B = roof === "stilts" ? y - h * 0.8 : y;
+  const dark = shade(wall, 0.72);
+  switch (kit.wallFinish) {
+    case 1: // timber frame
+      p.line([L, top + (B - top) * 0.5, R, top + (B - top) * 0.5], { color: 0x4a3020, width: thin * 1.4 });
+      p.line([L, top, x, B], { color: 0x4a3020, width: thin });
+      p.line([R, top, x, B], { color: 0x4a3020, width: thin });
+      break;
+    case 2: // brick courses
+      for (let k = 1; k < 5; k++) p.line([L, top + ((B - top) * k) / 5, R, top + ((B - top) * k) / 5], { color: dark, width: thin * 0.7 });
+      break;
+    case 3: // stone blocks
+      for (let k = 0; k < 3; k++) for (let j = 0; j < 3; j++) p.rect(L + ((j + (k % 2) * 0.5) * (R - L)) / 3.2, top + ((B - top) * k) / 3 + thin, (R - L) / 3.6, (B - top) / 3.4, null, { color: dark, width: thin * 0.5 });
+      break;
+    case 4: // a painted band
+      p.rect(L, top + (B - top) * 0.18, R - L, (B - top) * 0.1, kit.trim);
+      break;
+    case 5: // plaster with a dark plinth
+      p.rect(L, B - (B - top) * 0.18, R - L, (B - top) * 0.18, dark);
+      break;
+  }
+  // roof finish: shingles, thatch strokes, tile rows, slates
+  if (kit.roofFinish && (roof === "gable" || roof === "hip" || roof === "default" || roof === "stilts")) {
+    const ry = roof === "hip" ? h * 0.6 : roof === "stilts" ? h * 0.7 : h * 0.8;
+    for (let k = 1; k < 4; k++) {
+      const yy = top - (ry * k) / 4, half = hw * 1.1 * (1 - k / 4);
+      if (kit.roofFinish === 2) for (let j = -2; j <= 2; j++) p.line([x + j * half * 0.4, yy, x + j * half * 0.4 + thin * 2, yy + ry / 5], { color: shade(rc, 0.7), width: thin * 0.6 });
+      else p.line([x - half, yy, x + half, yy], { color: shade(rc, kit.roofFinish === 3 ? 1.25 : 0.7), width: thin * (kit.roofFinish === 4 ? 1.2 : 0.7) });
+    }
+  }
+  // the ridge: a crest, finials, carved ends, a weathervane
+  const peak = roof === "hip" ? top - h * 0.6 : roof === "stilts" ? top - h * 0.7 : roof === "dome" ? top - h * 0.7 : top - h * 0.82;
+  if (kit.ridge === 1) p.circle(x, peak, Math.max(0.5, w * 0.06), kit.trim);
+  if (kit.ridge === 2) p.line([x, peak, x, peak - h * 0.3], { color: kit.trim, width: thin }), p.poly([x, peak - h * 0.3, x + w * 0.12, peak - h * 0.25, x, peak - h * 0.2], kit.trim);
+  if (kit.ridge === 3) p.line([x - w * 0.08, peak - h * 0.15, x, peak, x + w * 0.08, peak - h * 0.15], { color: kit.trim, width: thin * 1.2 });
+  if (kit.ridge === 4) p.line([L - w * 0.06, top - thin, R + w * 0.06, top - thin], { color: kit.trim, width: thin * 1.6 });
+  // windows: the culture's shape; how many and where is this house's own
+  if (kit.window && w > 3) {
+    const n = 1 + Math.floor(vr() * 3);
+    const wy = top + (B - top) * 0.3, ws = Math.max(0.6, w * 0.11);
+    const glass = lights ? 0xffe2a0 : 0x2a241e;
+    for (let i = 0; i < n; i++) {
+      const wx = L + ((i + 1) * (R - L)) / (n + 1);
+      if (Math.abs(wx - x) < w * 0.12 && n > 1) continue;
+      switch (kit.window) {
+        case 1: p.rect(wx - ws / 2, wy, ws, ws, glass); break;
+        case 2: p.circle(wx, wy + ws / 2, ws / 2, glass); break;
+        case 3: p.rect(wx - ws / 2, wy + ws * 0.3, ws, ws * 0.8, glass); p.circle(wx, wy + ws * 0.3, ws / 2, glass); break;
+        case 4: p.rect(wx - ws * 0.35, wy, ws * 0.25, ws * 1.2, glass); p.rect(wx + ws * 0.1, wy, ws * 0.25, ws * 1.2, glass); break;
+        case 5: p.rect(wx - ws, wy, ws * 2, ws * 0.7, glass); break;
+        default: p.poly([wx, wy - ws * 0.2, wx + ws * 0.55, wy + ws * 0.5, wx, wy + ws * 1.1, wx - ws * 0.55, wy + ws * 0.5], glass);
+      }
+      // shutters for some, a flower box for others
+      const t = vr();
+      if (t < 0.35) p.rect(wx - ws * 1.1, wy, ws * 0.4, ws, kit.shutter), p.rect(wx + ws * 0.7, wy, ws * 0.4, ws, kit.shutter);
+      else if (t < 0.55) p.rect(wx - ws * 0.7, wy + ws * 1.05, ws * 1.4, ws * 0.3, 0x5a3a24), p.circle(wx - ws * 0.3, wy + ws, ws * 0.2, [0xe05a6a, 0xf0d050, 0xc070e0, 0xf4f0e8][Math.floor(vr() * 4)]);
+    }
+  }
+  // a hanging sign on some
+  if (vr() < 0.12 && w > 3) {
+    p.line([R, top + (B - top) * 0.25, R + w * 0.18, top + (B - top) * 0.25], { color: 0x3a2a1a, width: thin });
+    p.rect(R + w * 0.06, top + (B - top) * 0.27, w * 0.14, w * 0.1, kit.trim);
+  }
+  void lineW;
+}
+function drawDoor(p: Pen, x: number, y: number, w: number, h: number, kit: Kit, col: number): void {
+  const dw = w * 0.18, dh = h * 0.5;
+  switch (kit.door) {
+    case 1: p.rect(x - dw / 2, y - dh * 0.8, dw, dh * 0.8, col); p.circle(x, y - dh * 0.8, dw / 2, col); break; // arched
+    case 2: p.rect(x - dw * 0.7, y - dh * 0.7, dw * 1.4, dh * 0.7, col); break; // wide
+    case 3: p.rect(x - dw / 2, y - dh, dw, dh, col); p.rect(x - dw * 0.7, y - dh - h * 0.06, dw * 1.4, h * 0.06, kit.trim); break; // lintel
+    case 4: p.poly([x - dw / 2, y, x - dw / 2, y - dh * 0.7, x, y - dh * 1.05, x + dw / 2, y - dh * 0.7, x + dw / 2, y], col); break; // pointed
+    case 5: p.rect(x - dw / 2, y - dh, dw, dh, kit.shutter); p.circle(x + dw * 0.25, y - dh * 0.45, Math.max(0.3, dw * 0.1), 0xd6ad3a); break; // painted
+    default: p.rect(x - dw / 2, y - dh, dw, dh, col);
+  }
 }
 
 /** The landmark tower of a capital or great city. */
@@ -294,7 +403,7 @@ export function drawTownIcon(p: Pen, kit: Kit, era: number, pop: number, walls: 
   spots.sort((a, b) => a[1] - b[1]);
   for (const [x, y] of spots) {
     const w = unit * kit.wide * (0.85 + r() * 0.35) * (pop > 20000 ? 1.15 : 1);
-    drawBuilding(p, x, y, w, unit * 0.75 * kit.tall, kit, era, kit.roof, lw);
+    drawBuilding(p, x, y, w, unit * 0.75 * kit.tall, kit, era, kit.roof, lw, variety * 16 + spots.indexOf(spots.find(([a, b]) => a === x && b === y)!) + 1);
   }
   if (capital || pop > 15000) drawTower(p, rx * 0.15, S * 0.16, unit * 1.0, unit * 1.6 * kit.tall, kit, era, capital ? realm : shade(realm, 0.8), lw);
   if (walls > 0) drawWalls(p, 0, S * 0.12, rx * 1.12, ry * 1.12, kit, era, lw);

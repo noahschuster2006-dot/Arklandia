@@ -5,7 +5,8 @@ import { Container, Graphics, Sprite, type Texture } from "pixi.js";
 import animData from "../data/animations.json";
 import type { ChronicleEntry } from "../sim/state";
 import { Biome, type World } from "../sim/types";
-import { buildFxTextures } from "./fxTextures";
+import { BANNER_SLOTS, GLYPH_FRAMES, GLYPH_INKS, GLYPH_KIN, glyphTexture, SHIP_SLOTS, WAGON_SLOTS, bannerTexture, buildFxTextures, shipTexture, wagonTexture } from "./fxTextures";
+import { uniqueDigits } from "../sim/variety";
 
 export interface FxPrim {
   p: string;
@@ -38,6 +39,27 @@ interface Variant { name?: string; speed?: number; delayMul?: number; delayAdd?:
 interface Recipe { cat: string; min?: number; fx: FxPrim[]; variants?: (Variant | null)[] }
 const RECIPES = (animData as unknown as { recipes: Record<string, Recipe> }).recipes;
 const VARIANTS = (animData as unknown as { variants: Variant[] }).variants ?? [{}];
+interface Axes { tempo: number[]; scale: number[]; hue: number[]; density: number[]; echo: number[]; frame: (string | null)[] }
+const AXES = (animData as unknown as { axes?: Axes }).axes;
+/** the event's own step on every axis, layered over its mood (§38.7) */
+function axesOf(e: { id: number; type: string }, v: Variant): Variant {
+  if (!AXES) return v;
+  let h = Math.imul(e.id ^ 0x5bd1e995, 0x27d4eb2d) ^ e.type.length * 0x9e3779b1;
+  const pick = <T>(a: T[]): T => {
+    h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+    return a[((h >>> 0) % a.length)];
+  };
+  const tempo = pick(AXES.tempo), scale = pick(AXES.scale), hue = pick(AXES.hue), dens = pick(AXES.density), echo = pick(AXES.echo), frame = pick(AXES.frame);
+  return {
+    ...v,
+    speed: (v.speed ?? 1) * tempo,
+    size: (v.size ?? 1) * scale,
+    hue: (v.hue ?? 0) + hue,
+    density: (v.density ?? 1) * dens,
+    echo: v.echo ?? (echo || undefined),
+    frame: v.frame ?? frame ?? undefined,
+  };
+}
 /** which variant an event plays: a hash of its id, so the same event always looks the same */
 export function variantOf(e: { id: number; type: string }): number {
   let h = 2166136261 ^ e.id;
@@ -180,6 +202,14 @@ export class FxLayer {
   }
 
   // ---- sprite pool ---------------------------------------------------------------------------------
+  /** a ship, wagon or banner build, drawn on first use and kept (§38.6) */
+  private vehicle(kind: "ship" | "wagon" | "banner", id: number): string {
+    const slots = kind === "ship" ? SHIP_SLOTS : kind === "wagon" ? WAGON_SLOTS : BANNER_SLOTS;
+    const d = uniqueDigits(id + 1, this.world?.params.seed ?? 0, kind === "ship" ? 9601 : kind === "wagon" ? 9602 : 9603, slots);
+    const key = `${kind}:${d.join(".")}`;
+    if (!this.tex[key]) this.tex[key] = kind === "ship" ? shipTexture(d) : kind === "wagon" ? wagonTexture(d) : bannerTexture(d);
+    return key;
+  }
   private acquire(tex: string): Sprite {
     const s = this.pool.pop() ?? new Sprite();
     s.texture = this.tex[tex] ?? this.tex.glow;
@@ -279,7 +309,8 @@ export class FxLayer {
     const scale = (this.reduced ? 0.35 : 1) * Math.max(0.3, Math.min(1, this.view.zoom));
     // one of 10 variants (§35.7); reduced motion keeps the plain one
     const vi = this.reduced ? 0 : variantOf(e);
-    const v: Variant = { ...VARIANTS[vi], ...(r.variants?.[vi] ?? {}) };
+    const base: Variant = { ...VARIANTS[vi], ...(r.variants?.[vi] ?? {}) };
+    const v: Variant = this.reduced ? base : axesOf(e, base);
     const fx = [...r.fx];
     if (v.frame) fx.unshift({ p: v.frame, at: r.fx[0]?.at ?? "tile", color: r.fx.find((x) => x.color)?.color, size: 3, n: 12 });
     if (v.echo && r.fx[0]) fx.push({ ...r.fx[0], delay: (r.fx[0].delay ?? 0) + v.echo });
@@ -400,7 +431,14 @@ export class FxLayer {
         this.spawn("glow", { x, y, life: 1.6, sc0: 0.3, sc1: 2.2, a0: 0.95, a1: 0, tint: col, fadeIn: 0.05 });
         break;
       case "glyph": {
-        const s = this.spawn(`g_${q.glyph ?? "star"}`, { x, y: y - S * 0.6, vy: -S * 0.35, life: 3.2, sc0: 0.2, sc1: 0.26, a0: 1, a1: 0, fadeIn: 0.12, tint: col });
+        // the event's own glyph: the named one or one of its kin, in a frame and ink of its own
+        const base = q.glyph ?? "star", kin = [base, ...(GLYPH_KIN[base] ?? [])];
+        let gh = Math.imul(e.id ^ 0x7f4a7c15, 0x9e3779b1);
+        const roll = (m: number) => ((gh = Math.imul(gh ^ (gh >>> 13), 0x85ebca6b)) >>> 0) % m;
+        const name = kin[roll(kin.length)], frame = roll(GLYPH_FRAMES), ink = roll(GLYPH_INKS);
+        const gkey = `g_${name}_${frame}_${ink}`;
+        if (!this.tex[gkey]) this.tex[gkey] = glyphTexture(name, frame, ink);
+        const s = this.spawn(gkey, { x, y: y - S * 0.6, vy: -S * 0.35, life: 3.2, sc0: 0.2, sc1: 0.26, a0: 1, a1: 0, fadeIn: 0.12, tint: col });
         if (s) s.s.zIndex = 10;
         break;
       }
@@ -457,7 +495,7 @@ export class FxLayer {
         const dur = 2.4 + Math.hypot(tx - fx, ty - fy) / (S * 6);
         for (let i = 0; i < n(q.n ?? 10); i++) {
           const off = (Math.random() - 0.5) * S * 0.25;
-          this.pending.push({ at: this.t + i * 0.12, run: () => this.spawn(i % 4 === 0 ? "wagon" : "person", { x: fx, y: fy, life: dur, sc0: i % 4 === 0 ? 0.42 : 0.38, sc1: 0.38, a0: 1, a1: 1, tint: i % 4 === 0 ? 0xffffff : 0xe9dcc0, fadeIn: 0.1,
+          this.pending.push({ at: this.t + i * 0.12, run: () => this.spawn(i % 4 === 0 ? this.vehicle("wagon", (from * 31 + i) % 4096) : "person", { x: fx, y: fy, life: dur, sc0: i % 4 === 0 ? 0.42 : 0.38, sc1: 0.38, a0: 1, a1: 1, tint: i % 4 === 0 ? 0xffffff : 0xe9dcc0, fadeIn: 0.1,
             path: (k) => [fx + (tx - fx) * k + off, fy + (ty - fy) * k + off + Math.sin(k * 50) * S * 0.02], onEnd: undefined }) });
         }
         break;
@@ -488,7 +526,7 @@ export class FxLayer {
           };
           const scale = sprite === "dragon" ? 0.26 : sprite === "ship" ? 0.36 : 0.4;
           this.pending.push({ at: this.t + i * 0.18, run: () => {
-            const p = this.spawn(sprite, { x: fx, y: fy, life: dur * (q.back ? 2 : 1), sc0: scale, sc1: q.sink ? scale * 0.3 : scale, a0: 1, a1: q.sink || q.fall ? 0 : 0.9,
+            const p = this.spawn(sprite === "ship" || sprite === "wagon" ? this.vehicle(sprite, (from * 13 + i) % 4096) : sprite, { x: fx, y: fy, life: dur * (q.back ? 2 : 1), sc0: scale, sc1: q.sink ? scale * 0.3 : scale, a0: 1, a1: q.sink || q.fall ? 0 : 0.9,
               tint: sprite === "ship" || sprite === "wagon" ? 0xffffff : this.color(q.color, e, 0xffb36b), fadeIn: 0.1, path, face: sprite !== "person",
               trail: q.trail, trailEvery: 0.05, trailT: 0 });
             if (p && sprite === "dragon") p.s.zIndex = 5;
@@ -502,7 +540,7 @@ export class FxLayer {
         for (const side of [-1, 1]) {
           for (let i = 0; i < n(3); i++) {
             const oy = (i - 1) * S * 0.35;
-            this.spawn("banner", { x: x + side * S * 1.6, y: y + oy, life: 3, sc0: 0.35, sc1: 0.35, a0: 1, a1: 0, tint: side < 0 ? ca : cb, fadeIn: 0.1,
+            this.spawn(this.vehicle("banner", (side < 0 ? ca : cb) % 997), { x: x + side * S * 1.6, y: y + oy, life: 3, sc0: 0.35, sc1: 0.35, a0: 1, a1: 0, tint: side < 0 ? ca : cb, fadeIn: 0.1,
               path: (k) => [x + side * S * (1.6 - Math.min(1, k * 2.2) * 1.25) + Math.sin(k * 40 + i) * S * 0.04, y + oy] });
           }
         }
@@ -671,7 +709,8 @@ export class FxLayer {
           bx = this.near(ax, bx);
           const off = sea ? this.seaOffset(a.tile) : [0, 0];
           const dur = Math.hypot(bx - ax, by - ay) / (S * (sea ? 1.6 : 0.9));
-          this.spawn(sea ? "ship" : "wagon", { x: ax, y: ay, life: Math.max(2, dur), sc0: sea ? 0.42 : 0.36, sc1: sea ? 0.42 : 0.36, a0: 1, a1: 1, fadeIn: 0.1, face: sea,
+          // each realm sails and drives its own builds: eight ships and eight wagons a realm
+          this.spawn(this.vehicle(sea ? "ship" : "wagon", a.faction * 8 + Math.floor(Math.random() * 8)), { x: ax, y: ay, life: Math.max(2, dur), sc0: sea ? 0.42 : 0.36, sc1: sea ? 0.42 : 0.36, a0: 1, a1: 1, fadeIn: 0.1, face: sea,
             trail: sea ? "wake" : undefined, trailEvery: 0.25, trailT: 0,
             path: (k) => {
               const bow = sea ? Math.sin(k * Math.PI) : 0;

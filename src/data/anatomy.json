@@ -1,5 +1,5 @@
 {
- "_comment": "The living design system (GAME_DESIGN.md \u00a735.1): every living thing is assembled from one part per slot. A design per slot is family \u00d7 size \u00d7 detail \u00d7 material \u00d7 mark, so each slot holds over 1,000 designs. Families carry tags (domains, biomes, peoples, kinds, moods) that the coherence solver matches to the subject; plans list the slots a body plan needs and may have; a family's 'plans' limits it to those plans.",
+ "_comment": "The living design system (GAME_DESIGN.md §35.1): every living thing is assembled from one part per slot. A design per slot is family × size × detail × material × mark, so each slot holds over 1,000 designs. Families carry tags (domains, biomes, peoples, kinds, moods) that the coherence solver matches to the subject; plans list the slots a body plan needs and may have; a family's 'plans' limits it to those plans.",
  "axes": {
   "size": [
    "small",
@@ -16,7 +16,15 @@
    "jagged",
    "fine-lined",
    "pitted",
-   "curling"
+   "curling",
+   "scaled",
+   "feathered",
+   "etched",
+   "beaded",
+   "gnarled",
+   "glassy",
+   "furred",
+   "spined"
   ],
   "material": [
    "",
@@ -28,7 +36,27 @@
    "verdant",
    "sea-blue",
    "blood-red",
-   "silvered"
+   "silvered",
+   "umber",
+   "ochre",
+   "slate",
+   "rust-red",
+   "moss-dark",
+   "bone-white",
+   "charcoal",
+   "copper-green",
+   "amber",
+   "violet-shot",
+   "storm-grey",
+   "sand-pale",
+   "jet-black",
+   "pearl",
+   "emerald",
+   "sapphire",
+   "ruby-red",
+   "ivory",
+   "smoke-blue",
+   "rose-gold"
   ],
   "mark": [
    "",
@@ -37,7 +65,20 @@
    "soot-stained",
    "painted",
    "glittering",
-   "moss-grown"
+   "moss-grown",
+   "banded",
+   "freckled",
+   "dappled",
+   "striped",
+   "ringed",
+   "spotted",
+   "veined",
+   "rune-cut",
+   "barnacled",
+   "lichen-spotted",
+   "white-scarred",
+   "ember-flecked",
+   "frost-rimed"
   ]
  },
  "plans": {

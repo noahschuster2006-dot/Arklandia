@@ -2,6 +2,7 @@
 // mountain waking, a crown passing, a faith breaking, an egg hatching, armies meeting, a wonder rising, a dragon
 // falling, war in heaven. Each scene is a skyline (seeded by the place) under a sky that fits, with its own motion,
 // the Chronicle's words, and a skip button. Cosmetic: canvas 2D, deterministic per event, reduced-motion aware.
+import { uniqueDigits } from "../sim/variety";
 import data from "../data/scenes.json";
 import type { ChronicleEntry } from "../sim/state";
 import { esc } from "./entityInspector";
@@ -221,22 +222,99 @@ function smoke(F: Frame, x: number, y: number, n = 8, col = "40,32,30") {
     c.fill();
   }
 }
+/** a crowd of silhouettes (§38.1): each figure its own build, height, garb, headgear, burden and stance */
+const CROWD_RADICES = [5, 7, 6, 11, 11, 5, 4];
 function crowd(F: Frame, x0: number, x1: number, col: string, kneel = 0, flee = 0) {
   const { c, t } = F;
   const gy = groundY(F);
-  for (let i = 0; i < 40; i++) {
+  const n = 30 + Math.floor(hash(F.seed, 77) * 30);
+  const rim = SKIES[sceneKindOf(F.e)]?.[2] ?? "#806040";
+  for (let i = 0; i < n; i++) {
+    const [build, tall, garb, headI, holdI, stance, hueI] = uniqueDigits(i, F.seed >>> 0, 9001, CROWD_RADICES);
     const r = hash(F.seed + 11, i);
     let x = x0 + r * (x1 - x0);
     if (flee) x += (hash(i, 9) < 0.5 ? -1 : 1) * flee * F.k * 260 * (0.5 + r);
-    const h = 16 * (1 - kneel * 0.45) + hash(i, 4) * 5;
+    const child = stance === 3 && !kneel;
+    const h = (12 + tall * 1.6) * (child ? 0.6 : 1) * (1 - kneel * 0.45);
+    const w = 3.5 + build * 0.8;
     const bob = Math.sin(t * 5 + i) * (flee ? 1.5 : 0.3);
+    const top = gy + 6 - h + bob;
     c.fillStyle = col;
-    c.fillRect(x, gy + 6 - h + bob, 5, h);
+    // body by garb: robe, tunic and legs, dress, cloak, armoured shoulders, ragged
+    if (garb === 0) c.fillRect(x, top, w, h);
+    else if (garb === 1) {
+      c.fillRect(x, top, w, h * 0.62);
+      c.fillRect(x + 0.5, top + h * 0.6, 1.3, h * 0.4);
+      c.fillRect(x + w - 1.8, top + h * 0.6, 1.3, h * 0.4);
+    } else if (garb === 2) {
+      c.beginPath();
+      c.moveTo(x + 1, top);
+      c.lineTo(x + w - 1, top);
+      c.lineTo(x + w + 2, top + h);
+      c.lineTo(x - 2, top + h);
+      c.fill();
+    } else if (garb === 3) {
+      c.beginPath();
+      c.moveTo(x - 1, top + 1);
+      c.lineTo(x + w + 1, top + 1);
+      c.lineTo(x + w + 3 + (flee ? 3 : 0), top + h);
+      c.lineTo(x - 2, top + h);
+      c.fill();
+    } else if (garb === 4) {
+      c.fillRect(x, top, w, h);
+      c.fillRect(x - 1.5, top, w + 3, 3);
+    } else {
+      c.fillRect(x, top, w, h * 0.85);
+      for (let k = 0; k < 3; k++) c.fillRect(x + k * (w / 3), top + h * 0.85, w / 4, h * 0.15);
+    }
+    // head and headgear
+    const hx = x + w / 2, hy = top - 2.5;
+    const hr = child ? 2.6 : 3.2 + (build % 2) * 0.4;
     c.beginPath();
-    c.arc(x + 2.5, gy + 4 - h + bob, 3.5, 0, Math.PI * 2);
+    c.arc(hx, hy, hr, 0, Math.PI * 2);
     c.fill();
+    switch (headI) {
+      case 1: c.beginPath(); c.moveTo(hx - hr - 1, hy + 2); c.lineTo(hx, hy - hr - 4); c.lineTo(hx + hr + 1, hy + 2); c.fill(); break; // hood
+      case 2: c.fillRect(hx - hr - 3, hy - 1, hr * 2 + 6, 1.5); c.fillRect(hx - hr + 1, hy - hr - 2, hr * 2 - 2, 3); break; // wide hat
+      case 3: c.fillRect(hx - 0.7, hy - hr - 5, 1.4, 4); break; // helm spike
+      case 4: c.beginPath(); c.arc(hx - 3, hy - 3, 1.8, 0, 7); c.arc(hx + 3, hy - 3, 1.8, 0, 7); c.fill(); break; // buns or horns
+      case 5: c.beginPath(); c.moveTo(hx - 3, hy - 2); c.lineTo(hx - 1, hy - 7); c.lineTo(hx + 1, hy - 3); c.lineTo(hx + 3, hy - 7); c.lineTo(hx + 4, hy - 2); c.fill(); break; // crown
+      case 6: c.fillRect(hx - hr, hy - hr - 1, hr * 2, 2); c.beginPath(); c.ellipse(hx + 2, hy - hr - 3, 1, 4, 0.5, 0, 7); c.fill(); break; // feather
+      case 7: c.fillRect(hx + hr - 1, hy - 1, 2, h * 0.5); break; // long hair
+      case 8: c.beginPath(); c.ellipse(hx, hy - hr, hr + 1.5, hr * 0.7, 0, Math.PI, 0); c.fill(); break; // turban
+      case 9: c.beginPath(); c.moveTo(hx - hr, hy - 1); c.lineTo(hx, hy - hr - 6); c.lineTo(hx + hr, hy - 1); c.fill(); break; // pointed cap
+      case 10: c.fillRect(hx - hr - 1, hy - hr - 1, hr * 2 + 2, 2.5); break; // brimmed helm
+    }
+    // what they hold: spear, banner, torch, staff, child, basket, pitchfork, sword, book, lantern
+    const ax = x + w + 0.5, arm = stance === 1 && !kneel ? -h * 0.4 : 0;
+    c.fillRect(ax - 1, top + 2 + Math.min(0, arm), 1.5, 4 - Math.min(0, arm) * 0.6);
+    switch (holdI) {
+      case 1: c.fillRect(ax, top - 12 + arm, 1, h + 10); break;
+      case 2: c.fillRect(ax, top - 16 + arm, 1, h + 14); c.fillStyle = shade(F, F.c0); c.fillRect(ax + 1, top - 16 + arm, 7, 5); c.fillStyle = col; break;
+      case 3: {
+        c.fillRect(ax, top - 4 + arm, 1, 8);
+        const fl = 2 + Math.sin(t * 12 + i) * 0.8;
+        c.fillStyle = "rgba(255,170,60,0.9)";
+        c.beginPath(); c.arc(ax + 0.5, top - 5 + arm, fl, 0, 7); c.fill();
+        c.fillStyle = col;
+        break;
+      }
+      case 4: c.fillRect(ax, top - 6, 1.2, h + 6); break;
+      case 5: c.beginPath(); c.arc(x - 1, top + 4, 2.2, 0, 7); c.fill(); c.fillRect(x - 2.5, top + 5, 3, 5); break;
+      case 6: c.fillRect(ax, top + h * 0.4, 4, 3); break;
+      case 7: c.fillRect(ax, top - 9 + arm, 1, h + 6); c.fillRect(ax - 1.5, top - 9 + arm, 4, 1); break;
+      case 8: c.fillRect(ax, top - 5 + arm, 1, 8); c.fillRect(ax - 2, top - 2 + arm, 5, 1); break;
+      case 9: c.fillRect(ax, top + 3, 3, 2.5); break;
+      case 10: c.fillRect(ax, top + 4, 1, 3); c.fillStyle = "rgba(255,210,120,0.8)"; c.fillRect(ax - 1, top + 7, 3, 3); c.fillStyle = col; break;
+    }
+    // a thin rim of the sky's light on one side, its strength by the figure
+    c.fillStyle = rim;
+    c.globalAlpha = 0.12 + hueI * 0.05;
+    c.fillRect(x + w - 1, top, 1, h * 0.8);
+    c.globalAlpha = 1;
   }
 }
+const shade = (_F: Frame, c0: number) => `#${(c0 >>> 0 & 0xffffff).toString(16).padStart(6, "0")}`;
 function dragonShape(F: Frame, x: number, y: number, s: number, col: string, flap: number, dir = 1) {
   const { c } = F;
   c.save();

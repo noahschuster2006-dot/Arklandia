@@ -11,6 +11,7 @@ import { generateWorld } from "./sim/worldgen";
 import { worldParamsFor, fullSetup } from "./sim/sim";
 import { DRAGON_SPECIES, SPECIES_BY_CLIMATE } from "./sim/systems/dragons";
 import { setDragonColors } from "./render/live";
+import { setHeraldryWorld } from "./render/heraldry";
 import { ERA_MATERIALS, KitBook } from "./render/architecture";
 import type { SimSetup } from "./sim/state";
 import { decodeSetup, encodeSetup, openSetup } from "./ui/setup";
@@ -186,6 +187,7 @@ let setup: Partial<SimSetup> = {};
 async function newWorld(next: Partial<SimSetup> | number, file?: Blob) {
   setup = typeof next === "number" ? { ...setup, seed: next } : next;
   const seed = setup.seed ?? 1;
+  setHeraldryWorld(seed);
   setLoading(true);
   await nextFrame();
   exitCity();

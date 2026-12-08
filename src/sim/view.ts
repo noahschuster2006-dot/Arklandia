@@ -66,10 +66,13 @@ export interface FactionView {
 export interface LiveView {
   /** wars being fought: attacker, defender, the tile of the front (the last town taken, or the defender's capital) */
   wars: { a: number; b: number; front: number; name: string }[];
-  creatures: { id: number; tile: number; name: string; plan: string; danger: number; legendary: boolean }[];
+  creatures: { id: number; tile: number; name: string; plan: string; danger: number; legendary: boolean; arch: string }[];
   dragons: { id: number; tile: number; name: string; species: string; rider: number; legendary: boolean; age: number }[];
   /** rulers, champions and heroes, standing at their town */
-  notables: { id: number; tile: number; name: string; species: string; role: string; faction: number }[];
+  notables: { id: number; tile: number; name: string; species: string; role: string; faction: number; culture: number }[];
+  /** per realm: its people, the beast it rides (if any), its age of knowledge and main culture (§38: what its folk look like) */
+  realms: Record<number, { species: string; mount: string; era: number; culture: number }>;
+  world: number;
 }
 
 export interface Frame {
@@ -213,7 +216,7 @@ export function liveView(state: SimState): LiveView {
   }).filter((w) => w.front >= 0);
   const creatures = creaturesOf(state).list.filter((c) => c.died < 0).slice(-80).map((c) => {
     const a = archOf(state, c.arch);
-    return { id: c.id, tile: c.tile, name: c.name, plan: a?.plan ?? "quadruped", danger: a?.danger ?? 0.5, legendary: c.legendary };
+    return { id: c.id, tile: c.tile, name: c.name, plan: a?.plan ?? "quadruped", danger: a?.danger ?? 0.5, legendary: c.legendary, arch: c.arch };
   });
   const dragons = state.livingDragons.slice(0, 160).map((id) => {
     const d = state.dragons[id];
@@ -224,7 +227,7 @@ export function liveView(state: SimState): LiveView {
     if (!f.alive) continue;
     const r = state.characters[f.ruler];
     const t = state.settlements[r?.settlement ?? f.capital];
-    if (r && t?.alive) notables.push({ id: r.id, tile: t.tile, name: r.name, species: r.species, role: "ruler", faction: f.id });
+    if (r && t?.alive) notables.push({ id: r.id, tile: t.tile, name: r.name, species: r.species, role: "ruler", faction: f.id, culture: r.culture });
     if (notables.length > 120) break;
   }
   for (const id of state.living) {
@@ -232,9 +235,17 @@ export function liveView(state: SimState): LiveView {
     const c = state.characters[id];
     if (!c || !(c.flags & (CF.CHAMPION | CF.RIDER)) && c.role !== "general") continue;
     const t = state.settlements[c.settlement];
-    if (t?.alive) notables.push({ id, tile: t.tile, name: c.name, species: c.species, role: c.flags & CF.RIDER ? "rider" : c.flags & CF.CHAMPION ? "champion" : c.role, faction: c.faction });
+    if (t?.alive) notables.push({ id, tile: t.tile, name: c.name, species: c.species, role: c.flags & CF.RIDER ? "rider" : c.flags & CF.CHAMPION ? "champion" : c.role, faction: c.faction, culture: c.culture });
   }
-  return { wars: wl, creatures, dragons, notables };
+  const realms: LiveView["realms"] = {};
+  const mounts = mountsOf(state);
+  for (const f of state.factions) {
+    if (!f.alive) continue;
+    const cap = state.settlements[f.capital];
+    const r = state.characters[f.ruler];
+    realms[f.id] = { species: f.species, mount: mounts[f.id]?.mount ?? "", era: maxEra(f), culture: r?.culture ?? cap?.culture ?? -1 };
+  }
+  return { wars: wl, creatures, dragons, notables, realms, world: state.setup.seed >>> 0 };
 }
 
 const coastCache = new WeakMap<object, Uint8Array>();
