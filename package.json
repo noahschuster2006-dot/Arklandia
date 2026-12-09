@@ -11,6 +11,7 @@
     "simrun": "tsx scripts/simrun.ts",
     "batch": "tsx scripts/batch.ts",
     "looks": "tsx scripts/looks.ts",
+    "tauri": "tauri",
     "desktop": "tauri build",
     "desktop:dev": "tauri dev",
     "songbook": "python3 scripts/music/songbook.py"
